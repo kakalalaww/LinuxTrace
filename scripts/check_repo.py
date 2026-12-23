@@ -31,7 +31,7 @@ def main() -> int:
     required = [
         "README.md", "LICENSE", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "AGENTS.md",
         "pyproject.toml", "Makefile", "docs/DESIGN.md", "docs/EXPERIMENTS.md", "docs/UPGRADE2.md",
-        "docs/UPGRADE3.md", "docs/UPGRADE4.md", "docs/UPGRADE5.md", "docs/UPGRADE6.md", "docs/UPGRADE7.md", "docs/TESTING.md", "docs/TYPECHECK.md",
+        "docs/UPGRADE3.md", "docs/UPGRADE4.md", "docs/UPGRADE5.md", "docs/UPGRADE6.md", "docs/UPGRADE7.md", "docs/UPGRADE8.md", "docs/TESTING.md", "docs/TYPECHECK.md",
         "docs/REFERENCES.md", "docs/WORKLOAD.md", "docs/API.md", "docs/OPERATIONS.md", "docs/COVERAGE.md",
         "CODE_OF_CONDUCT.md", ".github/PULL_REQUEST_TEMPLATE.md", ".github/ISSUE_TEMPLATE/bug_report.md",
         ".github/ISSUE_TEMPLATE/feature_request.md", ".github/dependabot.yml", ".github/workflows/release.yml",
@@ -186,7 +186,7 @@ def main() -> int:
     for p in ROOT.rglob("*"):
         if not p.is_file() or any(part in skip_dirs for part in p.parts) or p.name == "check_repo.py":
             continue
-        if p.suffix.lower() in {".png", ".jpg", ".pdf", ".docx", ".mhtml", ".sqlite3", ".pyc"}:
+        if p.suffix.lower() in {".png", ".jpg", ".pdf", ".docx", ".mhtml", ".sqlite3", ".pyc", ".woff2"}:
             continue
         try:
             txt = p.read_text(encoding="utf-8", errors="ignore")

@@ -4,6 +4,21 @@ All notable changes to LinuxTrace are documented here.  Versions follow the
 experiment/acceptance record in docs/EXPERIMENTS.md; rule changes bump
 analysis.rule_version independently of the package version.
 
+## [1.7.0] — 2026-12-23 (modern enterprise UI redesign)
+
+### Added
+- Complete visual redesign: "Modern Enterprise Console" — near-black #0b0e14 sidebar with indigo→violet brand gradient, cool neutral #f5f6f8 canvas, pure white cards with hairline #e6e9ef borders, restrained indigo #4f46e5 accent, semantic colors used only as small signals; light + refined dark theme re-tuned to neutral slate tokens.
+- Bundled self-hosted fonts (SIL OFL): Inter variable (latin, 48KB) + JetBrains Mono variable (latin, 40KB) in src/linuxtrace/web/static/fonts/ with licenses, @font-face + preload; Chinese falls back to PingFang SC / Microsoft YaHei UI / Noto Sans CJK. Added fonts to static allowlist, MIME, package-data, wheel assertion, check_repo binary skip.
+- New shell: 240px sidebar (brand, environment chip, icon nav with open-incident badge, bottom telemetry card + compact status pills + version/read-only), 56px sticky topbar (breadcrumb, command trigger, live indicator, clock, theme, pause, primary refresh).
+- Command palette (Ctrl/⌘ K or topbar trigger): searches pages, incidents, snapshots with grouped results, ↑/↓/Enter/Esc and backdrop close; opens incident/snapshot deep links directly. E2E 61 checks per browser (added palette tests).
+- Overview redesign: clean status hero (single concise narrative), refined KPI cards, role-labelled probe tiles with semantic icon tiles (no gradient floods), config version cards, collector source pills, modern SVG area/line activity chart (gradient area + 2px line + error/incident markers + hover titles) replacing bars, minimal incident/recent lists; card eyebrows de-numbered and copy tightened.
+- Typography system: Inter display/sans (no serif), tabular numerals for values/timestamps, 10-26px deliberate scale, tighter letter-spacing on headings; raised light-theme muted/faint contrast (#5c687a/#667085) to pass WCAG AA on canvas/surface; 240px sidebar width documented in tests/docs.
+- E2E compatibility: Chromium + Firefox 61/61 each, a11y/contrast audit zero violations, palette flow covered; docs/UPGRADE8.md; new real-VM screenshots ui-v1.7-*.
+
+### Changed
+- Version 1.6.1 -> 1.7.0; no backend API/rules/scenarios changes. Report 30-page draft unchanged in content (UI redesign documented in UPGRADE8/README/CHANGELOG).
+- Brand favicon updated to indigo/violet gradient mark.
+
 ## [1.6.1] — 2026-12-23 (CI flake fix)
 
 ### Fixed
@@ -14,7 +29,7 @@ analysis.rule_version independently of the package version.
 
 ### Added
 - Recorded R3 replay gate in CI/Makefile: scripts/verify_runs.py replays all 48 R3 formal-run event logs (45 live logs + 3 S12 offline-replay fixtures; 2,538 events) through the deterministic rule engine twice, asserts identical summaries and reproduces 33 recorded candidate/score/classification conclusions from actual.json (48/48, 0 failures). Evidence artifacts/quality/replay_runs_r3.txt.
-- tests/test_replay_engine.py (5 tests) and tests/test_cli_commands.py (7 tests): replay fixtures/determinism/missing audit/loader errors; CLI status/events/incidents/replay/prune preview & guards/restore/action/bad config. Test count 79 -> 91; coverage 45% -> 48% (4,949 statements / 2,582 missed; cli 68%, replay 100%, engine 92%); CI/Makefile coverage gate 44 -> 47.
+- tests/test_replay_engine.py (5 tests) and tests/test_cli_commands.py (7 tests): replay fixtures/determinism/missing audit/loader errors; CLI status/events/incidents/replay/prune preview & guards/restore/action/bad config. Test count 79 -> 91; coverage 45% -> 48% (4,949 statements / 2,584 missed; cli 68%, replay 100%, engine 92%); CI/Makefile coverage gate 44 -> 47.
 - Cross-browser Playwright E2E: scripts/ui_e2e.py selects browser via LT_E2E_BROWSER (chromium/firefox/webkit); CI ui-e2e installs Chromium + Firefox and runs both; 57 checks per browser (51 functional + 6 accessibility/contrast).
 - Accessibility: DOM audit for lang, single h1, main/nav landmarks, skip link, accessible names for buttons/links, labelled inputs/selects, and computed WCAG AA contrast for 18 key overview text selectors; added sr-only h1; darkened light-theme muted (#5c6861) and faint (#626e66) tokens to meet >=4.5:1 on canvas/surface.
 - Release automation: .github/workflows/release.yml triggered by tags v*: verify tag == package version, build wheel/sdist, run scripts/export.sh, stage ASCII-named report PDF/DOCX + SHA256SUMS, create GitHub Release with --generate-notes and upload all assets via gh.

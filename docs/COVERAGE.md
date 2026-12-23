@@ -4,7 +4,7 @@ Environment: Ubuntu 24.04 (WSL) non-root, Python 3.12, coverage.py 7.18.0.
 Command: PYTHONPATH=src coverage run --source=linuxtrace -m unittest discover -s tests && coverage report -m
 Raw output: artifacts/quality/coverage.txt (full per-line table). Run: 2026-12-23 22:40 CST (v1.6.0, after replay-engine + CLI tests).
 
-**Result: 91 tests run, OK (2 skipped on non-root: inotify/root-only static restore apply). Overall statement coverage 48% (4,949 statements, 2,582 missed). CI/Makefile gate: --fail-under=47.**
+**Result: 91 tests run, OK (2 skipped on non-root: inotify/root-only static restore apply). Overall statement coverage 48% (4,949 statements, 2,584 missed). CI/Makefile gate: --fail-under=47.**
 
 | Area | Coverage | Notes |
 |---|---:|---|
@@ -32,4 +32,4 @@ restore apply + inotify).  No coverage exclusions are configured for scenarios;
 the 48% is honest and unadjusted.  The CI gate is 47% so a small regression fails the build; raise it deliberately when tests are added.
 
 
-Frontend coverage: Python coverage.py does not measure JS/CSS.  The dashboard is verified by 5 static contract tests (tests/test_web_ui.py), Playwright Chromium + Firefox E2E (57 checks each, incl. accessibility/contrast; CI ui-e2e), and developer-side live VM QA (artifacts/quality/ui_qa_v1.4.txt).  Reported separately and not folded into the 48% Python number.
+Frontend coverage: Python coverage.py does not measure JS/CSS.  The dashboard is verified by 5 static contract tests (tests/test_web_ui.py), Playwright Chromium + Firefox E2E (61 checks each, incl. accessibility/contrast + command palette; CI ui-e2e), and developer-side live VM QA (artifacts/quality/ui_qa_v1.4.txt).  Reported separately and not folded into the 48% Python number.

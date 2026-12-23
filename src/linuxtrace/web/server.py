@@ -27,9 +27,13 @@ from ..storage import Store
 from ..timeutil import boot_id, iso_utc, local_time, now_us, parse_iso_utc
 
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
-ALLOWED_STATIC = {"index.html", "app.js", "style.css", "favicon.svg"}
+ALLOWED_STATIC = {"index.html", "app.js", "style.css", "favicon.svg",
+                  "fonts/inter-latin-wght-normal.woff2", "fonts/jetbrains-mono-latin-wght-normal.woff2",
+                  "fonts/Inter-LICENSE.txt", "fonts/JetBrainsMono-LICENSE.txt"}
 MIME = {"index.html": "text/html; charset=utf-8", "app.js": "application/javascript; charset=utf-8",
-        "style.css": "text/css; charset=utf-8", "favicon.svg": "image/svg+xml"}
+        "style.css": "text/css; charset=utf-8", "favicon.svg": "image/svg+xml",
+        "fonts/inter-latin-wght-normal.woff2": "font/woff2", "fonts/jetbrains-mono-latin-wght-normal.woff2": "font/woff2",
+        "fonts/Inter-LICENSE.txt": "text/plain; charset=utf-8", "fonts/JetBrainsMono-LICENSE.txt": "text/plain; charset=utf-8"}
 
 
 class ApiError(Exception):

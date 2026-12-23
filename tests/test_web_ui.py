@@ -66,8 +66,15 @@ class WebUiContractTests(unittest.TestCase):
 
     def test_theme_responsive_and_accessibility_css(self):
         self.assertIn('html[data-theme="dark"]', self.css)
-        for width in ("1240px", "1080px", "860px", "560px"):
+        for width in ("1260px", "1080px", "860px", "600px"):
             self.assertIn("@media (max-width: " + width + ")", self.css)
+        # v1.7: self-hosted fonts wired through @font-face (no external CDN)
+        self.assertIn("@font-face", self.css)
+        self.assertIn("Inter", self.css); self.assertIn("JetBrains Mono", self.css)
+        self.assertIn("/static/fonts/inter-latin-wght-normal.woff2", self.css)
+        self.assertIn("/static/fonts/jetbrains-mono-latin-wght-normal.woff2", self.css)
+        self.assertIn("--accent: #4f46e5", self.css)
+        self.assertIn("--canvas: #f5f6f8", self.css)
         self.assertIn("prefers-reduced-motion", self.css)
         self.assertIn(":focus-visible", self.css)
         self.assertIn(".skip-link", self.css)

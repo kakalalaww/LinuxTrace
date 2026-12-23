@@ -8,7 +8,7 @@
 |---|---|---|
 | mypy 仍有 scenarios.py 104 项豁免 | “你说类型检查，怎么把最大文件排除了？” | **全部修复 104 项**：为 ScenarioContext 增加非 Optional 包装 (latest_snapshot/require_snapshot/require_incident)、返回类型、局部变量注解、restore 签名收紧、csv 变量重命名等；删除 [tool.mypy.overrides]；mypy 全包 31 文件 Success、零豁免 |
 | R3 验收记录只是静态 artifacts，规则改动/回归不会被 CI 发现 | “48 个 run 是不是只给老师看的死数据？” | 新增 **scripts/verify_runs.py + CI Replay gate**：把 48 个 R3 run 的 events.jsonl（45 个 live 事件日志 + 3 个 S12 离线回放 fixture）喂回同一个规则引擎，两次重放断言确定性；从 actual.json 提取 33 个候选/分数/分类结论逐一比对；**48/48 复现，0 失败**；写入 artifacts/quality/replay_runs_r3.txt |
-| 覆盖率 45%，CLI/replay 覆盖低 | “CLI 和回放引擎测了吗？” | 新增 tests/test_replay_engine.py（5：缺 audit 回放/顺序无关/完整 audit 不改排序/payload_json 解析/坏输入）、tests/test_cli_commands.py（7：status/events/incidents/replay/prune 预览与守卫/restore/action/坏配置）；测试 79→**91**；覆盖率 **45%→48%**（4,949 stmts / 2,582 missed）；cli 30%→68%，replay 0%→100%，engine 92%；gate 44→**47%** |
+| 覆盖率 45%，CLI/replay 覆盖低 | “CLI 和回放引擎测了吗？” | 新增 tests/test_replay_engine.py（5：缺 audit 回放/顺序无关/完整 audit 不改排序/payload_json 解析/坏输入）、tests/test_cli_commands.py（7：status/events/incidents/replay/prune 预览与守卫/restore/action/坏配置）；测试 79→**91**；覆盖率 **45%→48%**（4,949 stmts / 2,584 missed）；cli 30%→68%，replay 0%→100%，engine 92%；gate 44→**47%** |
 | E2E 仅 Chromium、缺无障碍/对比度验证 | “其他浏览器呢？WCAG 呢？” | scripts/ui_e2e.py 支持 LT_E2E_BROWSER（chromium/firefox/webkit）；CI 同时跑 **Chromium + Firefox**，均 **57/57** 通过（原 51 + 6 项 a11y/对比度检查）；加入 skip-link/h1/main/nav landmark、可访问名称、表单 label、9 类关键文本 WCAG AA 对比度计算；新增隐藏 h1 与 .sr-only；调深 muted/faint 色使 canvas/surface 均 ≥4.5:1（#5c6861 / #626e66） |
 | 发布仍手工 API 上传 | “发版自动化呢？” | 新增 **.github/workflows/release.yml**：push tag v* 触发，校验 tag==package version → build wheel/sdist → 运行 scripts/export.sh 生成脱敏包 → 复制 PDF/DOCX → sha256sum → gh release create --generate-notes 上传全部资产；本轮 v1.6.0 首跑验证（见 §4） |
 | 类型/回放/覆盖率没有写入 CI 与文档一致性 | “服务端 q 的测试、门禁阈值、badge 数字对得上吗？” | CI offline-checks 增 R3 replay gate；job 名 91 tests；README badge/Quality gates/CHANGELOG/COVERAGE/TESTING/TYPECHECK 同步；check_repo 增 release.yml 与 verify_runs.py；pyproject dev 增 pyyaml（workflow YAML 校验） |
@@ -30,7 +30,7 @@
 
 ### 2.3 覆盖率与测试
 - 91 tests（WSL 89 pass + 2 skip；VM root 待最终确认 91 OK）：新增 12 个测试如 §1；test_replay_engine 覆盖 replay.py 100%；CLI 覆盖 68%（status/events/incidents 人类与 JSON 输出、过滤/缺参、replay、prune 预览及 root/参数守卫、restore not_found、action 非 root、坏配置）。
-- coverage：**48%**（4,949 statements / 2,582 missed；engine 92%、storage 85%、snapshots 87%、server 74%、overview 79%、replay 100%、cli 68%、restore 32% 非 root、scenarios 0% live-only）；--fail-under=47 写入 Makefile+CI。没有 exclude 美化；JS/CSS 由 E2E 覆盖。
+- coverage：**48%**（4,949 statements / 2,584 missed；engine 92%、storage 85%、snapshots 87%、server 74%、overview 79%、replay 100%、cli 68%、restore 32% 非 root、scenarios 0% live-only）；--fail-under=47 写入 Makefile+CI。没有 exclude 美化；JS/CSS 由 E2E 覆盖。
 
 ### 2.4 无障碍与跨浏览器 E2E
 - 调色：--muted #66736b→#5c6861（canvas 5.03:1 / surface 5.73:1）；--faint #748078→#626e66（canvas 4.60:1 / surface 5.24:1）；保留 v1.4 视觉主色/深色主题；index 新增 sr-only h1 + .sr-only；所有链接/按钮/输入 accessible name 检查。

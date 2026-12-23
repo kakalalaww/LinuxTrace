@@ -56,7 +56,7 @@ jobs:
           import glob, zipfile
           whl = glob.glob('dist/*.whl')[0]
           names = zipfile.ZipFile(whl).namelist()
-          for needed in ('linuxtrace/web/static/index.html', 'linuxtrace/web/static/app.js', 'linuxtrace/web/static/style.css'):
+          for needed in ('linuxtrace/web/static/index.html', 'linuxtrace/web/static/app.js', 'linuxtrace/web/static/style.css', 'linuxtrace/web/static/fonts/inter-latin-wght-normal.woff2', 'linuxtrace/web/static/fonts/jetbrains-mono-latin-wght-normal.woff2'):
               assert needed in names, 'missing from wheel: ' + needed
           assert any(n.endswith('entry_points.txt') for n in names)
           print('wheel OK:', whl, 'entries=', len(names))

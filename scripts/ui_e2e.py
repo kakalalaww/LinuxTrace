@@ -151,7 +151,7 @@ def main() -> int:
             check(ov["mini"] >= 2, "incident summary lists resolved/unconfirmed incidents", str(ov["mini"]))
             check(bool(ov["pulseSummary"]), "pulse summary rendered (empty window acceptable for old fixture)", ov["pulseSummary"].replace("\n", " "))
             check(ov["sw"] <= ov["vw"] + 1, "1440px no horizontal page overflow", str(ov["sw"]) + "<=" + str(ov["vw"]))
-            check(ov["sidebarW"] == 252, "desktop sidebar is 252px", str(ov["sidebarW"]))
+            check(ov["sidebarW"] == 240, "desktop sidebar is 240px", str(ov["sidebarW"]))
             page.screenshot(path=str(OUT / (SHOT_PREFIX + "01-overview-light.png")), full_page=True)
 
             # ---------------- 2. timeline: live rows, full-history search, expand, export ----------------
@@ -304,7 +304,7 @@ def main() -> int:
             page.click("#themeBtn")
             page.wait_for_timeout(300)
             dark = page.evaluate("() => ({theme: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor, btn: document.querySelector('#themeBtn').innerText})")
-            check(dark["theme"] == "dark" and dark["bg"] == "rgb(11, 20, 18)", "theme toggle switches to dark palette", dark["bg"])
+            check(dark["theme"] == "dark" and dark["bg"] == "rgb(9, 11, 16)", "theme toggle switches to dark palette", dark["bg"])
             page.screenshot(path=str(OUT / (SHOT_PREFIX + "07-overview-dark.png")), full_page=True)
             page.click("#themeBtn")
             page.wait_for_timeout(200)
@@ -324,6 +324,33 @@ def main() -> int:
             page.keyboard.press("/")
             page.wait_for_function("() => document.querySelector('.view.active')?.id === 'view-timeline' && document.activeElement?.id === 'eventSearch'", timeout=10000)
             check(True, "keyboard / jumps to timeline and focuses full-history search")
+
+            # ---------------- 7b. command palette quick jump ----------------
+            page.keyboard.press("Control+K")
+            page.wait_for_selector("#commandPalette:not([hidden])", timeout=6000)
+            page.wait_for_function("() => document.querySelectorAll('#cmdResults .cmd-result').length > 0", timeout=10000)
+            page.fill("#cmdInput", "entry")
+            page.wait_for_function("() => [...document.querySelectorAll('#cmdResults .cmd-result')].some(e => (e.innerText || '').includes('固定入口'))", timeout=8000)
+            pal = page.evaluate("""() => ({open: !document.querySelector('#commandPalette')?.hidden,
+              results: document.querySelectorAll('#cmdResults .cmd-result').length,
+              titles: [...document.querySelectorAll('#cmdResults .cmd-result-title')].slice(0, 4).map(e => e.innerText),
+              focused: document.activeElement?.id || ''})""")
+            check(pal["open"] and pal["results"] >= 1 and any("固定入口" in t for t in pal["titles"]), "command palette searches incidents and snapshots", str(pal["results"]) + " results: " + " | ".join(pal["titles"][:2]))
+            check(pal["focused"] == "cmdInput", "command palette focuses its search input", pal["focused"])
+            page.locator("#cmdResults .cmd-result").first.click()
+            page.wait_for_function("() => document.querySelector('.view.active')?.id === 'view-incidents' && document.querySelector('#incDetail .cand-name')", timeout=12000)
+            page.wait_for_timeout(500)
+            jumped = page.evaluate("""() => ({view: document.querySelector('.view.active')?.id,
+              hash: location.hash,
+              activeId: document.querySelector('#incList .inc-item.active .inc-id')?.innerText || '',
+              closed: document.querySelector('#commandPalette')?.hidden === true})""")
+            check(jumped["view"] == "view-incidents" and jumped["hash"].startswith("#/incidents/inc-") and jumped["closed"], "command palette jump opens incident and closes overlay", jumped["hash"])
+            page.keyboard.press("Control+K")
+            page.wait_for_selector("#commandPalette:not([hidden])", timeout=6000)
+            page.wait_for_timeout(300)
+            page.keyboard.press("Escape")
+            page.wait_for_function("() => document.querySelector('#commandPalette')?.hidden === true", timeout=5000)
+            check(True, "command palette closes with Escape")
 
             # ---------------- 8. responsive smoke on all five views at 390px ----------------
             page.set_viewport_size({"width": 390, "height": 844})

@@ -7,7 +7,7 @@ with what it does and does not prove.
 | layer | command / job | count / result | what it proves | what it does NOT prove |
 |---|---|---|---|---|
 | 1. Offline unit + contract tests | make test; CI offline-checks | **91 tests** (WSL 89 pass + 2 root/bpf skip; VM root **91 OK** measured 2026-12-23 22:38 CST) | parsers, rule engine v2, snapshots, guards, storage/prune, API contracts, **replay engine (100%)**, **CLI commands (68%)**, static frontend contract (tests/test_web_ui.py) | live nginx/auditd/eBPF behaviour; JS runtime behaviour |
-| 2. Real-browser E2E (Playwright Chromium + Firefox) | make e2e; CI ui-e2e | **57 checks × 2 browsers, 0 failed**, 0 console/page/API errors | dashboard works in Chromium and Firefox against a real committed VM DB snapshot: five views, full-history search, deep links/back, revisions, downloads, replay 368-event playback, themes, responsive 390px, **DOM accessibility + WCAG AA contrast audit** | live services/collector; visual pixel diff; WebKit; full axe audit |
+| 2. Real-browser E2E (Playwright Chromium + Firefox) | make e2e; CI ui-e2e | **61 checks × 2 browsers, 0 failed**, 0 console/page/API errors | dashboard works in Chromium and Firefox against a real committed VM DB snapshot: five views, full-history search, deep links/back, revisions, downloads, replay 368-event playback, **command palette (Ctrl+K)**, themes, responsive 390px, **DOM accessibility + WCAG AA contrast audit + Inter/JetBrains Mono local fonts** | live services/collector; visual pixel diff; WebKit; full axe audit |
 | 3. VM acceptance + recorded replay gate | sudo make acceptance REPEAT=3; make replay-check; CI offline-checks | R3: 48/48 runs, 873/873 assertions, cleanup 48/48; reboot test 1; **replay gate**: 48 R3 runs replay deterministically & reproduce 33/33 recorded candidate/score pairs; smoke 11/11 | live auditd/inotify/nginx/eBPF/service/audit trails and recovery; **recorded conclusions are continuously re-checked in offline CI** | replay does not prove live collection/recovery; full live acceptance still needs a dedicated root VM runner (not in GitHub Actions yet) |
 | 4. Static/quality gates | ruff, mypy, compileall, bash -n, node --check, check_repo.py, package build, Release workflow | ruff clean; **mypy 31 files clean, zero module exemptions**; wheel static assets; release.yml builds+checksums+publishes on tag | lint/type/format/integrity/release packaging/release automation | SAST/DAST/CodeQL, SBOM, PyPI provenance, performance |
 
@@ -24,7 +24,7 @@ make replay-check  # replay all 48 R3 run logs through rule engine + compare rec
 ~~~
 
 Coverage (2026-12-23 22:40 CST, non-root WSL): **48% overall** — 4,949 statements,
-2,582 missed.  Engine 92%, storage 85%, snapshots 87%, audit parser 85%, logs
+2,584 missed.  Engine 92%, storage 85%, snapshots 87%, audit parser 85%, logs
 88%, inotify 87%, server 74%, overview 79%, **replay 100%, CLI 68%**; restore 32%
 non-root (root paths are live-tested); lab/scenarios.py and collector/journal
 loops are live-only.  Gate: --fail-under=47.
@@ -46,14 +46,15 @@ PYTHONPATH=src python3 scripts/ui_e2e.py    # or make e2e with a dev venv
   configs/config.json (snapshot paths stay identical, so disk-vs-running state is
   derived naturally) and serves the standard read-only Handler on an ephemeral
   loopback port.  No network, no VM, no root.
-- 57 assertions per browser (Chromium + Firefox) cover: overview counts/cards/hero/sidebar; timeline 120 rows +
+- 61 assertions per browser (Chromium + Firefox) cover: overview counts/cards/hero/sidebar; timeline 120 rows +
   browser-side q search for audit (10 historical matches outside the latest 120,
   proving server search); expand/payload; export JSON download; deep link
   #/snapshots/static-0003; deep link #/incidents/<entry> notice/revisions/JSON
   download; static incident candidate + action; push/back routing; replay deep
   link 368 events + play/pause/next + frozen indicator; theme/pause/keyboard;
   390px all five views no overflow + top nav; zero console/page/API errors.
-- Added in v1.6: accessibility/contrast audit (single h1, main/nav landmarks, skip link, accessible names for buttons/links, labelled inputs/selects, WCAG AA contrast for 18 key overview text selectors) and Firefox run via LT_E2E_BROWSER=firefox; light-theme muted/faint tokens darkened to #5c6861/#626e66; sr-only h1 added.
+- Added in v1.6: accessibility/contrast audit (single h1, main/nav landmarks, skip link, accessible names for buttons/links, labelled inputs/selects, WCAG AA contrast for 18 key overview text selectors) and Firefox run via LT_E2E_BROWSER=firefox; sr-only h1 added.
+- Added in v1.7: modern UI redesign (Inter + JetBrains Mono self-hosted fonts, new tokens, command palette); +4 palette checks -> 61 per browser; sidebar width assertion updated to 240px; dark-theme bg assertion updated to rgb(9,11,16); contrast audit re-tuned (#5c687a muted / #667085 faint on light). See docs/UPGRADE8.md.
 - Outputs: artifacts/ui-e2e/e2e-report.txt (Chromium, tracked) and e2e-report-firefox.txt; screenshots prefixed firefox-* for that run, uploaded as the ui-e2e-screenshots GitHub artifact (local WSL screenshots may lack CJK fonts — CI installs fonts-noto-cjk).
 - Limits: fixture is a historical snapshot, so the 60-minute pulse chart has no
   events in-window (harness allows the explicit empty state); E2E does not exercise
