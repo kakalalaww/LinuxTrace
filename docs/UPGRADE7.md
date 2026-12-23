@@ -68,3 +68,9 @@
 | P2 | 发布/分发 | Release workflow 已加入，待 tag 实跑；PyPI/Docker/SBOM/签名仍待 |
 | P2 | 安全/搜索/前端 | CodeQL/OSV（private 计划限制待确认）、搜索 total/分页/虚拟列表、i18n/打印/axe 全量仍待 |
 | 外部 | private 仓库含个人信息；正式模板/通知/截止；原计划书凭据 | 用户决定公开/邀请老师；模板/通知未知 |
+
+## 6. v1.6.1 补丁：Firefox CI 暴露的时间线刷新竞态
+
+- **CI 再次抓出真实竞态（run 51360424356，仅 docs commit bb65bf3 的 ui-e2e Firefox 步骤失败 1 项）**：Chromium 57/57 通过，Firefox 在 “expanded row pauses timeline auto-refresh” 失败——展开行后 meta 仍显示“每 2 秒自动拉取最新”。根因：fixture 无新事件，展开时恰有在途 silent load；其响应到达后 changed=false 分支调用 updateTimelineStats() 覆盖了“展开中暂缓”meta（若新事件存在还会重绘打断）。本地快速跑未撞上，CI Firefox 冷启动更慢使其必现——这正是跨浏览器 E2E 的价值。
+- **修复（v1.6.1）**：loadEvents 中 !changed 时仅在未展开/未搜索时更新 meta；silent 在途响应在 expanded/search 激活时直接丢弃，不覆盖状态。Chromium/Firefox 复测各 57/57（本地实测版本 1.6.1）。
+- **版本/发布**：1.6.0→1.6.1（__init__/pyproject/README/CHANGELOG）；tag **v1.6.1** 触发 Release workflow（tag 校验通过），发布页 https://github.com/kakalalaww/LinuxTrace/releases/tag/v1.6.1 ；v1.6.0 的 Release（run 51360466489 success，7 资产：wheel/sdist/zip/tar/PDF/DOCX/SHA256SUMS）保留为上一版。报告 30 页保持 v1.6.0 内容；补丁说明写入 CHANGELOG/UPGRADE7/PROGRESS。

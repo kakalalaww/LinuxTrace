@@ -412,8 +412,10 @@ async function loadEvents(opts) {
     const items = d.items || [];
     const sig = q.toString() + '|' + items.map(e => e.event_id).join('|');
     const changed = sig !== state.eventsSig;
-    if (!changed) { updateTimelineStats(); return; }
-    if (silent && !qtext && state.events.length && state.eventOrder === 'newest' && !state.expanded.size) {
+    if (!changed) { if (!state.expanded.size && !state.eventSearch) updateTimelineStats(); return; }
+    // Never let an in-flight silent refresh overwrite the "expanded/search paused" UI state.
+    if (silent && (state.expanded.size || state.eventSearch)) return;
+    if (silent && !qtext && state.events.length && state.eventOrder === 'newest') {
       const known = new Set(state.events.map(e => e.event_id));
       const fresh = items.filter(e => !known.has(e.event_id));
       state.events = items; state.eventsSig = sig;

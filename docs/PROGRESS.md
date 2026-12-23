@@ -178,3 +178,8 @@
 - 收尾：本地最终导包 artifacts/exports/（export.sh）、报告 30 页、README/CHANGELOG/UPGRADE7/TYPECHECK/TESTING/COVERAGE/WORKLOAD/PROGRESS 同步；清理自动化 WSL/VM key 与 .dev；用户 Chrome 刷新即 v1.6.0。
 - 仍待/未解决：live VM 验收进 CI（自托管 runner，P0）；scenarios.py 1.7k 行拆分（已全包类型干净，P0）；覆盖率 48%、strict typing、axe 全量/WebKit/像素基线（P1）；PyPI/Docker/SBOM、CodeQL/OSV、搜索 total/分页/虚拟滚动（P2）；仓库 private/个人信息、正式模板/通知/截止、原计划书凭据（外部）。
 
+
+### 2026-12-23 22:56–23:02 CST — v1.6.1：Firefox CI 抓出的时间线刷新竞态修复与自动发布再验证
+- Release workflow v1.6.0 首次实跑**成功**：run **51360466489**（tag v1.6.0@bb65bf3）9 steps 全 success；Release https://github.com/kakalalaww/LinuxTrace/releases/tag/v1.6.0 7 资产：wheel 164,732B、sdist 188,571B、PDF 2,563,803B、DOCX 2,467,674B、submission zip 23,215,598B、tar.gz 22,884,522B、SHA256SUMS.txt 762B。
+- 但主分支 docs commit bb65bf3 的 CI run **51360424356**：offline/bpf success，ui-e2e Chromium 57/57 success，**Firefox 56/57**（expanded row pauses timeline auto-refresh meta 被在途 silent 刷新覆盖）。真实竞态：fixture 无新事件 → changed=false 分支 updateTimelineStats() 覆盖展开中的 meta。修复：loadEvents 在 !changed 且 expanded/search 时不更新 meta；silent 在途结果遇 expanded/search 直接丢弃（v1.6.1，app.js）。本地 Chromium/Firefox 各 57/57（版本 1.6.1）。
+- 版本 1.6.0→**1.6.1**（__init__/pyproject/README badge/CHANGELOG）；报告 30 页保持 v1.6.0 内容（补丁见 CHANGELOG/UPGRADE7）；tag **v1.6.1** 推 main 后触发 Release workflow（tag==version 校验）→ 自动发布 v1.6.1；CI 重跑双浏览器；最终本地导包/清理/交付以最新为准。

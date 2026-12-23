@@ -4,6 +4,12 @@ All notable changes to LinuxTrace are documented here.  Versions follow the
 experiment/acceptance record in docs/EXPERIMENTS.md; rule changes bump
 analysis.rule_version independently of the package version.
 
+## [1.6.1] — 2026-12-23 (CI flake fix)
+
+### Fixed
+- Timeline auto-refresh race found by Firefox CI (run 51360424356): an in-flight silent refresh could finish after a row was expanded (or a search started) and overwrite the "展开中，列表自动刷新暂缓" meta with "每 2 秒自动拉取最新". loadEvents now (a) does not update meta on unchanged silent responses while expanded/searching, and (b) discards in-flight silent results when expanded/search state is active. User-visible behaviour otherwise unchanged; Chromium + Firefox E2E now stable (57/57 each).
+- Version bumped 1.6.0 -> 1.6.1; release workflow validates tag v1.6.1 == package version.
+
 ## [1.6.0] — 2026-12-23 (full typing, replay gate, coverage, cross-browser, release automation)
 
 ### Added

@@ -1,11 +1,11 @@
-LinuxTrace UI E2E — browser=firefox — artifacts/upgrade3/reboot_after.sqlite3 — version 1.6.0
+LinuxTrace UI E2E — browser=firefox — artifacts/upgrade3/reboot_after.sqlite3 — version 1.6.1
 checks: 57 passed, 0 failed
 
 PASS  five views + five sidebar nav items  [5/5]
 PASS  overview renders four probes  [4]
 PASS  overview renders six cards  [6]
 PASS  sidebar shows five telemetry sources  [5]
-PASS  sidebar version is v1.6.0  [LinuxTrace v1.6.0]
+PASS  sidebar version is v1.6.1  [LinuxTrace v1.6.1]
 PASS  collector pill reports alive (seeded heartbeat)  [采集器 存活]
 PASS  hero narrative rendered  [✓ 业务运行平稳，配置与运行一致]
 PASS  recent events card populated  [7]
@@ -20,7 +20,7 @@ PASS  server-side q search returns historical matches outside latest 120  [10 ro
 PASS  audit search results are audit events  [audit]
 PASS  timeline row expands and shows payload
 PASS  expanded row pauses timeline auto-refresh  [返回 120 条（最新在前） · 最新事件 2026-12-23 20:22:25 · 展开中，列表自动刷新暂缓]
-PASS  timeline export JSON download  [linuxtrace-events-2026-12-23T14-44-37.json]
+PASS  timeline export JSON download  [linuxtrace-events-2026-12-23T14-53-06.json]
 PASS  exported JSON carries 120 events + filters  [120]
 PASS  deep link #/snapshots/static-0003 opens snapshot view  [view-snapshots]
 PASS  deep-linked snapshot detail rendered  [static-0003 ↔ static-0002 static · present · 捕获 2026-12-23 20:20:11 present 内容有变]
