@@ -22,72 +22,52 @@
         </span>
         <span class="brand-copy">
           <span class="brand-name">LinuxTrace</span>
-          <span class="brand-sub">Operations Console</span>
+          <span class="brand-sub">变更追踪 · 故障归因</span>
         </span>
       </a>
     </div>
-    <div class="workspace-chip">
-      <span class="ws-dot" aria-hidden="true"></span>
-      <span class="ws-body"><span class="ws-name">Lab environment</span><span class="ws-sub">single-node · 192.168.41.159</span></span>
-      <span class="ws-tag">LAB</span>
-    </div>
-    <div class="side-kicker"><span>工作区</span><span class="side-kicker-en">Monitor</span></div>
     <nav class="side-nav" aria-label="主导航">
-      <button class="nav-item active" type="button" data-view="overview" aria-current="page">
+      <button class="nav-item active" type="button" data-view="overview" aria-current="page" title="态势总览 (1)">
         <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>
         <span class="nav-text"><b>态势总览</b></span>
       </button>
-      <button class="nav-item" type="button" data-view="timeline">
+      <button class="nav-item" type="button" data-view="timeline" title="事件时间线 (2)">
         <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h9"/><circle cx="19" cy="18" r="2"/></svg>
         <span class="nav-text"><b>事件时间线</b></span>
       </button>
-      <button class="nav-item" type="button" data-view="snapshots">
+      <button class="nav-item" type="button" data-view="snapshots" title="配置版本 (3)">
         <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8.5 4.8L12 12.6 3.5 7.8 12 3z"/><path d="M3.5 12L12 16.9 20.5 12"/><path d="M3.5 16.2L12 21l8.5-4.8"/></svg>
         <span class="nav-text"><b>配置版本</b></span>
       </button>
-      <button class="nav-item" type="button" data-view="incidents">
+      <button class="nav-item" type="button" data-view="incidents" title="故障分析 (4)">
         <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12h4l2.4-7 4.2 14 2.4-7h6"/></svg>
         <span class="nav-text"><b>故障分析</b></span>
         <span id="navIncBadge" class="nav-badge zero" aria-label="未关闭故障数">0</span>
       </button>
-      <button class="nav-item" type="button" data-view="replay">
+      <button class="nav-item" type="button" data-view="replay" title="只读回放 (5)">
         <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/><path d="M12 8v4l3 2"/></svg>
         <span class="nav-text"><b>只读回放</b></span>
       </button>
     </nav>
-    <div class="side-health" aria-label="采集状态">
-      <div class="side-kicker"><span>采集链路</span><span class="side-kicker-en">Telemetry</span></div>
-      <div class="side-card">
-        <div id="sideCollector" class="side-collector"></div>
-        <div id="sideSources" class="side-sources"></div>
-        <div id="sideCounts" class="side-counts"></div>
-      </div>
-    </div>
     <div class="side-foot">
-      <div class="side-status-row"><span id="modePill" class="pill pill-dark">模式加载中…</span><span id="collectorPill" class="pill pill-dark">采集器 …</span></div>
+      <div class="side-status-row"><span id="collectorPill" class="pill pill-dark">采集器 …</span></div>
       <div class="side-readonly"><span class="lock-dot" aria-hidden="true"></span>只读观察 · 恢复与清理仅 root CLI</div>
       <div class="side-meta"><span id="sideVersion">LinuxTrace</span><span>127.0.0.1:18765</span></div>
-      <div class="side-keys"><kbd>1</kbd>–<kbd>5</kbd> 切换视图 · <kbd>Ctrl K</kbd> 快速跳转</div>
+      <div class="side-tip">第一次用？在 VM 终端运行 <code>sudo make scenario CASE=S03</code>，然后在“故障分析”看结果。</div>
     </div>
   </aside>
 
   <div class="main-col">
     <header class="topbar">
       <div class="topbar-title">
-        <div class="crumb"><span class="crumb-brand">LinuxTrace</span><span class="sep">/</span><span id="viewCrumb">态势总览</span></div>
+        <div class="crumb"><span id="viewCrumb">态势总览</span></div>
         <div class="topbar-sub" id="viewSub">一次配置修改有没有真正生效？它能否解释用户看到的故障？</div>
       </div>
       <div class="topbar-actions">
-        <button id="commandBtn" class="cmd-trigger" type="button" aria-label="快速跳转（Ctrl+K）" title="快速跳转 · Ctrl+K">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
-          <span>快速跳转…</span>
-          <kbd>Ctrl K</kbd>
-        </button>
         <span id="liveIndicator" class="live-indicator" title="页面自动刷新状态"><span class="live-dot" aria-hidden="true"></span><span id="liveText">实时同步</span></span>
-        <span id="clock" class="clock">—</span>
         <button id="themeBtn" class="icon-btn" type="button" aria-label="切换浅色或深色主题" title="切换主题 (T)">◐</button>
         <button id="pauseBtn" class="btn ghost" type="button" title="暂停或恢复自动刷新 (P)">暂停</button>
-        <button id="refreshBtn" class="btn primary" type="button" title="立即刷新当前视图 (R)">刷新</button>
+        <button id="refreshBtn" class="btn" type="button" title="立即刷新当前视图 (R)">刷新</button>
       </div>
     </header>
 
@@ -101,7 +81,6 @@
       <section id="view-timeline" class="view" aria-label="事件时间线">
         <div class="view-head">
           <div>
-            <div class="eyebrow">EVENT STREAM</div>
             <h2>事件时间线</h2>
             <p class="hint">汇聚配置快照、Audit 身份、服务与端口、HTTP 探针、Nginx 日志、eBPF bind 与恢复动作。搜索走服务端全库 q（payload / kind / source / service / event_id）；展开任意一行查看原始 payload。</p>
           </div>
@@ -127,7 +106,6 @@
       <section id="view-snapshots" class="view" aria-label="配置版本与差异">
         <div class="view-head">
           <div>
-            <div class="eyebrow">CONFIGURATION LEDGER</div>
             <h2>配置版本</h2>
             <p class="hint">内容 SHA-256、属主、组、权限与状态均按版本记录。选择一个快照查看相对上一版的差异、语义字段变化与 Audit 操作身份；inotify 仅负责触发，版本以稳定快照为准。</p>
           </div>
@@ -147,7 +125,6 @@
       <section id="view-incidents" class="view" aria-label="故障分析">
         <div class="view-head">
           <div>
-            <div class="eyebrow">INCIDENT REVIEW</div>
             <h2>故障分析</h2>
             <p class="hint">业务故障与发布失败分域。候选按证据权重排序，每条理由绑定真实事件，并显式展示反证、缺失证据、恢复动作与修订历史。分数是规则排序权重，不是概率。</p>
           </div>
@@ -168,7 +145,6 @@
       <section id="view-replay" class="view" aria-label="只读回放">
         <div class="view-head">
           <div>
-            <div class="eyebrow">READ-ONLY REPLAY</div>
             <h2>只读回放</h2>
             <p class="hint">使用原始事件时间与已冻结证据，不随采集推进；进入回放时自动暂停自动刷新。可逐步播放事件链，核对候选在判定时刻为何排第一。</p>
           </div>
@@ -187,23 +163,12 @@
     </main>
 
     <footer class="footer">
-      <span>© 2026 LinuxTrace · Operations Console · Local &amp; Read-only</span>
-      <span class="footer-note"><span id="footerUpdated">—</span> · Asia/Shanghai (UTC+8) · restore &amp; prune via root CLI only</span>
+      <span>LinuxTrace · 只读观察台</span>
+      <span class="footer-note"><span id="footerUpdated">—</span> · Asia/Shanghai (UTC+8) · 恢复与清理仅 root CLI</span>
     </footer>
   </div>
 </div>
 
-<div id="commandPalette" class="cmd-overlay" hidden>
-  <div class="cmd-dialog" role="dialog" aria-modal="true" aria-label="快速跳转">
-    <div class="cmd-input-wrap">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
-      <input id="cmdInput" type="text" placeholder="搜索页面、故障、快照…" autocomplete="off" aria-label="快速跳转搜索" aria-controls="cmdResults">
-      <kbd>ESC</kbd>
-    </div>
-    <div id="cmdResults" class="cmd-results" role="listbox" aria-label="跳转结果"></div>
-    <div class="cmd-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span></div>
-  </div>
-</div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="/static/app.js"></script>
 </body>

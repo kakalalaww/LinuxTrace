@@ -4,6 +4,25 @@ All notable changes to LinuxTrace are documented here.  Versions follow the
 experiment/acceptance record in docs/EXPERIMENTS.md; rule changes bump
 analysis.rule_version independently of the package version.
 
+## [1.8.0] — 2026-12-23 (anti-overdesign audit: lean task-first console, freshman usability)
+
+### Removed (over-design / redundancy pruned)
+- Removed the v1.7 Command Palette (HTML, ~130 lines JS, CSS, 4 E2E checks, README/docs current claims). With 5 nav items + 2 incidents + 4 snapshots and existing 1–5 and slash shortcuts, it was a big-tech ornament, not a daily need.
+- Removed non-functional decoration: fake "workspace" chip (not clickable), English uppercase eyebrows on all cards/pages (PROBES/CONFIGURATION/… and view heads), duplicate sidebar telemetry card (collector alive/five sources/counts duplicated the overview collector card and pills), duplicate sidebar mode/rule pill (rule already in hero meta), topbar clock (hero/footer show update time), duplicate brand in breadcrumb, hero kicker + radial glow, sidebar keyboard-hint block, generic "Operations Console" English subtitle → Chinese "变更追踪 · 故障归因".
+- Removed dead CSS rules for the above and stale updateClock call; test contract now asserts these ornaments stay gone.
+
+### Changed (task-first layout & plain-Chinese evidence)
+- Overview order now 故障态势 → 最近动态 → 业务探测 → 版本与生效状态 → 采集链路 → 系统活动: open incidents are visible above the fold instead of below it; sidebar still gives health, open-fault badge.
+- Removed duplicate pulse "峰值" stat (peak stays on the chart), duplicate mini-incident score (meta now Chinese candidate + strength, score shown once on the right), shortened config "生效判据" copy.
+- Candidate cards: plain-Chinese label primary ("后端进程停止", "Nginx 监听端口变更", …) with raw rule id kept as small mono tag for traceability; incident list/mini list show Chinese top-candidate; static/config roles show Chinese suffix; Audit actor label explains "登录用户 → 有效用户".
+- Evidence rows redesigned human-first: +points + Chinese reason primary; rule_id + bound event id/time demoted to a compact secondary meta line; counter-evidence heading dropped raw rule ids (kept in title/JSON). Raw cand-name identifiers remain for tests/API traceability.
+- Topbar Refresh becomes a normal secondary button (auto-refresh is the primary loop; no fake primary CTA); sidebar footer adds a one-line real onboarding hint: run sudo make scenario CASE=S03, then open 故障分析.
+- E2E: **60 checks × Chromium + Firefox** (61 − 4 palette + 2 declutter: collector card shows five sources once & no palette/eyebrow ornaments; +1 Chinese candidate label; +1 recovery action timeline regression: reads “恢复配置 …” and contains no [object HTMLElement]) all pass; a11y/contrast still 0 violations.
+- **Fixed real-VM bug found during v1.8 audit:** action timeline concatenated a DOM node with strings, rendering “[object HTMLElement]” instead of the action label; now renders Chinese action labels (校验配置 / 重载 Nginx / 恢复配置) + real command + action id, and is locked by the new E2E assertion. Fixture had not asserted action text before.
+
+### Notes
+- Version 1.7.0 → 1.8.0; backend API/rules/scenarios unchanged; 91 tests still pass. docs/UPGRADE9.md records the full KEEP/REMOVE/MERGE audit and the freshman workflow; report 30 pages updated (10.9). v1.7 Command Palette and some decorations are intentionally gone — see UPGRADE9 for why.
+
 ## [1.7.0] — 2026-12-23 (modern enterprise UI redesign)
 
 ### Added

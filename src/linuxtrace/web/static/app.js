@@ -1,4 +1,4 @@
-/* LinuxTrace v1.4 read-only dashboard. Vanilla JS, no external resources; dynamic text is inserted via text nodes/textContent. */
+/* LinuxTrace v1.8 read-only operations console. Vanilla JS, no external resources; dynamic text is inserted via text nodes/textContent. */
 'use strict';
 
 const TZ = 'Asia/Shanghai';
@@ -15,6 +15,15 @@ const SOURCE_FILTERS = [
   ['journal', 'journal'], ['collector', 'collector']
 ];
 const SOURCE_LABEL = { probe: 'probe', inotify: 'inotify', reconcile: 'reconcile', audit: 'audit', nginx_error: 'nginx.log', action: 'action', bpf: 'eBPF', state: 'state', port: 'port', journal: 'journal', collector: 'collector', init: 'init', snapshot: 'snapshot' };
+const CANDIDATE_ZH = {
+  listen_port_changed: 'Nginx 监听端口变更', upstream_changed: 'Nginx 上游地址变更', backend_stopped: '后端进程停止',
+  static_permission_changed: '静态页权限/属主变更', nginx_stopped: 'Nginx 服务停止', static_content_changed: '静态页内容变更',
+  config_changed_unrelated: '近期配置改动（关联不足）', invalid_configuration: '候选配置无效（nginx -t 失败）',
+  bind_conflict: '新端口被占用，发布失败', reload_command_failed: '重载命令执行失败', config_apply_failed: '重载应用失败'
+};
+function candidateLabel(name) { return CANDIDATE_ZH[name] || name || '无候选'; }
+const ACTION_ZH = { reload: '重载 Nginx', restore: '恢复配置', check: '校验配置' };
+function actionLabel(kind) { return ACTION_ZH[kind] || kind || '动作'; }
 const KIND_OPTIONS = [
   ['', '全部类型'], ['config.changed', 'config.changed'], ['static.changed', 'static.changed'], ['snapshot.baseline', 'snapshot.baseline'],
   ['probe.result', 'probe.result'], ['nginx.error', 'nginx.error'], ['audit.file_write', 'audit.file_write'], ['bpf.bind', 'bpf.bind'],
@@ -24,7 +33,6 @@ const KIND_OPTIONS = [
 ];
 let searchTimer = null;
 let eventsReqSeq = 0;
-const cmdData = { open: false, items: [], visible: [], index: 0 };
 const state = {
   view: 'overview', userPaused: false, priorPaused: false, autoBusy: false,
   overview: null, metrics: null, recentIncidents: [], recentEvents: [],
@@ -39,7 +47,6 @@ const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 const dtFull = new Intl.DateTimeFormat('zh-CN', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
 const dtShort = new Intl.DateTimeFormat('zh-CN', { timeZone: TZ, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
-const dtClock = new Intl.DateTimeFormat('zh-CN', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
 
 function fmtFull(us) { if (!us) return '—'; const d = new Date(Math.floor(us / 1000)); return dtFull.format(d).replace(/\//g, '-'); }
 function fmtShort(us) { if (!us) return '—'; const d = new Date(Math.floor(us / 1000)); return dtShort.format(d).replace(/\//g, '-'); }
@@ -116,7 +123,6 @@ function toggleTheme() {
   try { localStorage.setItem('lt-theme', state.theme); } catch (e) { /* private mode */ }
   updateThemeBtn();
 }
-function updateClock() { const c = $('#clock'); if (c) c.textContent = dtClock.format(new Date()).replace(/\//g, '-'); }
 function autoPaused() { return state.view === 'replay' || state.userPaused; }
 function updateLiveIndicator() {
   const el = $('#liveIndicator'); if (!el) return;
@@ -151,29 +157,12 @@ function probeTone(name, p) {
   return { tone: 'probe-bad', badge: '!', state: resultLabel(p) };
 }
 function renderSide(ov) {
-  const col = ov.collector || {}; const hb = col.heartbeat || {}; const alive = !!hb.present && !hb.stale;
-  const sc = $('#sideCollector');
-  if (sc) { clear(sc); sc.className = 'side-collector' + (alive ? '' : ' bad'); sc.append(h('span', { class: 'dot', 'aria-hidden': 'true' }), '采集器 ' + (alive ? '存活' : '心跳异常'), h('small', {}, hb.age_ms !== undefined ? fmtRel(hb.age_ms) : '—')); }
-  const ss = $('#sideSources');
-  if (ss) {
-    clear(ss);
-    const defs = [['inotify', 'inotify'], ['audit', 'audit'], ['nginx_error', 'nginx.log'], ['journal', 'journal'], ['bpf', 'eBPF']];
-    for (const [key, label] of defs) {
-      const src = (col.sources || {})[key] || {};
-      const configured = src.configured !== false; const on = key === 'inotify' ? !!src.active : !!src.healthy;
-      const cls = !configured ? 'idle' : on ? '' : 'off';
-      ss.append(h('span', { class: 'side-source ' + cls, title: key + ': ' + (!configured ? '未启用' : on ? '健康' : '未就绪') }, h('span', { class: 'sdot', 'aria-hidden': 'true' }), label));
-    }
-  }
-  const scnt = $('#sideCounts');
-  if (scnt) scnt.textContent = '事件 ' + (ov.counts?.events ?? '—') + ' · 快照 ' + (ov.counts?.snapshots ?? '—') + ' · 故障 ' + (ov.counts?.incidents ?? '—') + ' · 未关闭 ' + (ov.incidents?.open_total ?? 0);
   const nb = $('#navIncBadge'); if (nb) { const n = Number(ov.incidents?.open_total || 0); nb.textContent = String(n); nb.classList.toggle('zero', n === 0); }
 }
 function renderTop(ov) {
-  $('#modePill').textContent = '模式 ' + (ov.mode || '—') + ' · 规则 ' + (ov.rule_version || '—');
   const hb = ov.collector?.heartbeat || {}; const alive = !!hb.present && !hb.stale;
-  const cp = $('#collectorPill'); cp.className = 'pill ' + (alive ? 'pill-green' : 'pill-red'); clear(cp); cp.append(h('span', { class: 'dot' }), '采集器 ' + (alive ? '存活' : '心跳异常'));
-  $('#footerUpdated').textContent = '最近更新 ' + fmtFull(ov.generated_at_us);
+  const cp = $('#collectorPill'); if (cp) { cp.className = 'pill ' + (alive ? 'pill-green' : 'pill-red'); clear(cp); cp.append(h('span', { class: 'dot', 'aria-hidden': 'true' }), '采集器 ' + (alive ? '存活' : '心跳异常') + (hb.age_ms !== undefined ? ' · ' + fmtRel(hb.age_ms) : '')); }
+  const fu = $('#footerUpdated'); if (fu) fu.textContent = '最近更新 ' + fmtFull(ov.generated_at_us);
   const sv = $('#sideVersion'); if (sv) sv.textContent = 'LinuxTrace v' + (ov.version || '—');
   renderSide(ov);
 }
@@ -186,7 +175,7 @@ function miniIncident(i) {
     h('div', { class: 'mini-inc-left' },
       h('div', { class: 'mini-inc-line' }, h('span', { class: 'inc-badge ' + domainClass(i.domain) }, domainLabel(i.domain)), h('span', { class: 'inc-badge ' + statusCls }, statusLabel), h('span', { class: 'mini-inc-meta' }, fmtShort(i.opened_us))),
       h('div', { class: 'mini-inc-title' }, i.title || i.kind || i.incident_id),
-      h('div', { class: 'mini-inc-meta' }, (s.top_candidate || '无候选') + ' · ' + (s.top_score || 0) + '/100 · ' + ({ strong: '强候选', moderate: '待核实', insufficient: '证据不足' }[s.classification] || '—'))
+      h('div', { class: 'mini-inc-meta' }, candidateLabel(s.top_candidate) + ' · ' + ({ strong: '强候选', moderate: '待核实', insufficient: '证据不足' }[s.classification] || '—'))
     ),
     h('div', { class: 'mini-inc-right' }, h('span', { class: 'mini-inc-score' }, (s.top_score || 0) + '/100'), h('span', {}, i.status === 'open' ? '查看 →' : '复盘 →'))
   );
@@ -212,8 +201,7 @@ function buildPulse(met) {
   const sum = h('div', { class: 'pulse-summary' },
     h('span', { class: 'pulse-stat' }, h('b', {}, totalEvents), ' 事件'),
     h('span', { class: 'pulse-stat red' }, h('b', {}, totalErrors), ' nginx 错误'),
-    h('span', { class: 'pulse-stat amber' }, h('b', {}, totalInc), ' 新开故障'),
-    h('span', { class: 'pulse-stat' }, '峰值 ', h('b', {}, maxE), ' 事件/分')
+    h('span', { class: 'pulse-stat amber' }, h('b', {}, totalInc), ' 新开故障')
   );
   wrap.append(sum);
   const legend = h('div', { class: 'pulse-legend' }, h('span', { class: 'pulse-key' }, h('i'), '事件 / 分钟'), h('span', { class: 'pulse-key' }, h('i', { class: 'err' }), 'nginx 错误'), h('span', { class: 'pulse-key' }, h('i', { class: 'inc' }), '新开故障'));
@@ -285,7 +273,6 @@ function renderOverview() {
   heroActions.append(h('button', { class: 'btn ghost small', type: 'button', onclick: () => setView('replay') }, '历史回放'));
   const hero = h('div', { class: 'hero ' + tone },
     h('div', { class: 'hero-left' },
-      h('div', { class: 'hero-kicker' }, 'System status'),
       h('div', { class: 'hero-title' }, h('span', { class: 'hero-glyph', 'aria-hidden': 'true' }, glyph), h('span', {}, title)),
       h('p', { class: 'hero-desc' }, ...descParts.flatMap((t, i) => i ? [' ', t] : [t]))
     ),
@@ -311,7 +298,7 @@ function renderOverview() {
     );
   });
   const probesCard = h('section', { class: 'card card-probes' },
-    h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'eyebrow' }, 'Probes'), h('div', { class: 'card-title' }, '业务与依赖探测'), h('div', { class: 'card-sub' }, '1s 采样 · 新连接 · HTTP 200 + 精确正文')),
+    h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'card-title' }, '业务与依赖探测'), h('div', { class: 'card-sub' }, '1s 采样 · 每个目标都发新连接，校验 HTTP 200 与精确正文')),
       h('div', { class: 'card-head-right' }, h('span', { class: 'pill ' + ((entryOk && staticOk) ? 'pill-green' : 'pill-red') }, '业务 ', (entryOk && staticOk) ? '正常' : '异常'))),
     h('div', { class: 'probe-grid' }, ...probeNodes),
     h('div', { class: 'probe-note' }, h('b', {}, '判读口径：'), '业务目标 = 固定入口 + 静态页；后端直连只作诊断证据；候选入口只用于验证迁移/生效，不作为业务约定入口（基线时拒绝连接是预期）。')
@@ -324,7 +311,7 @@ function renderOverview() {
   const lastReload = o.last_reload;
   const reloadText = lastReload ? ('最近重载 ' + fmtShort(lastReload.ts_us) + ' · ' + (lastReload.outcome || 'unknown')) : '尚无重载动作；运行版本按初始基线推断';
   const configCard = h('section', { class: 'card card-config' },
-    h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'eyebrow' }, 'Configuration'), h('div', { class: 'card-title' }, '版本与生效状态'), h('div', { class: 'card-sub' }, '快照为事实 · 不以 nginx -t 代替生效')),
+    h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'card-title' }, '版本与生效状态'), h('div', { class: 'card-sub' }, '磁盘版本、运行版本与最近发布动作')),
       h('div', { class: 'card-head-right' }, h('span', { class: 'pill ' + (stateClass === 'state-good' ? 'pill-green' : stateClass === 'state-warn' ? 'pill-amber' : 'pill-red') }, o.config_state_label || o.config_state))),
     h('div', { class: 'ver-pair' },
       verCard('磁盘最新', disk.snapshot_id, disk.sha256, disk.state + ' · ' + oct(disk.mode) + ' · ' + (disk.ts_local || fmtShort(disk.ts_us))),
@@ -332,7 +319,7 @@ function renderOverview() {
       verCard('运行版本', running.snapshot_id || '未确认', running.sha256, '来源 ' + (running.source || 'unknown') + ' · ' + (o.rule_version || ''))
     ),
     h('div', { class: 'state-banner ' + stateClass }, h('span', { class: 'sb-icon', 'aria-hidden': 'true' }, stateIcon), h('span', {}, o.config_state_label || o.config_state)),
-    h('div', { class: 'config-note' }, h('b', {}, '生效判据：'), '磁盘快照 → 重载动作 → 新 worker 代际 → 入口 / 静态页结果。仅 nginx -t 通过不等于生效；S02（只改未重载）应为 modified_unapplied，而不是发布成功。'),
+    h('div', { class: 'config-note' }, h('b', {}, '生效判据：'), '磁盘快照 → 重载动作 → 新 worker 代际 → 入口 / 静态页结果。仅 nginx -t 通过不等于生效。'),
     h('div', { class: 'config-foot' }, h('span', { class: 'cfg-relaod-line' }, '最近发布：', h('b', {}, reloadText)), h('button', { class: 'link-btn', type: 'button', onclick: () => setView('snapshots') }, '查看差异 →'))
   );
 
@@ -345,7 +332,7 @@ function renderOverview() {
     return h('span', { class: 'source-pill ' + cls, title: title }, h('span', { class: 'sdot', 'aria-hidden': 'true' }), label);
   });
   const collectorCard = h('section', { class: 'card card-collector' },
-    h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'eyebrow' }, 'Telemetry'), h('div', { class: 'card-title' }, '采集链路'), h('div', { class: 'card-sub' }, '五源健康 · 心跳与缺口'))),
+    h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'card-title' }, '采集链路'), h('div', { class: 'card-sub' }, '五个采集源的健康、心跳与缺口'))),
     h('div', { class: 'collector-state' }, h('span', { class: 'big' + (alive ? '' : ' bad') }, alive ? '实时采集中' : '心跳过期'), h('span', { class: 'collector-meta' }, '2s 刷新窗口 · 1s 探针周期')),
     h('div', { class: 'source-grid' }, ...srcPills),
     h('div', { class: 'collector-meta' }, '心跳 ' + fmtRel(hb.age_ms) + ' · PID ' + (hb.pid ?? '—') + ' · ' + (hb.cycles ?? '—') + ' 周期' + (col.heartbeat && col.heartbeat.stale_after_ms ? ' · 过期阈值 ' + fmtRel(col.heartbeat.stale_after_ms) : '')),
@@ -354,7 +341,7 @@ function renderOverview() {
 
   /* pulse */
   const pulseCard = h('section', { class: 'card card-pulse' },
-    h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'eyebrow' }, 'Activity'), h('div', { class: 'card-title' }, '系统活动 · 近 60 分钟'), h('div', { class: 'card-sub' }, '每分钟事件趋势 · nginx 错误 · 新开故障（真实指标分桶）'))),
+    h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'card-title' }, '系统活动 · 近 60 分钟'), h('div', { class: 'card-sub' }, '每分钟事件量；红点 = nginx 错误，黄点 = 新开故障'))),
     buildPulse(met)
   );
 
@@ -368,7 +355,7 @@ function renderOverview() {
     for (const i of resolvedInc.slice(0, 2)) incChildren.push(miniIncident(i));
   }
   const incidentsCard = h('section', { class: 'card card-incidents' },
-    h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'eyebrow' }, 'Incidents'), h('div', { class: 'card-title' }, openIncs.length ? '需要关注' : '故障态势'), h('div', { class: 'card-sub' }, '业务故障与发布失败分域 · 分数为规则权重')),
+    h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'card-title' }, openIncs.length ? '需要关注' : '故障态势'), h('div', { class: 'card-sub' }, '业务故障与发布失败分开记；分数是规则权重，不是概率')),
       h('button', { class: 'link-btn', type: 'button', onclick: () => setView('incidents') }, '全部故障 →')),
     h('div', { class: 'mini-list' }, ...incChildren)
   );
@@ -381,11 +368,12 @@ function renderOverview() {
     h('span', { class: 'recent-sum' }, (ev.summary || ev.kind || '').replace(/\s+/g, ' ').slice(0, 160))
   )) : [h('div', { class: 'empty' }, '暂无事件。')];
   const recentCard = h('section', { class: 'card card-recent' },
-    h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'eyebrow' }, 'Activity feed'), h('div', { class: 'card-title' }, '最近动态'), h('div', { class: 'card-sub' }, '最近 7 条事件 · 点击进入完整时间线')),
+    h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'card-title' }, '最近动态'), h('div', { class: 'card-sub' }, '最近 7 条事件；点击进入时间线查看上下文')),
       h('button', { class: 'link-btn', type: 'button', onclick: () => setView('timeline') }, '打开时间线 →')),
     h('div', { class: 'recent-list' }, ...recentChildren)
   );
-  const dash = h('div', { class: 'dash-grid' }, probesCard, configCard, collectorCard, pulseCard, incidentsCard, recentCard);
+  // Task-first order: ① 故障/动态（出事先看） ② 探测/配置（是否生效） ③ 采集/趋势（背景证据）
+  const dash = h('div', { class: 'dash-grid' }, incidentsCard, recentCard, probesCard, configCard, collectorCard, pulseCard);
   clear(root); root.append(hero, kpis, dash);
 }
 async function refreshOverview(light) {
@@ -516,7 +504,7 @@ function renderSnapshotList() {
     const active = s.snapshot_id === state.activeSnap;
     const btn = h('button', { class: 'snap-item' + (active ? ' active' : ''), type: 'button', 'aria-pressed': active ? 'true' : 'false', onclick: () => { state.activeSnap = s.snapshot_id; renderSnapshotList(); loadSnapshotDetail(s.snapshot_id); syncHash(true); } },
       h('div', { class: 'snap-top' }, h('span', { class: 'snap-id' }, s.snapshot_id), h('span', { class: 'snap-ts' }, s.ts_local || fmtShort(s.ts_us))),
-      h('div', { class: 'snap-meta' }, h('span', { class: 'snap-role ' + (s.role === 'static' ? 'static' : '') }, s.role), (s.state || '—') + ' · sha ' + shortSha(s.sha256) + (s.mode !== null && s.mode !== undefined ? ' · ' + oct(s.mode) : '') + (s.previous_id ? ' · ← ' + s.previous_id : ' · 基线'))
+      h('div', { class: 'snap-meta' }, h('span', { class: 'snap-role ' + (s.role === 'static' ? 'static' : '') }, s.role === 'static' ? 'static · 静态页' : 'config · Nginx 配置'), (s.state || '—') + ' · sha ' + shortSha(s.sha256) + (s.mode !== null && s.mode !== undefined ? ' · ' + oct(s.mode) : '') + (s.previous_id ? ' · ← ' + s.previous_id : ' · 基线'))
     );
     root.append(btn);
   }
@@ -531,7 +519,7 @@ function operatorNode(d) {
   if (!op) return h('div', { class: 'actor-box none' }, '未找到与该快照匹配的 Audit 文件写记录 → 操作身份：未知（不猜测为 root，也不把缺失当无操作）。');
   const who = (op.auid === null || op.auid === undefined ? 'auid 未知' : 'auid=' + op.auid + (op.auid_name ? ' (' + op.auid_name + ')' : '')) + ' → euid=' + op.euid + (op.euid_name ? ' (' + op.euid_name + ')' : '');
   return h('div', { class: 'actor-box' },
-    h('div', { class: 'who' }, 'Audit 操作身份：' + who + (d.ambiguous ? ' · 存在多个候选操作者' : '')),
+    h('div', { class: 'who' }, 'Audit 操作身份（登录用户 → 有效用户）：' + who + (d.ambiguous ? ' · 存在多个候选操作者' : '')),
     h('div', { class: 'sub' }, '进程 ' + (op.exe || '—') + ' comm=' + (op.comm || '—') + ' pid=' + (op.pid ?? '—') + ' · syscall ' + (op.syscall || '—') + ' · serial ' + (op.audit_serial ?? '—') + ' · ' + fmtFull(op.ts_us)),
     h('div', { class: 'sub' }, 'Audit 路径: ' + ((op.paths || []).join('  ;  ') || '—'))
   );
@@ -634,7 +622,7 @@ function renderIncidentList() {
     root.append(h('button', { class: 'inc-item' + (active ? ' active' : ''), type: 'button', 'aria-pressed': active ? 'true' : 'false', onclick: () => { state.activeInc = i.incident_id; state.activeIncRev = null; state.incDetail = null; renderIncidentList(); loadIncidentDetail(i.incident_id, false); syncHash(true); } },
       h('div', { class: 'inc-top-row' }, h('span', { class: 'inc-badge ' + domainClass(i.domain) }, domainLabel(i.domain)), h('span', { class: 'inc-badge ' + statusCls }, statusLabel), h('span', { class: 'inc-ts' }, i.opened_local || fmtShort(i.opened_us))),
       h('div', { class: 'inc-title' }, i.title || i.kind || i.incident_id),
-      h('div', { class: 'inc-cand-line' }, h('span', {}, 'top ', h('b', {}, s.top_candidate || '无候选')), h('span', {}, '· ' + score + '/100'), h('span', { class: 'inc-score-mini', 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.max(0, Math.min(100, score)) + '%' })), kindChip({ classification: s.classification || 'insufficient' })),
+      h('div', { class: 'inc-cand-line', title: '规则候选标识：' + (s.top_candidate || '') }, h('span', {}, '首要候选 ', h('b', {}, candidateLabel(s.top_candidate))), h('span', {}, '· ' + score + '/100'), h('span', { class: 'inc-score-mini', 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.max(0, Math.min(100, score)) + '%' })), kindChip({ classification: s.classification || 'insufficient' })),
       h('div', { class: 'inc-bottom' }, h('span', { class: 'inc-id' }, i.incident_id), h('span', { class: 'inc-ts' }, unconfirmed ? 'resolved_by=boot_changed' : (i.resolved_local ? '恢复 ' + fmtShort(i.resolved_us) : (i.status === 'open' ? '进行中' : ''))))
     ));
   }
@@ -663,7 +651,7 @@ function renderCandidate(c) {
   const ring = h('div', { class: 'score-ring', style: '--score:' + Number(c.score || 0), role: 'img', 'aria-label': '证据得分 ' + c.score + ' / 100' }, h('div', { class: 'score-ring-inner' }, h('b', {}, String(c.score || 0)), h('small', {}, '/100')));
   const head = h('div', { class: 'cand-head' },
     h('div', { class: 'cand-title' },
-      h('div', { class: 'cand-rank-name' }, h('span', { class: 'cand-rank' }, '#' + c.rank), h('span', { class: 'cand-name' }, c.candidate), kindChip(c), c.runtime_evidence ? pill('有运行证据', 'pill-blue') : pill('无运行证据', 'pill-grey')),
+      h('div', { class: 'cand-rank-name' }, h('span', { class: 'cand-rank' }, '#' + c.rank), h('span', { class: 'cand-zh' }, candidateLabel(c.candidate)), h('span', { class: 'cand-name', title: '规则候选标识' }, c.candidate), kindChip(c), c.runtime_evidence ? pill('有运行证据', 'pill-blue') : pill('无运行证据', 'pill-grey')),
       h('div', { class: 'cand-summary' }, c.summary || '')
     ), ring
   );
@@ -674,14 +662,19 @@ function renderCandidate(c) {
     for (const r of reasons) {
       list.append(h('div', { class: 'reason-row' },
         h('span', { class: 'reason-pts' }, '+' + (r.points !== undefined ? r.points : r.weight)),
-        h('span', { class: 'reason-rule', title: r.rule_id }, r.rule_id),
-        h('span', { class: 'reason-text' }, r.reason),
-        h('span', { class: 'reason-event', title: r.event_id }, (r.event_kind || r.event && r.event.kind || '?') + ' · ' + fmtShort(r.ts_us || r.event_ts_us) + ' · ' + String(r.event_id || '').slice(0, 18))
+        h('div', { class: 'reason-main' },
+          h('div', { class: 'reason-text' }, r.reason),
+          h('div', { class: 'reason-meta' },
+            h('span', { class: 'reason-rule', title: '规则标识：' + r.rule_id }, r.rule_id),
+            h('span', {}, '·'),
+            h('span', { class: 'reason-event', title: '绑定事件：' + (r.event_id || '') }, (r.event_kind || r.event && r.event.kind || '?') + ' · ' + fmtShort(r.ts_us || r.event_ts_us) + ' · ' + String(r.event_id || '').slice(0, 18))
+          )
+        )
       ));
     }
     card.append(list);
   }
-  for (const ce of (c.counter_evidence || [])) card.append(h('div', { class: 'counter' }, h('b', {}, '反证 / 限定 · ' + (ce.rule_id || '—')), ce.reason || ''));
+  for (const ce of (c.counter_evidence || [])) card.append(h('div', { class: 'counter', title: '规则标识：' + (ce.rule_id || '—') }, h('b', {}, '反证 / 限定'), ce.reason || ''));
   for (const me of (c.missing_evidence || [])) card.append(h('div', { class: 'missing' }, h('b', {}, '缺失证据'), me));
   return card;
 }
@@ -729,7 +722,7 @@ function renderIncidentDetail(inc) {
   const cands = inc.candidates || [];
   if (cands.length > 1) {
     const compat = h('div', { class: 'inc-compat' }, h('div', { class: 'compat-head' }, '候选对比（按证据分排序）'));
-    for (const c of cands) compat.append(h('span', { class: 'pill ' + (c.classification === 'strong' ? 'pill-green' : c.classification === 'moderate' ? 'pill-amber' : 'pill-grey') }, '#' + c.rank + ' ' + c.candidate + ' · ' + c.score + '/100'));
+    for (const c of cands) compat.append(h('span', { class: 'pill ' + (c.classification === 'strong' ? 'pill-green' : c.classification === 'moderate' ? 'pill-amber' : 'pill-grey'), title: '规则候选标识：' + c.candidate }, '#' + c.rank + ' ' + candidateLabel(c.candidate) + ' · ' + c.score + '/100'));
     root.append(compat);
   }
   if (!cands.length) root.append(h('div', { class: 'empty' }, '证据不足：未生成达到展示门槛的候选。请查看时间线原始事件。'));
@@ -738,7 +731,8 @@ function renderIncidentDetail(inc) {
   if (acts.length) {
     root.append(h('div', { class: 'section-title' }, '恢复 / 发布动作（按时间）'));
     const tl = h('div', { class: 'action-timeline' });
-    for (const a of acts) tl.append(h('div', { class: 'action-item' }, fmtShort(a.ts_us) + ' · ' + h('b', {}, a.kind) + ' rc=' + a.rc + ' ok=' + Boolean(a.ok) + ' · ' + ((a.command || []).join(' ')).slice(0, 160) + ' · ' + a.action_id));
+    for (const a of acts) tl.append(h('div', { class: 'action-item', title: '动作标识：' + (a.action_id || '') },
+      h('span', {}, fmtShort(a.ts_us)), ' · ', h('b', {}, actionLabel(a.kind)), ' · rc=' + a.rc + ' ok=' + Boolean(a.ok) + ' · ' + ((a.command || []).join(' ')).slice(0, 160) + ' · ' + (a.action_id || '')));
     root.append(tl);
   }
 }
@@ -793,7 +787,7 @@ async function loadReplay() {
     for (const c of (inc.candidates || [])) right.append(renderCandidate(c));
     if (inc.recovery_actions && inc.recovery_actions.length) {
       const acts = inc.recovery_actions.filter(a => ['reload', 'restore', 'check'].includes(a.kind));
-      if (acts.length) { right.append(h('div', { class: 'section-title' }, '动作记录（与判定独立）')); const tl = h('div', { class: 'action-timeline' }); for (const a of acts) tl.append(h('div', { class: 'action-item' }, fmtShort(a.ts_us) + ' · ' + h('b', {}, a.kind) + ' rc=' + a.rc + ' ok=' + Boolean(a.ok) + ' · ' + a.action_id)); right.append(tl); }
+      if (acts.length) { right.append(h('div', { class: 'section-title' }, '动作记录（与判定独立）')); const tl = h('div', { class: 'action-timeline' }); for (const a of acts) tl.append(h('div', { class: 'action-item', title: '动作标识：' + (a.action_id || '') }, h('span', {}, fmtShort(a.ts_us)), ' · ', h('b', {}, actionLabel(a.kind)), ' · rc=' + a.rc + ' ok=' + Boolean(a.ok) + ' · ' + (a.action_id || ''))); right.append(tl); }
     }
     body.append(left, right);
     renderReplayEventList();
@@ -861,82 +855,6 @@ function openReplay(id) {
   if (state.view !== 'replay') setView('replay'); else { loadReplayOptions(); syncHash(true); }
 }
 
-/* ---------------- command palette ---------------- */
-function cmdCollectItems() {
-  const items = [];
-  for (const [key, v] of Object.entries(VIEWS)) {
-    items.push({ kind: 'view', icon: '↗', title: v.label, sub: '页面 · ' + key, keywords: (v.label + ' ' + key + ' ' + v.sub).toLowerCase(), run: () => setView(key) });
-  }
-  for (const i of (state.incidents || [])) {
-    const s = i.summary || {};
-    items.push({ kind: 'incident', icon: '!', title: i.title || i.kind || i.incident_id, sub: '故障 · ' + i.incident_id + ' · ' + (s.top_candidate || '无候选') + ' ' + (s.top_score || 0) + '/100', keywords: ((i.title || '') + ' ' + i.incident_id + ' ' + i.kind + ' ' + (s.top_candidate || '') + ' ' + i.status).toLowerCase(), run: () => openIncident(i.incident_id) });
-  }
-  for (const sn of (state.snapshots || [])) {
-    items.push({ kind: 'snapshot', icon: '▤', title: sn.snapshot_id + ' · ' + (sn.role || 'snapshot'), sub: '快照 · ' + (sn.state || '—') + ' · ' + fmtShort(sn.ts_us), keywords: ((sn.snapshot_id || '') + ' ' + (sn.role || '') + ' snapshot 快照 ' + (sn.state || '')).toLowerCase(), run: () => { state.snapRole = ''; const sr = $('#snapRole'); if (sr) sr.value = ''; state.activeSnap = sn.snapshot_id; if (state.view === 'snapshots') { loadSnapshots(); syncHash(true); } else setView('snapshots'); } });
-  }
-  return items;
-}
-async function openCommandPalette() {
-  if (cmdData.open) return;
-  cmdData.open = true; const el = $('#commandPalette'); if (!el) return; el.hidden = false; const inp = $('#cmdInput'); if (inp) { inp.value = ''; }
-  const root = $('#cmdResults'); if (root) { clear(root); root.append(h('div', { class: 'cmd-empty' }, '正在加载可跳转对象…')); }
-  try {
-    const [incs, snaps] = await Promise.all([api('/api/incidents?limit=100'), api('/api/snapshots?limit=200')]);
-    if (!state.incidents.length) state.incidents = incs.items || [];
-    if (!state.snapshots.length) state.snapshots = snaps.items || [];
-  } catch (e) { /* palette degrades to page navigation */ }
-  cmdData.items = cmdCollectItems(); cmdData.index = 0;
-  if (inp && cmdData.open) { inp.focus(); renderCmdResults(''); }
-}
-function closeCommandPalette() {
-  cmdData.open = false; const el = $('#commandPalette'); if (el) el.hidden = true; cmdData.visible = []; cmdData.index = 0;
-}
-function cmdFiltered(q) {
-  const needle = (q || '').trim().toLowerCase(); const all = cmdData.items;
-  if (!needle) return all.slice(0, 14);
-  const parts = needle.split(/\s+/);
-  return all.filter(it => parts.every(part => it.keywords.includes(part))).slice(0, 14);
-}
-function setCmdActive(i) {
-  const items = cmdData.visible || []; if (!items.length) return;
-  cmdData.index = Math.max(0, Math.min(items.length - 1, i));
-  $('#cmdResults .cmd-result').forEach((el, idx) => el.classList.toggle('active', idx === cmdData.index));
-  const active = $('#cmdResults .cmd-result')[cmdData.index];
-  if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest' });
-  const inp = $('#cmdInput'); if (inp && active) inp.setAttribute('aria-activedescendant', active.id);
-}
-function runCmdItem(it) { if (!it) return; closeCommandPalette(); if (it.run) it.run(); }
-function renderCmdResults(q) {
-  const root = $('#cmdResults'); if (!root) return; clear(root);
-  const items = cmdFiltered(q); cmdData.visible = items;
-  if (!items.length) { root.append(h('div', { class: 'cmd-empty' }, '没有匹配的页面、故障或快照')); return; }
-  if (cmdData.index < 0 || cmdData.index >= items.length) cmdData.index = 0;
-  let lastKind = '';
-  items.forEach((it, i) => {
-    if (it.kind !== lastKind) { lastKind = it.kind; root.append(h('div', { class: 'cmd-group' }, it.kind === 'view' ? '页面' : it.kind === 'incident' ? '故障' : '快照')); }
-    const row = h('button', { class: 'cmd-result' + (i === cmdData.index ? ' active' : ''), type: 'button', role: 'option', id: 'cmd-opt-' + i, onclick: () => runCmdItem(it) },
-      h('span', { class: 'cmd-ico', 'aria-hidden': 'true' }, it.icon),
-      h('span', { class: 'cmd-result-main' }, h('span', { class: 'cmd-result-title' }, it.title), h('span', { class: 'cmd-result-sub' }, it.sub)),
-      h('span', { class: 'cmd-result-kind' }, it.kind === 'view' ? '页面' : it.kind === 'incident' ? '故障' : '快照'));
-    row.addEventListener('mouseenter', () => { if (cmdData.index !== i) setCmdActive(i); });
-    root.append(row);
-  });
-}
-function bindCommandPalette() {
-  const btn = $('#commandBtn'); if (btn) btn.addEventListener('click', openCommandPalette);
-  const ov = $('#commandPalette'); if (ov) ov.addEventListener('mousedown', (e) => { if (e.target === ov) closeCommandPalette(); });
-  const inp = $('#cmdInput');
-  if (inp) {
-    inp.addEventListener('input', () => { cmdData.index = 0; renderCmdResults(inp.value); });
-    inp.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { e.preventDefault(); closeCommandPalette(); }
-      else if (e.key === 'ArrowDown') { e.preventDefault(); const n = (cmdData.visible || []).length; if (n) setCmdActive((cmdData.index + 1) % n); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); const n = (cmdData.visible || []).length; if (n) setCmdActive((cmdData.index - 1 + n) % n); }
-      else if (e.key === 'Enter') { e.preventDefault(); const it = (cmdData.visible || [])[cmdData.index]; if (it) runCmdItem(it); }
-    });
-  }
-}
-
 /* ---------------- navigation / routing / refresh ---------------- */
 function parseRoute() {
   let raw = (location.hash || '').replace(/^#\/?/, '');
@@ -991,7 +909,6 @@ function setView(name, opts) {
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
 async function tick() {
-  updateClock();
   if (document.hidden || autoPaused() || state.autoBusy) return;
   state.autoBusy = true;
   try {
@@ -1022,7 +939,6 @@ function exportCurrentEvents() {
 }
 function bind() {
   fillEventFilters();
-  bindCommandPalette();
   $$('.nav-item').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
   const brand = document.querySelector('.brand'); if (brand) brand.addEventListener('click', (e) => { e.preventDefault(); setView('overview'); });
   $('#themeBtn').addEventListener('click', toggleTheme);
@@ -1051,8 +967,6 @@ function bind() {
   window.addEventListener('popstate', () => { applyRouteFromLocation(); });
   document.addEventListener('keydown', (e) => {
     const t = e.target; const tag = t && t.tagName ? t.tagName.toLowerCase() : '';
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCommandPalette(); return; }
-    if (cmdData.open && e.key === 'Escape') { e.preventDefault(); closeCommandPalette(); return; }
     if (tag === 'input' || tag === 'select' || tag === 'textarea' || (e.ctrlKey || e.metaKey || e.altKey)) return;
     const map = { '1': 'overview', '2': 'timeline', '3': 'snapshots', '4': 'incidents', '5': 'replay' };
     if (e.key === '/') { e.preventDefault(); if (state.view !== 'timeline') setView('timeline'); setTimeout(() => { const el = $('#eventSearch'); if (el) el.focus(); }, 80); return; }
@@ -1066,8 +980,8 @@ function bind() {
   });
 }
 async function init() {
-  initTheme(); bind(); updateClock(); updatePauseBtn(); updateLiveIndicator();
-  setInterval(updateClock, 1000); setInterval(tick, 2000);
+  initTheme(); bind(); updatePauseBtn(); updateLiveIndicator();
+  setInterval(tick, 2000);
   await refreshOverview(false);
   const route = parseRoute();
   if (route.view && route.view !== 'overview') {

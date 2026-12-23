@@ -32,4 +32,4 @@ restore apply + inotify).  No coverage exclusions are configured for scenarios;
 the 48% is honest and unadjusted.  The CI gate is 47% so a small regression fails the build; raise it deliberately when tests are added.
 
 
-Frontend coverage: Python coverage.py does not measure JS/CSS.  The dashboard is verified by 5 static contract tests (tests/test_web_ui.py), Playwright Chromium + Firefox E2E (61 checks each, incl. accessibility/contrast + command palette; CI ui-e2e), and developer-side live VM QA (artifacts/quality/ui_qa_v1.4.txt).  Reported separately and not folded into the 48% Python number.
+Frontend coverage: Python coverage.py does not measure JS/CSS.  The dashboard is verified by 5 static contract tests (tests/test_web_ui.py), Playwright Chromium + Firefox E2E (60 checks each, incl. accessibility/contrast, Chinese candidate labels and action-timeline regression; CI ui-e2e), and developer-side live VM QA (artifacts/quality/ui_qa_v1.4.txt).  Reported separately and not folded into the 48% Python number.

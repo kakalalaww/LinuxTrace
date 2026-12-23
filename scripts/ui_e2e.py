@@ -129,7 +129,8 @@ def main() -> int:
               nav: document.querySelectorAll('.nav-item').length,
               views: document.querySelectorAll('.view').length,
               probes: document.querySelectorAll('.probe').length,
-              sideSources: document.querySelectorAll('#sideSources .side-source').length,
+              collectorSources: document.querySelectorAll('.card-collector .source-pill').length,
+              palette: !!document.querySelector('#commandPalette'), brows: document.querySelectorAll('.eyebrow,.hero-kicker').length,
               hero: document.querySelector('.hero-title')?.innerText || '',
               collector: document.querySelector('#collectorPill')?.innerText || '',
               version: document.querySelector('#sideVersion')?.innerText || '',
@@ -143,7 +144,8 @@ def main() -> int:
             check(ov["nav"] == 5 and ov["views"] == 5, "five views + five sidebar nav items", str(ov["nav"]) + "/" + str(ov["views"]))
             check(ov["probes"] == 4, "overview renders four probes", str(ov["probes"]))
             check(ov["cards"] == 6, "overview renders six cards", str(ov["cards"]))
-            check(ov["sideSources"] == 5, "sidebar shows five telemetry sources", str(ov["sideSources"]))
+            check(ov["collectorSources"] == 5, "collector card shows five telemetry sources once (sidebar duplicate removed)", str(ov["collectorSources"]))
+            check(not ov["palette"] and ov["brows"] == 0, "overdesign removed: no command palette, no decorative eyebrows/status kicker", "palette=" + str(ov["palette"]) + " brows=" + str(ov["brows"]))
             check(ov["version"] == "LinuxTrace v" + __version__, "sidebar version is v" + __version__, ov["version"])
             check("存活" in ov["collector"], "collector pill reports alive (seeded heartbeat)", ov["collector"])
             check(len(ov["hero"]) > 4, "hero narrative rendered", ov["hero"].replace("\n", " "))
@@ -214,6 +216,7 @@ def main() -> int:
               title: document.querySelector('#incDetail h3')?.innerText || '',
               notice: document.querySelector('#incDetail .notice.warn')?.innerText || '',
               candidates: document.querySelectorAll('#incDetail .cand').length,
+              zh: [...document.querySelectorAll('#incDetail .cand-zh')].map(e => e.innerText),
               reasons: document.querySelectorAll('#incDetail .reason-row').length,
               actions: document.querySelectorAll('#incDetail .action-item').length,
               revs: [...document.querySelectorAll('#incDetail .rev-btn')].map(b => b.innerText),
@@ -222,6 +225,7 @@ def main() -> int:
             check(inc["activeId"] == ENTRY_ID and inc["hash"] == "#/incidents/" + ENTRY_ID, "deep link #/incidents/<entry> selects incident", inc["activeId"])
             check("boot_changed" in inc["notice"] and "resolution_confirmed=false" in inc["notice"], "boot_changed unconfirmed notice rendered", inc["notice"][:70].replace("\n", " "))
             check(inc["candidates"] == 1 and inc["reasons"] == 5, "entry incident shows candidate and 5 evidence reasons", str(inc["candidates"]) + "/" + str(inc["reasons"]))
+            check(inc["zh"] == ["后端进程停止"], "entry candidate has plain-Chinese label while raw rule id stays for traceability", str(inc["zh"]))
             check(inc["revs"] == ["r1", "r2 · 最新"], "revision buttons show r1 and r2·最新", str(inc["revs"]))
             page.locator("#incDetail .rev-btn").first.click()
             page.wait_for_function("() => (document.querySelector('#incDetail .rev-btn.active')?.innerText || '') === 'r1'", timeout=8000)
@@ -244,10 +248,12 @@ def main() -> int:
             st = page.evaluate("""() => ({title: document.querySelector('#incDetail h3')?.innerText || '',
               cands: [...document.querySelectorAll('#incDetail .cand-name')].map(e => e.innerText),
               actions: document.querySelectorAll('#incDetail .action-item').length,
+              actionText: [...document.querySelectorAll('#incDetail .action-item')].map(e => e.innerText).join(' | '),
               activeId: document.querySelector('#incList .inc-item.active .inc-id')?.innerText || '',
               notice: !!document.querySelector('#incDetail .notice.warn')})""")
             check(st["activeId"] == STATIC_ID and "静态页" in st["title"], "deep link #/incidents/<static> selects static incident", st["title"])
             check(st["cands"] == ["static_content_changed"] and st["actions"] >= 1 and not st["notice"], "static incident shows candidate + recovery action, no boot notice", str(st["cands"]) + " actions=" + str(st["actions"]))
+            check("[object" not in st["actionText"] and "恢复配置" in st["actionText"], "recovery action timeline renders real text (no [object HTMLElement])", st["actionText"][:110].replace("\n", " "))
             page.screenshot(path=str(OUT / (SHOT_PREFIX + "05-incident-static.png")), full_page=True)
 
             # ---------------- 5. back/forward routing ----------------
@@ -324,33 +330,6 @@ def main() -> int:
             page.keyboard.press("/")
             page.wait_for_function("() => document.querySelector('.view.active')?.id === 'view-timeline' && document.activeElement?.id === 'eventSearch'", timeout=10000)
             check(True, "keyboard / jumps to timeline and focuses full-history search")
-
-            # ---------------- 7b. command palette quick jump ----------------
-            page.keyboard.press("Control+K")
-            page.wait_for_selector("#commandPalette:not([hidden])", timeout=6000)
-            page.wait_for_function("() => document.querySelectorAll('#cmdResults .cmd-result').length > 0", timeout=10000)
-            page.fill("#cmdInput", "entry")
-            page.wait_for_function("() => [...document.querySelectorAll('#cmdResults .cmd-result')].some(e => (e.innerText || '').includes('固定入口'))", timeout=8000)
-            pal = page.evaluate("""() => ({open: !document.querySelector('#commandPalette')?.hidden,
-              results: document.querySelectorAll('#cmdResults .cmd-result').length,
-              titles: [...document.querySelectorAll('#cmdResults .cmd-result-title')].slice(0, 4).map(e => e.innerText),
-              focused: document.activeElement?.id || ''})""")
-            check(pal["open"] and pal["results"] >= 1 and any("固定入口" in t for t in pal["titles"]), "command palette searches incidents and snapshots", str(pal["results"]) + " results: " + " | ".join(pal["titles"][:2]))
-            check(pal["focused"] == "cmdInput", "command palette focuses its search input", pal["focused"])
-            page.locator("#cmdResults .cmd-result").first.click()
-            page.wait_for_function("() => document.querySelector('.view.active')?.id === 'view-incidents' && document.querySelector('#incDetail .cand-name')", timeout=12000)
-            page.wait_for_timeout(500)
-            jumped = page.evaluate("""() => ({view: document.querySelector('.view.active')?.id,
-              hash: location.hash,
-              activeId: document.querySelector('#incList .inc-item.active .inc-id')?.innerText || '',
-              closed: document.querySelector('#commandPalette')?.hidden === true})""")
-            check(jumped["view"] == "view-incidents" and jumped["hash"].startswith("#/incidents/inc-") and jumped["closed"], "command palette jump opens incident and closes overlay", jumped["hash"])
-            page.keyboard.press("Control+K")
-            page.wait_for_selector("#commandPalette:not([hidden])", timeout=6000)
-            page.wait_for_timeout(300)
-            page.keyboard.press("Escape")
-            page.wait_for_function("() => document.querySelector('#commandPalette')?.hidden === true", timeout=5000)
-            check(True, "command palette closes with Escape")
 
             # ---------------- 8. responsive smoke on all five views at 390px ----------------
             page.set_viewport_size({"width": 390, "height": 844})

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "linuxtrace"
-version = "1.7.0"
+version = "1.8.0"
 description = "Evidence-based Linux configuration-change tracking and fault correlation (Audit + snapshots + Nginx probes + optional eBPF + guarded restore)."
 readme = "README.md"
 requires-python = ">=3.12"

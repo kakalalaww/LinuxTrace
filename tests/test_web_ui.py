@@ -1,4 +1,4 @@
-"""Frontend contract tests (v1.4 dashboard): views, safety, self-containment, theming."""
+"""Frontend contract tests (v1.8 lean console): views, safety, self-containment, theming."""
 from __future__ import annotations
 
 import re
@@ -24,12 +24,16 @@ class WebUiContractTests(unittest.TestCase):
             self.assertIn('id="view-' + view + '"', self.html, view)
         for ident in ("overview", "timelineList", "timelineMeta", "eventSources", "eventSearch", "eventKind", "eventOrder",
                       "snapList", "snapDetail", "incList", "incDetail", "replaySelect", "replayRange", "replayBanner",
-                      "replayControls", "replayFocus", "replayBody", "themeBtn", "pauseBtn", "refreshBtn", "exportEvents", "clock",
-                      "modePill", "collectorPill", "sideCollector", "sideSources", "toast"):
+                      "replayControls", "replayFocus", "replayBody", "themeBtn", "pauseBtn", "refreshBtn", "exportEvents", "toast",
+                      "collectorPill", "sideVersion", "footerUpdated", "navIncBadge"):
             self.assertIn('id="' + ident + '"', self.html, ident)
         self.assertIn("skip-link", self.html)
         self.assertIn('lang="zh-CN"', self.html)
         self.assertIn('aria-live="polite"', self.html)
+        # v1.8 deliberately removed over-design: no command palette, no decorative eyebrows, no duplicated sidebar telemetry
+        for gone in ('commandPalette', 'commandBtn', 'cmdInput', 'modePill', 'sideCollector', 'sideSources', 'sideCounts', 'clock', 'workspace-chip', 'hero-kicker', 'eyebrow'):
+            self.assertNotIn(gone, self.html, gone)
+            self.assertNotIn(gone, self.js if gone not in ('clock',) else self.html, gone)
 
     def test_no_external_resources_or_inline_script(self):
         self.assertEqual(len(re.findall(r"<script\b", self.html)), 1)
