@@ -1,8 +1,8 @@
-OK   required files present (28)
-OK   version consistent: 1.4.0
+OK   required files present (37)
+OK   version consistent: 1.5.0
 OK   configs/config.json valid JSON, rule_version=v2
 OK   acceptance runs: 48 rows, 48 dirs, 873 assertions passed/0 failed, commits=['a3f1500'], rules=['v2']
-OK   relative Markdown links resolve (46)
+OK   relative Markdown links resolve (52)
 OK   bash -n on deploy/scripts
 OK   node --check on web JS
 OK   no obvious private-key/token literals in source/docs

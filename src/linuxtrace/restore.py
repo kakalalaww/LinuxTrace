@@ -84,7 +84,7 @@ def plan_restore(store: Store, cfg: dict, snapshot_id: str, expected_current_sha
     target = store.get_snapshot(snapshot_id)
     if not target:
         raise RestoreError("not_found", f"快照不存在: {snapshot_id}")
-    role = target.get("role")
+    role = str(target.get("role") or "")
     allowed_path, expected_dir = _allowed_target(cfg, role)
     if _norm(target["path"]) != _norm(allowed_path):
         raise RestoreError("target_not_allowed", "快照路径不在当前配置的白名单内，拒绝恢复")
@@ -190,7 +190,7 @@ def _run_candidate_check(cfg: dict, cand_path: str, timeout: float = 20.0) -> tu
         return 127, "", f"candidate check failed to run: {exc}"
 
 
-def _wait_for_new_generation(cfg: dict, old_generation: str, timeout: float = 4.0) -> tuple[bool, dict]:
+def _wait_for_new_generation(cfg: dict, old_generation: str | None, timeout: float = 4.0) -> tuple[bool, dict]:
     svc = cfg["service"]["id"]
     deadline = time.monotonic() + timeout
     last = {}
@@ -282,7 +282,7 @@ def restore(store: Store, cfg: dict, snapshot_id: str, dry_run: bool = False, co
                 "plan": preview, "details": pl, "restore_event": ev["event"]}
 
     # 1. candidate check in a sibling temp file (config only; static has no syntax/reload step)
-    cand_path = None
+    cand_path = ""
     if role == "config":
         cand_path = os.path.join(cfg["paths"]["config_dir"], f".nginx.conf.restore.{rand_suffix(6)}.candidate.tmp")
         with open(cand_path, "wb") as f:
@@ -338,6 +338,7 @@ def restore(store: Store, cfg: dict, snapshot_id: str, dry_run: bool = False, co
 
     if role == "static":
         # verify content hash + metadata (no reload/new worker for a static file)
+        inst_mode: int | None = None; inst_uid: int | None = None; inst_gid: int | None = None
         try:
             st = os.lstat(target_path)
             inst_mode = st.st_mode & 0o7777; inst_uid = st.st_uid; inst_gid = st.st_gid

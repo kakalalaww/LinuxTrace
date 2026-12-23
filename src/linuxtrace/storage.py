@@ -486,7 +486,7 @@ class Store:
         protected = int(self.conn.execute(protected_sql, (cutoff_us,)).fetchone()[0])
         deletable = int(self.conn.execute("SELECT COUNT(*) FROM (" + candidate_sql + ")", (cutoff_us,)).fetchone()[0])
         non_probe_old = int(self.conn.execute("SELECT COUNT(*) FROM events WHERE kind<>'probe.result' AND ts_us < ?", (cutoff_us,)).fetchone()[0])
-        stats = {
+        stats: dict = {
             "cutoff_us": cutoff_us, "dry_run": bool(dry_run), "vacuum": bool(vacuum),
             "old_probe_events": old_total, "protected_evidence_probe_events": protected,
             "deletable_probe_events": deletable, "old_non_probe_events_kept": non_probe_old,

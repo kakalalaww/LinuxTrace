@@ -24,7 +24,7 @@ class WebUiContractTests(unittest.TestCase):
             self.assertIn('id="view-' + view + '"', self.html, view)
         for ident in ("overview", "timelineList", "timelineMeta", "eventSources", "eventSearch", "eventKind", "eventOrder",
                       "snapList", "snapDetail", "incList", "incDetail", "replaySelect", "replayRange", "replayBanner",
-                      "replayControls", "replayFocus", "replayBody", "themeBtn", "pauseBtn", "refreshBtn", "clock",
+                      "replayControls", "replayFocus", "replayBody", "themeBtn", "pauseBtn", "refreshBtn", "exportEvents", "clock",
                       "modePill", "collectorPill", "sideCollector", "sideSources", "toast"):
             self.assertIn('id="' + ident + '"', self.html, ident)
         self.assertIn("skip-link", self.html)
@@ -53,12 +53,16 @@ class WebUiContractTests(unittest.TestCase):
     def test_feature_modules_present(self):
         for fn in ("renderOverview", "buildPulse", "fillEventFilters", "renderEventList", "loadSnapshotDetail",
                    "renderIncidentDetail", "renderCandidate", "loadIncidentDetail", "fetchEventsRange",
-                   "toggleReplayPlayback", "setReplayIndex", "downloadJson", "toggleTheme", "setView"):
+                   "toggleReplayPlayback", "setReplayIndex", "downloadJson", "toggleTheme", "setView",
+                   "parseRoute", "syncHash", "applyRouteFromLocation", "exportCurrentEvents"):
             self.assertIn("function " + fn, self.js, fn)
         self.assertIn("revision", self.js)
         self.assertIn("resolved_by", self.js)
         self.assertIn("downloadJson", self.js)
         self.assertIn("fetchEventsRange", self.js)
+        self.assertIn("history.pushState", self.js)
+        self.assertIn("popstate", self.js)
+        self.assertIn("q.set('q'", self.js)
 
     def test_theme_responsive_and_accessibility_css(self):
         self.assertIn('html[data-theme="dark"]', self.css)

@@ -1,0 +1,343 @@
+#!/usr/bin/env python3
+"""Real-browser Playwright E2E for the LinuxTrace dashboard (v1.4+).
+
+Runs offline against the committed, real VM snapshot artifacts/upgrade3/reboot_after.sqlite3
+copied to a temp dir; only the collector heartbeat timestamp is refreshed so the dashboard
+renders its live-collection state.  No network, no VM, no root required.
+
+Usage:  PYTHONPATH=src python3 scripts/ui_e2e.py
+CI:     playwright install --with-deps chromium; fonts-noto-cjk recommended for screenshots.
+"""
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import sys
+import tempfile
+import threading
+import traceback
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src"))
+
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+from linuxtrace import __version__  # noqa: E402
+from linuxtrace.config import load_config  # noqa: E402
+from linuxtrace.storage import Store  # noqa: E402
+from linuxtrace.timeutil import boot_id, now_us  # noqa: E402
+from linuxtrace.web.server import STATIC_DIR, Handler  # noqa: E402
+
+FIXTURE = ROOT / "artifacts" / "upgrade3" / "reboot_after.sqlite3"
+OUT = ROOT / "artifacts" / "ui-e2e"
+ENTRY_ID = "inc-entry-1798028493228666"
+STATIC_ID = "inc-static-1798028408573803"
+
+checks: list[tuple[bool, str, str]] = []
+console_errors: list[str] = []
+page_errors: list[str] = []
+failed_api: list[str] = []
+
+
+def check(ok: bool, label: str, detail: str = "") -> None:
+    checks.append((bool(ok), label, detail))
+    print(("PASS  " if ok else "FAIL  ") + label + (("  [" + detail + "]") if detail else ""), flush=True)
+
+
+def make_fixture(tmp: Path):
+    if not FIXTURE.exists():
+        raise SystemExit("fixture DB missing: " + str(FIXTURE))
+    db = tmp / "fixture.sqlite3"
+    shutil.copy2(FIXTURE, db)
+    cfg = load_config(str(ROOT / "configs" / "config.json"))
+    cfg["paths"]["db_path"] = str(db)
+    cfg["paths"]["state_dir"] = str(tmp / "state")
+    cfg["paths"]["exports_dir"] = str(tmp / "exports")
+    # Keep config_file/static_file paths identical to the fixture snapshots so disk-vs-running derives correctly.
+    store = Store(str(db))
+    hb = store.get_checkpoint("collector_heartbeat") or {"cursor": {}}
+    cur = dict(hb.get("cursor") or {})
+    cur["tails"] = {"audit": True, "nginx_error": True, "journal": True, "bpf": True}
+    cur["inotify"] = True
+    cur["boot_id"] = boot_id()
+    cur["cycles"] = int(cur.get("cycles") or 0) + 1
+    cur["last_cycle_us"] = now_us()
+    cur["collector_pid"] = 4242
+    with store.conn:
+        store.set_checkpoint("collector_heartbeat", cur, now_us())
+    store.close()
+    handler = type("E2EHandler", (Handler,), {"cfg": cfg, "static_dir": STATIC_DIR})
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    return cfg, srv, th, db
+
+
+def digits_pos(text: str) -> int:
+    m = re.search(r"(\d+)\s*/\s*(\d+)", text or "")
+    return int(m.group(1)) if m else -1
+
+
+def main() -> int:
+    OUT.mkdir(parents=True, exist_ok=True)
+    tmpdir = tempfile.TemporaryDirectory(prefix="lt_ui_e2e_")
+    tmp = Path(tmpdir.name)
+    cfg, srv, th, _db = make_fixture(tmp)
+    base = "http://127.0.0.1:" + str(srv.server_address[1])
+    print("E2E base=" + base + " fixture=" + str(FIXTURE.relative_to(ROOT)) + " version=" + __version__, flush=True)
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(headless=True, args=["--no-sandbox"])
+            ctx = browser.new_context(viewport={"width": 1440, "height": 1000}, locale="zh-CN", accept_downloads=True)
+            page = ctx.new_page()
+            page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: page_errors.append(str(e)))
+            page.on("response", lambda r: failed_api.append(r.url + " -> " + str(r.status)) if "/api/" in r.url and r.status >= 400 else None)
+
+            # ---------------- 1. overview ----------------
+            page.goto(base + "/", wait_until="domcontentloaded")
+            page.wait_for_selector(".hero-title", timeout=15000)
+            page.wait_for_timeout(1700)
+            ov = page.evaluate("""() => ({
+              nav: document.querySelectorAll('.nav-item').length,
+              views: document.querySelectorAll('.view').length,
+              probes: document.querySelectorAll('.probe').length,
+              sideSources: document.querySelectorAll('#sideSources .side-source').length,
+              hero: document.querySelector('.hero-title')?.innerText || '',
+              collector: document.querySelector('#collectorPill')?.innerText || '',
+              version: document.querySelector('#sideVersion')?.innerText || '',
+              recent: document.querySelectorAll('.recent-item').length,
+              mini: document.querySelectorAll('.mini-inc').length,
+              pulseSummary: document.querySelector('.pulse-summary')?.innerText || '',
+              cards: document.querySelectorAll('.dash-grid > .card').length,
+              sidebarW: Math.round(document.querySelector('.sidebar').getBoundingClientRect().width),
+              sw: document.documentElement.scrollWidth, vw: innerWidth
+            })""")
+            check(ov["nav"] == 5 and ov["views"] == 5, "five views + five sidebar nav items", str(ov["nav"]) + "/" + str(ov["views"]))
+            check(ov["probes"] == 4, "overview renders four probes", str(ov["probes"]))
+            check(ov["cards"] == 6, "overview renders six cards", str(ov["cards"]))
+            check(ov["sideSources"] == 5, "sidebar shows five telemetry sources", str(ov["sideSources"]))
+            check(ov["version"] == "LinuxTrace v" + __version__, "sidebar version is v" + __version__, ov["version"])
+            check("存活" in ov["collector"], "collector pill reports alive (seeded heartbeat)", ov["collector"])
+            check(len(ov["hero"]) > 4, "hero narrative rendered", ov["hero"].replace("\n", " "))
+            check(ov["recent"] >= 5, "recent events card populated", str(ov["recent"]))
+            check(ov["mini"] >= 2, "incident summary lists resolved/unconfirmed incidents", str(ov["mini"]))
+            check(bool(ov["pulseSummary"]), "pulse summary rendered (empty window acceptable for old fixture)", ov["pulseSummary"].replace("\n", " "))
+            check(ov["sw"] <= ov["vw"] + 1, "1440px no horizontal page overflow", str(ov["sw"]) + "<=" + str(ov["vw"]))
+            check(ov["sidebarW"] == 252, "desktop sidebar is 252px", str(ov["sidebarW"]))
+            page.screenshot(path=str(OUT / "01-overview-light.png"), full_page=True)
+
+            # ---------------- 2. timeline: live rows, full-history search, expand, export ----------------
+            page.click('.nav-item[data-view="timeline"]')
+            page.wait_for_selector("#timelineList .event-row", timeout=15000)
+            page.wait_for_timeout(700)
+            tl = page.evaluate("""() => ({
+              rows: document.querySelectorAll('#timelineList .event-row').length,
+              meta: document.querySelector('#timelineMeta')?.innerText || '',
+              chips: document.querySelectorAll('#eventSources .chip').length,
+              exportBtn: !!document.querySelector('#exportEvents')
+            })""")
+            check(tl["rows"] == 120, "timeline loads 120 newest events", str(tl["rows"]))
+            check(tl["chips"] >= 10, "source filter chips present", str(tl["chips"]))
+            check(tl["exportBtn"], "export events JSON button present")
+            page.fill("#eventSearch", "audit")
+            page.wait_for_function("() => { const m = document.querySelector('#timelineMeta')?.innerText || ''; return m.includes('全库搜索') && m.includes('匹配') && !m.includes('正在全库搜索') && document.querySelectorAll('#timelineList .event-row').length > 0; }", timeout=15000)
+            srch = page.evaluate("""() => ({rows: document.querySelectorAll('#timelineList .event-row').length,
+              meta: document.querySelector('#timelineMeta')?.innerText || '',
+              sources: [...document.querySelectorAll('#timelineList .event-row .ev-src')].map(e => e.innerText)})""")
+            check("全库搜索" in srch["meta"] and 0 < srch["rows"] < 120, "server-side q search returns historical matches outside latest 120", str(srch["rows"]) + " rows")
+            check(all(s == "audit" for s in srch["sources"]), "audit search results are audit events", ",".join(sorted(set(srch["sources"]))))
+            page.screenshot(path=str(OUT / "02-timeline-search.png"), full_page=False)
+            page.fill("#eventSearch", "")
+            page.wait_for_function("() => !(document.querySelector('#timelineMeta')?.innerText || '').includes('全库搜索') && document.querySelectorAll('#timelineList .event-row').length === 120", timeout=15000)
+            page.wait_for_timeout(300)
+            page.locator("#timelineList .event-main").first.click()
+            page.wait_for_timeout(450)
+            exp = page.evaluate("""() => ({expanded: document.querySelectorAll('#timelineList .event-row.expanded').length,
+              payloadVisible: (document.querySelector('#timelineList .event-row.expanded .ev-payload')?.offsetHeight || 0) > 0,
+              meta: document.querySelector('#timelineMeta')?.innerText || ''})""")
+            check(exp["expanded"] == 1 and exp["payloadVisible"], "timeline row expands and shows payload")
+            check("暂缓" in exp["meta"] or "展开" in exp["meta"], "expanded row pauses timeline auto-refresh", exp["meta"])
+            with page.expect_download(timeout=8000) as dl:
+                page.click("#exportEvents")
+            download = dl.value
+            exported = json.loads(Path(download.path()).read_text(encoding="utf-8"))
+            check(download.suggested_filename.startswith("linuxtrace-events-") and download.suggested_filename.endswith(".json"), "timeline export JSON download", download.suggested_filename)
+            check(exported.get("count") == 120 and len(exported.get("events", [])) == 120, "exported JSON carries 120 events + filters", str(exported.get("count")))
+
+            # ---------------- 3. snapshot deep link ----------------
+            page.goto(base + "/#/snapshots/static-0003", wait_until="domcontentloaded")
+            page.wait_for_selector("#snapDetail .sd-head", timeout=15000)
+            page.wait_for_timeout(900)
+            sn = page.evaluate("""() => ({view: document.querySelector('.view.active')?.id,
+              head: document.querySelector('#snapDetail .sd-head')?.innerText || '',
+              activeNav: document.querySelector('.nav-item.active')?.dataset.view,
+              hash: location.hash,
+              items: document.querySelectorAll('#snapList .snap-item').length})""")
+            check(sn["view"] == "view-snapshots" and sn["activeNav"] == "snapshots", "deep link #/snapshots/static-0003 opens snapshot view", sn["view"])
+            check("static-0003" in sn["head"] and "static" in sn["head"], "deep-linked snapshot detail rendered", sn["head"].replace("\n", " ")[:80])
+            check(sn["hash"] == "#/snapshots/static-0003", "snapshot hash retained", sn["hash"])
+            page.screenshot(path=str(OUT / "03-snapshot-detail.png"), full_page=False)
+
+            # ---------------- 4. incident deep link, revisions, boot notice, JSON download, static incident ----------------
+            page.goto(base + "/#/incidents/" + ENTRY_ID, wait_until="domcontentloaded")
+            page.wait_for_selector("#incDetail .cand-name", timeout=15000)
+            page.wait_for_timeout(900)
+            inc = page.evaluate("""() => ({active: document.querySelector('#incDetail .inc-meta')?.innerText || '',
+              title: document.querySelector('#incDetail h3')?.innerText || '',
+              notice: document.querySelector('#incDetail .notice.warn')?.innerText || '',
+              candidates: document.querySelectorAll('#incDetail .cand').length,
+              reasons: document.querySelectorAll('#incDetail .reason-row').length,
+              actions: document.querySelectorAll('#incDetail .action-item').length,
+              revs: [...document.querySelectorAll('#incDetail .rev-btn')].map(b => b.innerText),
+              hash: location.hash,
+              activeId: document.querySelector('#incList .inc-item.active .inc-id')?.innerText || ''})""")
+            check(inc["activeId"] == ENTRY_ID and inc["hash"] == "#/incidents/" + ENTRY_ID, "deep link #/incidents/<entry> selects incident", inc["activeId"])
+            check("boot_changed" in inc["notice"] and "resolution_confirmed=false" in inc["notice"], "boot_changed unconfirmed notice rendered", inc["notice"][:70].replace("\n", " "))
+            check(inc["candidates"] == 1 and inc["reasons"] == 5, "entry incident shows candidate and 5 evidence reasons", str(inc["candidates"]) + "/" + str(inc["reasons"]))
+            check(inc["revs"] == ["r1", "r2 · 最新"], "revision buttons show r1 and r2·最新", str(inc["revs"]))
+            page.locator("#incDetail .rev-btn").first.click()
+            page.wait_for_function("() => (document.querySelector('#incDetail .rev-btn.active')?.innerText || '') === 'r1'", timeout=8000)
+            rev1 = page.evaluate("""() => ({active: document.querySelector('#incDetail .rev-btn.active')?.innerText || '',
+              note: [...document.querySelectorAll('#incDetail .cfg-sub')].pop()?.innerText || '',
+              labels: [...document.querySelectorAll('#incDetail .rev-btn')].map(b => b.innerText)})""")
+            check(rev1["active"] == "r1" and "r1" in rev1["note"] and rev1["labels"] == ["r1", "r2 · 最新"], "viewing old revision r1 does not mislabel latest", rev1["note"][:60])
+            page.locator("#incDetail .rev-btn").last.click()
+            page.wait_for_function("() => (document.querySelector('#incDetail .rev-btn.active')?.innerText || '').includes('最新')", timeout=8000)
+            page.wait_for_timeout(300)
+            with page.expect_download(timeout=8000) as dl2:
+                page.locator("#incDetail .inc-actions .btn").nth(1).click()
+            dj = json.loads(Path(dl2.value.path()).read_text(encoding="utf-8"))
+            check(dl2.value.suggested_filename == ENTRY_ID + ".json" and dj.get("incident_id") == ENTRY_ID and len(dj.get("candidates", [])) == 1, "incident JSON download", dl2.value.suggested_filename)
+            page.screenshot(path=str(OUT / "04-incident-entry.png"), full_page=True)
+
+            page.goto(base + "/#/incidents/" + STATIC_ID, wait_until="domcontentloaded")
+            page.wait_for_selector("#incDetail .cand-name", timeout=15000)
+            page.wait_for_timeout(800)
+            st = page.evaluate("""() => ({title: document.querySelector('#incDetail h3')?.innerText || '',
+              cands: [...document.querySelectorAll('#incDetail .cand-name')].map(e => e.innerText),
+              actions: document.querySelectorAll('#incDetail .action-item').length,
+              activeId: document.querySelector('#incList .inc-item.active .inc-id')?.innerText || '',
+              notice: !!document.querySelector('#incDetail .notice.warn')})""")
+            check(st["activeId"] == STATIC_ID and "静态页" in st["title"], "deep link #/incidents/<static> selects static incident", st["title"])
+            check(st["cands"] == ["static_content_changed"] and st["actions"] >= 1 and not st["notice"], "static incident shows candidate + recovery action, no boot notice", str(st["cands"]) + " actions=" + str(st["actions"]))
+            page.screenshot(path=str(OUT / "05-incident-static.png"), full_page=True)
+
+            # ---------------- 5. back/forward routing ----------------
+            page.goto(base + "/#/overview", wait_until="domcontentloaded")
+            page.wait_for_selector(".mini-inc", timeout=15000)
+            page.wait_for_timeout(700)
+            page.locator(".mini-inc").first.click()
+            page.wait_for_selector("#incList .inc-item.active", timeout=10000)
+            page.wait_for_timeout(500)
+            pushed = page.evaluate("() => ({view: document.querySelector('.view.active')?.id, hash: location.hash})")
+            check(pushed["view"] == "view-incidents" and pushed["hash"].startswith("#/incidents/inc-"), "overview -> incident pushes hash route", pushed["hash"])
+            page.go_back()
+            page.wait_for_function("() => document.querySelector('.view.active')?.id === 'view-overview'", timeout=10000)
+            page.wait_for_timeout(700)
+            back = page.evaluate("() => ({view: document.querySelector('.view.active')?.id, hash: location.hash, hero: !!document.querySelector('.hero-title')})")
+            check(back["view"] == "view-overview" and back["hero"], "browser back restores overview route", back["hash"])
+
+            # ---------------- 6. replay: full pagination, playback controls, deep link ----------------
+            page.goto(base + "/#/replay/" + ENTRY_ID, wait_until="domcontentloaded")
+            page.wait_for_selector("#replayEvents .event-row", timeout=20000)
+            page.wait_for_timeout(1100)
+            rp = page.evaluate("""() => ({selected: document.querySelector('#replaySelect')?.value,
+              banner: document.querySelector('#replayBanner')?.innerText || '',
+              events: document.querySelectorAll('#replayEvents .event-row').length,
+              active: document.querySelectorAll('#replayEvents .event-row.replay-active').length,
+              pos: document.querySelector('#replayPosition')?.innerText || '',
+              live: document.querySelector('#liveText')?.innerText || '',
+              pauseDisabled: document.querySelector('#pauseBtn')?.disabled === true,
+              cands: document.querySelectorAll('#replayBody .cand').length,
+              focusPayload: (document.querySelector('#replayFocus .rf-payload')?.innerText || '').length})""")
+            check(rp["selected"] == ENTRY_ID and rp["events"] == 368, "replay deep link loads full 368-event chain (cursor pagination)", str(rp["events"]))
+            check(rp["cands"] == 1 and rp["focusPayload"] > 10 and rp["active"] == 1, "replay renders frozen candidate, active row and payload focus")
+            check("规则 v2" in rp["banner"] and "不随采集器推进" in rp["banner"], "replay banner states frozen rule v2 semantics")
+            check(rp["live"] == "回放冻结" and rp["pauseDisabled"], "replay freezes auto refresh", rp["live"])
+            page.locator("#replayControls .play-btn.main").click()
+            page.wait_for_timeout(1000)
+            pos_a = digits_pos(page.locator("#replayPosition").inner_text())
+            page.locator("#replayControls .play-btn.main").click()
+            page.wait_for_timeout(400)
+            pos_stop = digits_pos(page.locator("#replayPosition").inner_text())
+            page.wait_for_timeout(1100)
+            pos_after = digits_pos(page.locator("#replayPosition").inner_text())
+            check(pos_a > 1 and pos_stop == pos_after, "replay play advances and pause stops", str(pos_a) + " -> " + str(pos_stop) + " -> " + str(pos_after))
+            page.locator("#replayControls .play-btn").nth(3).click()
+            page.wait_for_timeout(250)
+            pos_next = digits_pos(page.locator("#replayPosition").inner_text())
+            check(pos_next == pos_after + 1, "replay next-step advances exactly one event", str(pos_after) + " -> " + str(pos_next))
+            page.screenshot(path=str(OUT / "06-replay.png"), full_page=True)
+
+            # ---------------- 7. theme, pause, keyboard ----------------
+            page.goto(base + "/#/overview", wait_until="domcontentloaded")
+            page.wait_for_selector(".hero-title", timeout=15000)
+            page.wait_for_timeout(700)
+            page.click("#themeBtn")
+            page.wait_for_timeout(300)
+            dark = page.evaluate("() => ({theme: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor, btn: document.querySelector('#themeBtn').innerText})")
+            check(dark["theme"] == "dark" and dark["bg"] == "rgb(11, 20, 18)", "theme toggle switches to dark palette", dark["bg"])
+            page.screenshot(path=str(OUT / "07-overview-dark.png"), full_page=True)
+            page.click("#themeBtn")
+            page.wait_for_timeout(200)
+            check(page.evaluate("() => document.documentElement.dataset.theme") == "light", "theme toggle returns to light palette")
+            page.click("#pauseBtn")
+            page.wait_for_timeout(200)
+            paused = page.evaluate("() => ({live: document.querySelector('#liveText').innerText, btn: document.querySelector('#pauseBtn').innerText})")
+            check("已暂停" in paused["live"] and "继续" in paused["btn"], "pause indicator + button text")
+            page.click("#pauseBtn")
+            page.wait_for_timeout(200)
+            check("实时同步" in page.locator("#liveText").inner_text(), "resume restores live indicator")
+            page.keyboard.press("2")
+            page.wait_for_function("() => document.querySelector('.view.active')?.id === 'view-timeline'", timeout=8000)
+            check(page.evaluate("() => location.hash") == "#/timeline", "keyboard 2 navigates to timeline and syncs hash")
+            page.keyboard.press("1")
+            page.wait_for_function("() => document.querySelector('.view.active')?.id === 'view-overview'", timeout=8000)
+            page.keyboard.press("/")
+            page.wait_for_function("() => document.querySelector('.view.active')?.id === 'view-timeline' && document.activeElement?.id === 'eventSearch'", timeout=10000)
+            check(True, "keyboard / jumps to timeline and focuses full-history search")
+
+            # ---------------- 8. responsive smoke on all five views at 390px ----------------
+            page.set_viewport_size({"width": 390, "height": 844})
+            mobile = {}
+            for view in ("overview", "timeline", "snapshots", "incidents", "replay"):
+                page.goto(base + "/#/" + view, wait_until="domcontentloaded")
+                page.wait_for_function("(v) => document.querySelector('.view.active')?.id === 'view-' + v", arg=view, timeout=15000)
+                page.wait_for_timeout(900 if view not in ("replay", "timeline") else 1600)
+                mobile[view] = page.evaluate("() => ({sw: document.documentElement.scrollWidth, vw: innerWidth, navMode: getComputedStyle(document.querySelector('.sidebar')).position, sideW: Math.round(document.querySelector('.sidebar').getBoundingClientRect().width)})")
+            check(all(m["sw"] <= m["vw"] + 1 for m in mobile.values()), "390px: all five views have no horizontal page overflow", json.dumps({k: [v["sw"], v["vw"]] for k, v in mobile.items()}))
+            check(all(m["navMode"] == "relative" and m["sideW"] <= m["vw"] + 1 for m in mobile.values()), "390px: sidebar becomes top navigation (not sticky, full width)", json.dumps({k: [v["navMode"], v["sideW"]] for k, v in mobile.items()}))
+            page.goto(base + "/#/overview", wait_until="domcontentloaded")
+            page.wait_for_selector(".hero-title", timeout=15000)
+            page.wait_for_timeout(900)
+            page.screenshot(path=str(OUT / "08-overview-mobile-390.png"), full_page=True)
+
+            # ---------------- 9. console / network errors ----------------
+            check(not console_errors, "browser console has zero errors", " | ".join(console_errors[:3]))
+            check(not page_errors, "no uncaught page errors", " | ".join(page_errors[:3]))
+            check(not failed_api, "no /api responses with status >= 400", " | ".join(failed_api[:3]))
+            browser.close()
+    except Exception as exc:  # noqa: BLE001
+        traceback.print_exc()
+        check(False, "E2E run completed without exception", type(exc).__name__ + ": " + str(exc)[:200])
+    finally:
+        srv.shutdown(); srv.server_close(); th.join(timeout=3); tmpdir.cleanup()
+
+    passed = sum(1 for ok, _, _ in checks if ok)
+    failed = [(label, detail) for ok, label, detail in checks if not ok]
+    lines = ["LinuxTrace UI E2E — " + FIXTURE.relative_to(ROOT).as_posix() + " — version " + __version__, "checks: " + str(passed) + " passed, " + str(len(failed)) + " failed", ""]
+    for ok, label, detail in checks:
+        lines.append(("PASS  " if ok else "FAIL  ") + label + (("  [" + detail + "]") if detail else ""))
+    lines += ["", "console errors: " + str(len(console_errors)), "page errors: " + str(len(page_errors)), "failed API responses: " + str(len(failed_api))]
+    (OUT / "e2e-report.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\nE2E summary: " + str(passed) + " passed, " + str(len(failed)) + " failed; console=" + str(len(console_errors)) + " page=" + str(len(page_errors)) + " api=" + str(len(failed_api)), flush=True)
+    return 0 if not failed else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

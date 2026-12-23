@@ -45,6 +45,7 @@ def parse_iso_utc(value: str) -> int:
 def local_time(ts_us: int | None, tz: str = "Asia/Shanghai") -> str | None:
     if ts_us is None:
         return None
+    zone: _dt.tzinfo
     try:
         zone = ZoneInfo(tz)
     except Exception:

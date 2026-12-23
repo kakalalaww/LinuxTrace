@@ -51,7 +51,7 @@ def event_summary(ev: dict) -> str:
         else: bits.append(f"baseline {p.get('snapshot_id')}")
         if sem.get("listen_changed"): bits.append(f"listen {sem.get('listen_before')}→{sem.get('listen_after')}")
         if sem.get("upstream_changed"): bits.append(f"upstream {sem.get('upstream_before')}→{sem.get('upstream_after')}")
-        if p.get("metadata_changes"): bits.append("meta=" + ",".join(p.get("metadata_changes")))
+        if p.get("metadata_changes"): bits.append("meta=" + ",".join(p.get("metadata_changes") or []))
         if p.get("gap"): bits.append("GAP")
         return " ".join(bits)
     if k == "service.state":
@@ -158,7 +158,7 @@ def cmd_incidents(args) -> int:
                 print("未找到故障", file=sys.stderr); return 2
             cands = store.get_incident_candidates(inc["incident_id"])
             rows = store.get_incident_evidence(inc["incident_id"])
-            reasons_by_c = {}
+            reasons_by_c: dict[str, list[dict]] = {}
             for r in rows:
                 r["points"] = r.get("points", r.get("weight"))
                 r["ts_us"] = r.get("ts_us", r.get("event_ts_us"))

@@ -4,6 +4,31 @@ All notable changes to LinuxTrace are documented here.  Versions follow the
 experiment/acceptance record in docs/EXPERIMENTS.md; rule changes bump
 analysis.rule_version independently of the package version.
 
+## [1.5.0] — 2026-12-23 (verification, search, deep links, gates)
+
+### Added
+- Server-side full-history event search: GET /api/events?q= (literal case-insensitive substring over payload_json/kind/source/service/source_id/event_id; combines with source/kind/from/to/cursor/tail; q echoed in response; >120 chars -> 422). UI search now queries the full store (320ms debounce) instead of filtering only loaded rows; '/' focuses search, Esc clears.
+- URL hash deep-link routing: #/overview, #/timeline, #/snapshots/<id>, #/incidents/<id>, #/replay/<id>; pushState on navigation/selection, popstate back/forward, direct load/reload resolution, replaceState canonicalisation; replay deep links no longer auto-scroll away from the banner.
+- Timeline "Export JSON" button: downloads current result set + filters/count/timestamps via client-side Blob (no write endpoint).
+- Playwright Chromium browser E2E in GitHub Actions (new ui-e2e job): scripts/ui_e2e.py runs 51 checks against the real committed VM DB snapshot artifacts/upgrade3/reboot_after.sqlite3 (temp copy + heartbeat timestamp seed only; no VM/root/network); covers five views, full-history search, deep links/back, revisions, JSON downloads, 368-event replay playback, themes, 390px responsiveness, zero console/page/API errors; uploads 8 screenshots + report.
+- Packaging gate in CI: build sdist+wheel, assert static/index.html, app.js, style.css and console entry in wheel, install wheel and check linuxtrace --version; upload dist + coverage.xml.
+- Gradual mypy gate: first audit 145 errors; fixed all 41 outside live scenario harness; mypy reports success on 31 source files; only linuxtrace.lab.scenarios exempted (104 dynamic-ctx errors) and tracked in docs/TYPECHECK.md. Makefile typecheck + check updated.
+- Coverage gate --fail-under=44 in CI and Makefile; measured coverage 45% (4,931 statements, 2,725 missed; 79 tests).
+- Community health: CODE_OF_CONDUCT (Contributor Covenant 2.1), bug/feature issue templates, PR template, Dependabot (pip + github-actions weekly).
+- docs/TESTING.md (four verification layers, CI jobs, fixture description, limits), docs/TYPECHECK.md (baseline, 41 fixes, 104-error exemption, plan), docs/UPGRADE6.md (deep audit + P0/P1/P2 roadmap).
+- Test: tests/test_api_cli.test_event_search_full_history (payload match, literal %, empty, semantic-diff match, AND with source+kind, q length bound); frontend contract test strengthened for routing/search/export hooks.
+
+### Fixed
+- Search response race: stale unfiltered events response could overwrite newer q-search results; added eventsReqSeq guard (found by E2E).
+- Replay deep link initial focus scrolled the page away from the banner (setReplayIndex(0,true) -> false).
+- mypy issues in server (overload _qint, typed query args, setattr verbose), restore (Optional narrowing/candidate path), snapshots dict annotation, CLI, timeutil, storage; no runtime behavior change.
+- pyproject PEP 639 license metadata (MIT string + license-files), removed deprecated License classifier warning.
+
+### Changed
+- Version 1.4.0 -> 1.5.0; rule/scenario/engine behavior unchanged (rule v2; R3 48 runs / 873 assertions remain the latest rule acceptance record).
+- CI offline job now runs lint + mypy + syntax + 79 tests + coverage gate + repo-check + packaging; README preview notes v1.5 keeps v1.4 visual design.
+- Roadmap: live-VM acceptance in CI and scenarios.py split/full typing remain explicit P0 debt (docs/UPGRADE6.md §5).
+
 ## [1.4.0] — 2026-12-23 (UI/UX redesign)
 
 ### Added

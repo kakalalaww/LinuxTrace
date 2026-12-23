@@ -56,14 +56,17 @@ Query parameters:
 | limit | page size 1..200 (default 50) |
 | cursor | next_cursor from previous page (ascending keyset pagination) |
 | tail=1 | convenience for the live UI: return the newest N events, still in ascending order (no next_cursor) |
+| q | full-history literal substring search (case-insensitive for ASCII) over payload_json, kind, source, service, source_id, event_id; combines with other filters; max 120 chars; q echoed in the response; q > 120 -> 422 |
 
-Response: {items:[event...], next_cursor, limit, count}.  Each event carries
+Response: {items:[event...], next_cursor, limit, count, q}.  q is "" when no search was requested.  Search is literal (no LIKE wildcards; % and _ are plain characters).  Each event carries
 event_id, boot_id, ts_us, ts_iso, ts_local, source, source_id, service, kind,
 payload, raw_ref, summary.
 
 ~~~bash
 curl -s 'http://127.0.0.1:18765/api/events?source=bpf&limit=5'
 curl -s 'http://127.0.0.1:18765/api/events?kind=probe.result&limit=3&tail=1'
+curl -s 'http://127.0.0.1:18765/api/events?q=connection_refused&limit=20'
+curl -s 'http://127.0.0.1:18765/api/events?q=audit&source=audit&kind=audit.file_write'
 ~~~
 
 ### GET /api/snapshots and /api/snapshots/{id}/diff
@@ -118,3 +121,19 @@ dynamic values through text nodes/textContent.
 No restore/action/collector mutation endpoints.  Recovery is CLI-only
 (linuxtrace restore --dry-run then --confirm, root required).  Retention pruning
 is CLI-only (linuxtrace prune).  See docs/OPERATIONS.md.
+
+## Dashboard deep links (v1.5.0+)
+
+The read-only dashboard uses hash routes so a view can be refreshed, shared or
+restored with browser back/forward:
+
+- #/overview — state overview
+- #/timeline — event timeline (filters are not encoded in the hash)
+- #/snapshots/<snapshot_id> — snapshot diff, e.g. #/snapshots/static-0003
+- #/incidents/<incident_id> — incident detail with evidence/revisions, e.g. #/incidents/inc-entry-1798028493228666 (revision defaults to latest; r1/r2 buttons load older revisions via ?revision=N)
+- #/replay/<incident_id> — frozen read-only replay for that incident
+
+Navigation and item selection use history.pushState; browser back/forward is
+handled via popstate.  The timeline search box calls /api/events?q= (debounced
+320ms); the "导出 JSON" button downloads the current result set with its filters
+entirely client-side.

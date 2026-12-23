@@ -15,6 +15,7 @@ import sys
 import threading
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import overload
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from .. import __version__
@@ -44,6 +45,10 @@ def _qstr(qs: dict, name: str, default: str | None = None) -> str | None:
     return vals[0]
 
 
+@overload
+def _qint(qs: dict, name: str, default: int, lo: int, hi: int) -> int: ...
+@overload
+def _qint(qs: dict, name: str, default: None, lo: int, hi: int) -> int | None: ...
 def _qint(qs: dict, name: str, default: int | None, lo: int, hi: int) -> int | None:
     raw = _qstr(qs, name)
     if raw is None or raw == "":
@@ -287,7 +292,7 @@ class Handler(BaseHTTPRequestHandler):
                 if cursor:
                     try: offset = int(cursor)
                     except ValueError: raise ApiError(422, "invalid_cursor", "cursor 无效")
-                q = "SELECT * FROM snapshots WHERE 1=1"; args = []
+                q = "SELECT * FROM snapshots WHERE 1=1"; args: list = []
                 if role: q += " AND role=?"; args.append(role)
                 q += " ORDER BY ts_us DESC, snapshot_id DESC LIMIT ? OFFSET ?"; args += [limit + 1, offset]
                 rows = [dict(r) for r in st.conn.execute(q, args).fetchall()]
@@ -381,6 +386,9 @@ class Handler(BaseHTTPRequestHandler):
         service = _qstr(qs, "service") or None
         source = _qstr(qs, "source") or None
         kind = _qstr(qs, "kind") or None
+        qtext = (_qstr(qs, "q") or "").strip()
+        if len(qtext) > 120:
+            raise ApiError(422, "invalid_parameter", "q 最多 120 个字符")
         since = _qtime(qs, "from"); until = _qtime(qs, "to")
         cursor = _qstr(qs, "cursor")
         tail = _qstr(qs, "tail") in ("1", "true", "yes")
@@ -390,6 +398,15 @@ class Handler(BaseHTTPRequestHandler):
         if kind: q += " AND kind=?"; args.append(kind)
         if since is not None: q += " AND ts_us>=?"; args.append(since)
         if until is not None: q += " AND ts_us<=?"; args.append(until)
+        if qtext:
+            # Full-history substring search, case-insensitive for ASCII; literal (no LIKE wildcards).
+            q += (" AND (instr(lower(COALESCE(payload_json,'')), lower(?))>0"
+                  " OR instr(lower(COALESCE(kind,'')), lower(?))>0"
+                  " OR instr(lower(COALESCE(source,'')), lower(?))>0"
+                  " OR instr(lower(COALESCE(service,'')), lower(?))>0"
+                  " OR instr(lower(COALESCE(source_id,'')), lower(?))>0"
+                  " OR instr(lower(COALESCE(event_id,'')), lower(?))>0)")
+            args.extend([qtext] * 6)
         if cursor and not tail:
             cts, ceid = _dec_cursor(cursor)
             q += " AND (ts_us>? OR (ts_us=? AND event_id>?))"; args += [cts, cts, ceid]
@@ -412,7 +429,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception: d["summary"] = ""
             items.append(d)
         next_cursor = _enc_cursor(items[-1]["ts_us"], items[-1]["event_id"]) if more and items else None
-        return self._json(200, {"items": items, "next_cursor": next_cursor, "limit": limit, "count": len(items)})
+        return self._json(200, {"items": items, "next_cursor": next_cursor, "limit": limit, "count": len(items), "q": qtext})
 
     def _api_metrics(self, st: Store, cfg: dict, qs: dict):
         range_s = _qint(qs, "range", 3600, 1, 7 * 86400)
@@ -459,7 +476,7 @@ def serve(cfg: dict, verbose: bool = True) -> int:
     except OSError as exc:
         print(f"[web] 无法监听 {host}:{port}: {exc}", file=sys.stderr); return 2
     srv.daemon_threads = True
-    srv.verbose = verbose
+    setattr(srv, "verbose", verbose)
     print(f"[linuxtrace-web] listening on http://{host}:{port} (read-only, module static={STATIC_DIR})", flush=True)
 
     def _stop(signum, frame):

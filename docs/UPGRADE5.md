@@ -70,7 +70,7 @@
 - 最终导包 artifacts/exports/LinuxTrace_submission_<时间戳>.zip（含 v1.4 界面源码/新截图/UPGRADE5/QA 证据/27 页报告/R3 48 run/upgrade3/quality 等）；VM 192.168.41.159 运行中 v1.4.0（78 tests OK、smoke 11/11、六服务 active）；本地 UI 隧道 http://127.0.0.1:18765/ 保持可用，刷新浏览器即可看到新界面。
 - 测试流程：本地 WSL → 同步 VM → VM root 78 OK/smoke → Playwright Chromium 真浏览器 QA（0 error、7 视口、五视图交互）→ 截图/QA 证据落盘 → CI 绿 → Release。
 
-## 7. 未做/边界（不假装）
+## 7. 未做/边界（不假装；注：v1.5.0 已把 Playwright E2E 接入 CI，见 UPGRADE6/TESTING；仍只 Chromium/无像素基线）
 
 - 浏览器自动化（Playwright）本轮由开发侧脚本实测，暂未纳入 GitHub Actions（CI 仍跑离线单测/前端契约测试/lint；要跑真浏览器需装 Chromium）；新增 5 项 UI 合同测试只检查静态契约与安全性，不是像素级视觉回归。
 - 搜索仅作用于“已加载的最近 N 条事件”（120/300 默认），不是全库全文检索；类型下拉为固定常用 kind 列表。

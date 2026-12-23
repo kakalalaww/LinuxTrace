@@ -1,0 +1,58 @@
+LinuxTrace UI E2E — artifacts/upgrade3/reboot_after.sqlite3 — version 1.5.0
+checks: 51 passed, 0 failed
+
+PASS  five views + five sidebar nav items  [5/5]
+PASS  overview renders four probes  [4]
+PASS  overview renders six cards  [6]
+PASS  sidebar shows five telemetry sources  [5]
+PASS  sidebar version is v1.5.0  [LinuxTrace v1.5.0]
+PASS  collector pill reports alive (seeded heartbeat)  [采集器 存活]
+PASS  hero narrative rendered  [✓ 业务运行平稳，配置与运行一致]
+PASS  recent events card populated  [7]
+PASS  incident summary lists resolved/unconfirmed incidents  [2]
+PASS  pulse summary rendered (empty window acceptable for old fixture)  [0 事件 / 窗口 0 nginx 错误 0 新开故障 峰值 1 /分]
+PASS  1440px no horizontal page overflow  [1440<=1440]
+PASS  desktop sidebar is 252px  [252]
+PASS  timeline loads 120 newest events  [120]
+PASS  source filter chips present  [12]
+PASS  export events JSON button present
+PASS  server-side q search returns historical matches outside latest 120  [10 rows]
+PASS  audit search results are audit events  [audit]
+PASS  timeline row expands and shows payload
+PASS  expanded row pauses timeline auto-refresh  [返回 120 条（最新在前） · 最新事件 2026-12-23 20:22:25 · 展开中，列表自动刷新暂缓]
+PASS  timeline export JSON download  [linuxtrace-events-2026-12-23T14-07-38.json]
+PASS  exported JSON carries 120 events + filters  [120]
+PASS  deep link #/snapshots/static-0003 opens snapshot view  [view-snapshots]
+PASS  deep-linked snapshot detail rendered  [static-0003 ↔ static-0002 static · present · 捕获 2026-12-23 20:20:11 present 内容有变]
+PASS  snapshot hash retained  [#/snapshots/static-0003]
+PASS  deep link #/incidents/<entry> selects incident  [inc-entry-1798028493228666]
+PASS  boot_changed unconfirmed notice rendered  [重启后未确认关闭：该故障因系统重启 / boot_id 变化被标记为 resolved_by=boot_changed、resolution]
+PASS  entry incident shows candidate and 5 evidence reasons  [1/5]
+PASS  revision buttons show r1 and r2·最新  [['r1', 'r2 · 最新']]
+PASS  viewing old revision r1 does not mislabel latest  [修订由迟到或更完整的证据触发；旧 revision 保留不被覆盖。当前显示 r1。]
+PASS  incident JSON download  [inc-entry-1798028493228666.json]
+PASS  deep link #/incidents/<static> selects static incident  [静态页 /static/check.txt 连续不可用]
+PASS  static incident shows candidate + recovery action, no boot notice  [['static_content_changed'] actions=1]
+PASS  overview -> incident pushes hash route  [#/incidents/inc-entry-1798028493228666]
+PASS  browser back restores overview route  [#/overview]
+PASS  replay deep link loads full 368-event chain (cursor pagination)  [368]
+PASS  replay renders frozen candidate, active row and payload focus
+PASS  replay banner states frozen rule v2 semantics
+PASS  replay freezes auto refresh  [回放冻结]
+PASS  replay play advances and pause stops  [2 -> 2 -> 2]
+PASS  replay next-step advances exactly one event  [2 -> 3]
+PASS  theme toggle switches to dark palette  [rgb(11, 20, 18)]
+PASS  theme toggle returns to light palette
+PASS  pause indicator + button text
+PASS  resume restores live indicator
+PASS  keyboard 2 navigates to timeline and syncs hash
+PASS  keyboard / jumps to timeline and focuses full-history search
+PASS  390px: all five views have no horizontal page overflow  [{"overview": [390, 390], "timeline": [390, 390], "snapshots": [390, 390], "incidents": [390, 390], "replay": [390, 390]}]
+PASS  390px: sidebar becomes top navigation (not sticky, full width)  [{"overview": ["relative", 390], "timeline": ["relative", 390], "snapshots": ["relative", 390], "incidents": ["relative", 390], "replay": ["relative", 390]}]
+PASS  browser console has zero errors
+PASS  no uncaught page errors
+PASS  no /api responses with status >= 400
+
+console errors: 0
+page errors: 0
+failed API responses: 0

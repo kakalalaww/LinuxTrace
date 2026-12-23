@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   offline-checks:
-    name: lint + 78 offline tests + integrity
+    name: lint + mypy + 79 offline tests + integrity + packaging
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -25,24 +25,40 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install dev tools (ruff, coverage)
-        run: python3 -m pip install --upgrade pip ruff coverage
+      - name: Install dev tools (ruff, coverage, build, mypy)
+        run: python3 -m pip install --upgrade pip ruff coverage build mypy
       - name: Ruff lint (E/F/I baseline)
         run: ruff check src tests scripts
+      - name: mypy (gradual: all core modules; live scenario harness exempt)
+        run: mypy
       - name: Syntax checks (compileall, bash -n, node --check)
         run: |
           python3 -m compileall -q src/linuxtrace scripts
           bash -n deploy/*.sh scripts/*.sh
           node --check src/linuxtrace/web/static/app.js
-      - name: Offline unit tests with coverage
+      - name: Offline unit tests with coverage (gate >= 44%)
         env:
           PYTHONPATH: src
         run: |
           python3 -W ignore::ResourceWarning -m coverage run --source=linuxtrace -m unittest discover -s tests -v
-          python3 -m coverage report -m
+          python3 -m coverage report -m --fail-under=44
           python3 -m coverage xml -o coverage.xml
       - name: Repository integrity check
         run: python3 scripts/check_repo.py
+      - name: Package build check (wheel/sdist + bundled static assets)
+        run: |
+          python3 -m build --sdist --wheel --outdir dist
+          python3 -m pip install --force-reinstall --no-deps dist/*.whl
+          linuxtrace --version
+          python3 - <<'PY'
+          import glob, zipfile
+          whl = glob.glob('dist/*.whl')[0]
+          names = zipfile.ZipFile(whl).namelist()
+          for needed in ('linuxtrace/web/static/index.html', 'linuxtrace/web/static/app.js', 'linuxtrace/web/static/style.css'):
+              assert needed in names, 'missing from wheel: ' + needed
+          assert any(n.endswith('entry_points.txt') for n in names)
+          print('wheel OK:', whl, 'entries=', len(names))
+          PY
       - name: Upload coverage report
         if: always()
         uses: actions/upload-artifact@v4
@@ -50,6 +66,43 @@ jobs:
           name: coverage-xml
           path: coverage.xml
           if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload built distributions
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  ui-e2e:
+    name: Playwright browser E2E (fixture DB, five views)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright + Chromium + CJK fonts
+        run: |
+          python3 -m pip install --upgrade pip playwright
+          python3 -m playwright install --with-deps chromium
+          sudo apt-get install -y -qq fonts-noto-cjk
+      - name: Run real-browser E2E against committed VM snapshot fixture
+        env:
+          PYTHONPATH: src
+        run: python3 scripts/ui_e2e.py
+      - name: Upload E2E screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-e2e-screenshots
+          path: artifacts/ui-e2e/
+          if-no-files-found: warn
           retention-days: 14
 
   bpf-object-build:

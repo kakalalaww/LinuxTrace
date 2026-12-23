@@ -6,20 +6,22 @@ CLI := $(ROOT)/.venv/bin/linuxtrace
 CONFIG ?= /etc/linuxtrace/config.json
 RUFF ?= ruff
 COVERAGE ?= coverage
+MYPPY ?= mypy
 REPEAT ?= 3
 CASE ?= S03
 LIMIT ?= 30
 RETAIN_DAYS ?= 7
 SCENARIO_ARGS ?=
 
-.PHONY: help doctor setup test smoke scenario acceptance lab-up start lab-down bpf-build bpf-test profile-live benchmark report export status events incidents prune-dryrun reset lint syntax repo-check coverage check ci
+.PHONY: help doctor setup test smoke scenario acceptance lab-up start lab-down bpf-build bpf-test profile-live benchmark report export status events incidents prune-dryrun reset lint typecheck syntax repo-check coverage e2e check ci
 
 help:
 	@echo 'LinuxTrace targets:'
 	@echo '  sudo make setup                安装/重置实验环境（用户、目录、配置、audit 规则、systemd、eBPF 构建、启动）'
 	@echo '  make doctor                    环境自检（必需/可选/权限/服务/端口/BTF）'
 	@echo '  make test                      离线单元测试（不需要 root/真实服务）'
-	@echo '  make lint | syntax | repo-check | coverage | check   开发质量门禁（ruff/语法/完整性/覆盖率；需 dev 工具）'
+	@echo '  make lint | typecheck | syntax | repo-check | coverage | check   开发质量门禁（ruff/mypy/语法/完整性/覆盖率；需 dev 工具）'
+	@echo '  make e2e                       Playwright 真浏览器 E2E（fixture DB，无需 VM/root；需 dev+chromium）'
 	@echo '  make smoke                     服务/HTTP/API/CLI 冒烟检查'
 	@echo '  make lab-up | start | lab-down 启动实验服务 / 启动追踪栈 / 停止（保留证据）'
 	@echo '  sudo make scenario CASE=S03    运行单个真实场景（默认每 run 独立重置运行态）'
@@ -35,6 +37,9 @@ help:
 lint:
 	$(RUFF) check $(ROOT)/src $(ROOT)/tests $(ROOT)/scripts
 
+typecheck:
+	$(MYPPY) $(ROOT)/src/linuxtrace
+
 syntax:
 	python3 -m compileall -q $(ROOT)/src/linuxtrace $(ROOT)/scripts && echo 'compileall OK'
 	bash -n $(ROOT)/deploy/*.sh $(ROOT)/scripts/*.sh && echo 'bash -n OK'
@@ -48,7 +53,10 @@ coverage:
 	PYTHONPATH=$(ROOT)/src $(COVERAGE) run --source=linuxtrace -m unittest discover -s $(ROOT)/tests
 	$(COVERAGE) report -m
 
-check: lint syntax test repo-check
+e2e:
+	PYTHONPATH=$(ROOT)/src $(PY) $(ROOT)/scripts/ui_e2e.py
+
+check: lint typecheck syntax test repo-check
 
 ci: check
 

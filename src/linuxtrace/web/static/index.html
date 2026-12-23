@@ -89,19 +89,20 @@
           <div>
             <div class="eyebrow">EVENT STREAM <span>原始事件</span></div>
             <h2>事件时间线</h2>
-            <p class="hint">汇聚配置快照、Audit 身份、服务/端口、HTTP 探针、Nginx 日志、eBPF bind 与恢复动作；展开任意一行核对原始 payload。页面默认每 2 秒拉取最新事件。</p>
+            <p class="hint">汇聚配置快照、Audit 身份、服务/端口、HTTP 探针、Nginx 日志、eBPF bind 与恢复动作；展开任意一行核对原始 payload。搜索走服务端 q（全库匹配 payload / kind / source / service / event_id，最多返回当前条数上限）；页面默认每 2 秒拉取最新事件，展开/搜索/悬停时暂缓。</p>
           </div>
           <div class="head-stats" id="timelineHeadStats"></div>
         </div>
         <div class="filter-bar">
           <div class="search-field">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
-            <input id="eventSearch" type="search" placeholder="在已加载事件中筛选：摘要、来源、payload…" autocomplete="off" aria-label="搜索已加载事件">
+            <input id="eventSearch" type="search" placeholder="全库搜索：target / payload / kind / source / event_id…（按 / 聚焦）" autocomplete="off" aria-label="全库搜索事件">
           </div>
           <div class="filters-right">
             <label>类型 <select id="eventKind"><option value="">全部类型</option></select></label>
             <label>顺序 <select id="eventOrder"><option value="newest">最新在前</option><option value="oldest">时间升序</option></select></label>
             <label>条数 <select id="eventLimit"><option value="60">60</option><option value="120" selected>120</option><option value="300">300</option></select></label>
+            <button id="exportEvents" class="btn small" type="button" title="导出当前时间线结果（含过滤条件）为 JSON">导出 JSON</button>
           </div>
         </div>
         <div id="eventSources" class="chip-row" role="group" aria-label="按来源筛选事件"></div>

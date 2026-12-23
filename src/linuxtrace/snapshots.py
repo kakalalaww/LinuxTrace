@@ -70,8 +70,8 @@ def _read_path(path: str, max_bytes: int) -> dict:
 
     Returns dict with state, data(bytes|None), sha256, uid,gid,mode,size_bytes,mtime_us,error.
     """
-    base = {"state": "present", "data": None, "sha256": None, "uid": None, "gid": None, "mode": None,
-            "size_bytes": None, "mtime_us": None, "error": None}
+    base: dict = {"state": "present", "data": None, "sha256": None, "uid": None, "gid": None, "mode": None,
+                  "size_bytes": None, "mtime_us": None, "error": None}
     try:
         st0 = os.lstat(path)
     except FileNotFoundError:

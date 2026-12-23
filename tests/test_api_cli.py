@@ -125,6 +125,37 @@ class ApiCliContractTests(unittest.TestCase):
         for name in ("audit", "nginx_error", "journal", "bpf"):
             self.assertIn("healthy", ov["collector"]["sources"][name])
 
+    def test_event_search_full_history(self):
+        # q searches payload/kind/source/service/source_id/event_id across the full store, not just the loaded page.
+        code, body = self._get("/api/events?q=connection_refused&limit=50&tail=1")
+        self.assertEqual(code, 200)
+        d = json.loads(body)
+        self.assertEqual(d["q"], "connection_refused")
+        self.assertGreater(len(d["items"]), 0)
+        for it in d["items"]:
+            hay = json.dumps(it["payload"], ensure_ascii=False).lower() + " " + it["kind"].lower() + " " + it["source"].lower()
+            self.assertIn("connection_refused", hay)
+        # literal search: '%' must not act as a SQL wildcard
+        code, body = self._get("/api/events?q=%25&limit=10")
+        self.assertEqual(code, 200)
+        self.assertEqual(json.loads(body)["items"], [])
+        code, body = self._get("/api/events?q=zzz-no-such-event-zzz&limit=10")
+        self.assertEqual(code, 200)
+        self.assertEqual(json.loads(body)["items"], [])
+        self.assertEqual(json.loads(body)["q"], "zzz-no-such-event-zzz")
+        # payload match for historical semantic diff
+        code, body = self._get("/api/events?q=listen_changed&limit=10")
+        self.assertEqual(code, 200)
+        self.assertGreaterEqual(len(json.loads(body)["items"]), 1)
+        # search + source/kind filters combine with AND semantics
+        code, body = self._get("/api/events?q=entry&source=probe&kind=probe.result&limit=10")
+        self.assertEqual(code, 200)
+        items = json.loads(body)["items"]
+        self.assertGreater(len(items), 0)
+        self.assertTrue(all(i["source"] == "probe" and i["kind"] == "probe.result" for i in items))
+        # q length is bounded
+        self.assertEqual(self._get("/api/events?q=" + "a" * 121)[0], 422)
+
     def test_cli_incident_detail_no_keyerror(self):
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
