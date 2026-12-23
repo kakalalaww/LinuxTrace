@@ -2,7 +2,7 @@
 """Real-browser Playwright E2E for the LinuxTrace dashboard (v1.4+).
 
 Runs offline against the committed, real VM snapshot artifacts/upgrade3/reboot_after.sqlite3
-copied to a temp dir; only the collector heartbeat timestamp is refreshed so the dashboard
+copied to a temp dir; a tiny thread refreshes only the collector heartbeat timestamp so the dashboard
 renders its live-collection state.  No network, no VM, no root required.
 
 Usage:  PYTHONPATH=src python3 scripts/ui_e2e.py
@@ -76,11 +76,27 @@ def make_fixture(tmp: Path):
     with store.conn:
         store.set_checkpoint("collector_heartbeat", cur, now_us())
     store.close()
+    # The fixture is historical; run a tiny heartbeat writer so the dashboard's 3s collector-staleness
+    # check stays "alive" for the whole browser session (especially CI cold-start / Firefox runs).
+    stop_hb = threading.Event()
+    def _hb_loop():
+        s_store = None
+        try:
+            s_store = Store(str(db))
+            while not stop_hb.wait(0.5):
+                with s_store.conn:
+                    s_store.set_checkpoint("collector_heartbeat", cur, now_us())
+        except Exception:
+            pass
+        finally:
+            if s_store is not None:
+                s_store.close()
+    threading.Thread(target=_hb_loop, daemon=True).start()
     handler = type("E2EHandler", (Handler,), {"cfg": cfg, "static_dir": STATIC_DIR})
     srv = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     th = threading.Thread(target=srv.serve_forever, daemon=True)
     th.start()
-    return cfg, srv, th, db
+    return cfg, srv, th, db, stop_hb
 
 
 def digits_pos(text: str) -> int:
@@ -92,7 +108,7 @@ def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     tmpdir = tempfile.TemporaryDirectory(prefix="lt_ui_e2e_")
     tmp = Path(tmpdir.name)
-    cfg, srv, th, _db = make_fixture(tmp)
+    cfg, srv, th, _db, stop_hb = make_fixture(tmp)
     base = "http://127.0.0.1:" + str(srv.server_address[1])
     print("E2E browser=" + BROWSER + " base=" + base + " fixture=" + str(FIXTURE.relative_to(ROOT)) + " version=" + __version__, flush=True)
     try:
@@ -379,6 +395,7 @@ def main() -> int:
         traceback.print_exc()
         check(False, "E2E run completed without exception", type(exc).__name__ + ": " + str(exc)[:200])
     finally:
+        stop_hb.set()
         srv.shutdown(); srv.server_close(); th.join(timeout=3); tmpdir.cleanup()
 
     passed = sum(1 for ok, _, _ in checks if ok)

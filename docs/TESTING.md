@@ -42,8 +42,7 @@ PYTHONPATH=src python3 scripts/ui_e2e.py    # or make e2e with a dev venv
 - Fixture: **artifacts/upgrade3/reboot_after.sqlite3** — a real snapshot of the lab
   VM production DB after the 2026-12-23 reboot test: 528 events, 4 snapshots,
   2 incidents with two revisions each, 20 evidence rows, 1 action record.
-- scripts/ui_e2e.py copies it to a temp dir, changes only the collector heartbeat
-  timestamp/cycle (so the dashboard shows live collection state), loads
+- scripts/ui_e2e.py copies it to a temp dir, runs a tiny heartbeat writer thread that refreshes only the collector heartbeat timestamp every 0.5s (so the dashboard's 3s staleness check stays alive; real events/snapshots/incidents are untouched), loads
   configs/config.json (snapshot paths stay identical, so disk-vs-running state is
   derived naturally) and serves the standard read-only Handler on an ephemeral
   loopback port.  No network, no VM, no root.

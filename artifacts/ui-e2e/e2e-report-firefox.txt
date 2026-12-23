@@ -20,7 +20,7 @@ PASS  server-side q search returns historical matches outside latest 120  [10 ro
 PASS  audit search results are audit events  [audit]
 PASS  timeline row expands and shows payload
 PASS  expanded row pauses timeline auto-refresh  [返回 120 条（最新在前） · 最新事件 2026-12-23 20:22:25 · 展开中，列表自动刷新暂缓]
-PASS  timeline export JSON download  [linuxtrace-events-2026-12-23T14-35-45.json]
+PASS  timeline export JSON download  [linuxtrace-events-2026-12-23T14-44-37.json]
 PASS  exported JSON carries 120 events + filters  [120]
 PASS  deep link #/snapshots/static-0003 opens snapshot view  [view-snapshots]
 PASS  deep-linked snapshot detail rendered  [static-0003 ↔ static-0002 static · present · 捕获 2026-12-23 20:20:11 present 内容有变]
