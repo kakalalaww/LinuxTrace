@@ -4,6 +4,27 @@ All notable changes to LinuxTrace are documented here.  Versions follow the
 experiment/acceptance record in docs/EXPERIMENTS.md; rule changes bump
 analysis.rule_version independently of the package version.
 
+## [1.6.0] — 2026-12-23 (full typing, replay gate, coverage, cross-browser, release automation)
+
+### Added
+- Recorded R3 replay gate in CI/Makefile: scripts/verify_runs.py replays all 48 R3 formal-run event logs (45 live logs + 3 S12 offline-replay fixtures; 2,538 events) through the deterministic rule engine twice, asserts identical summaries and reproduces 33 recorded candidate/score/classification conclusions from actual.json (48/48, 0 failures). Evidence artifacts/quality/replay_runs_r3.txt.
+- tests/test_replay_engine.py (5 tests) and tests/test_cli_commands.py (7 tests): replay fixtures/determinism/missing audit/loader errors; CLI status/events/incidents/replay/prune preview & guards/restore/action/bad config. Test count 79 -> 91; coverage 45% -> 48% (4,949 statements / 2,582 missed; cli 68%, replay 100%, engine 92%); CI/Makefile coverage gate 44 -> 47.
+- Cross-browser Playwright E2E: scripts/ui_e2e.py selects browser via LT_E2E_BROWSER (chromium/firefox/webkit); CI ui-e2e installs Chromium + Firefox and runs both; 57 checks per browser (51 functional + 6 accessibility/contrast).
+- Accessibility: DOM audit for lang, single h1, main/nav landmarks, skip link, accessible names for buttons/links, labelled inputs/selects, and computed WCAG AA contrast for 18 key overview text selectors; added sr-only h1; darkened light-theme muted (#5c6861) and faint (#626e66) tokens to meet >=4.5:1 on canvas/surface.
+- Release automation: .github/workflows/release.yml triggered by tags v*: verify tag == package version, build wheel/sdist, run scripts/export.sh, stage ASCII-named report PDF/DOCX + SHA256SUMS, create GitHub Release with --generate-notes and upload all assets via gh.
+- docs/UPGRADE7.md (deep iteration audit + updated P0/P1/P2 roadmap); docs/TYPECHECK.md updated to full-package zero-exemption gate; docs/TESTING.md updated with replay gate, dual-browser E2E, release workflow.
+- pyproject dev includes pyyaml; check_repo validates workflow/dependabot YAML and requires UPGRADE7/release.yml/verify_runs.py.
+
+### Fixed
+- Removed the last mypy exemption: fixed all 104 errors in lab/scenarios.py (typed ScenarioContext wrapper methods latest_snapshot/require_snapshot/require_incident, wait_* return types, explicit Optional annotations, restore() accepts snapshot_id: str | None with structured RestoreError, csv/backup variable shadowing); [tool.mypy.overrides] deleted -> mypy reports Success on all 31 source files with zero module exemptions.
+- E2E a11y regex string is now raw (removed Python 3.12 invalid-escape SyntaxWarning).
+- Light-theme muted/faint text contrast raised from 3.56-4.29:1 to 4.60-5.73:1 on canvas/surface for WCAG AA.
+
+### Changed
+- Version 1.5.0 -> 1.6.0; rule/scenario/engine behavior unchanged (R3 48 runs / 873 assertions remain the latest rule acceptance record; replay gate now continuously checks recorded conclusions).
+- CI job names: offline-checks now lint + mypy + 91 tests + R3 replay + integrity + packaging; ui-e2e runs Chromium + Firefox.
+- Remaining P0 debt explicitly unchanged: live VM acceptance not in GitHub Actions; lab/scenarios.py still a 1.7k-line file (though fully type-checked now); see docs/UPGRADE7.md section 5.
+
 ## [1.5.0] — 2026-12-23 (verification, search, deep links, gates)
 
 ### Added

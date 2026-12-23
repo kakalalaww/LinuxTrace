@@ -3,8 +3,8 @@
 [![CI](https://github.com/kakalalaww/LinuxTrace/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kakalalaww/LinuxTrace/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](pyproject.toml)
-[![Version](https://img.shields.io/badge/version-1.5.0-informational.svg)](CHANGELOG.md)
-[![Offline tests](https://img.shields.io/badge/offline%20tests-79%20(77%2B2%20root%20skips)-brightgreen.svg)](#quality-gates)
+[![Version](https://img.shields.io/badge/version-1.6.0-informational.svg)](CHANGELOG.md)
+[![Offline tests](https://img.shields.io/badge/offline%20tests-91%20(89%2B2%20root%20skips)-brightgreen.svg)](#quality-gates)
 
 **基于 Linux Audit 与状态快照的配置变更追踪及故障关联分析系统**
 
@@ -46,6 +46,8 @@
 | M5 eBPF 增强 | ✅ 已实测 | C+libbpf 自编程序跟踪 sys_enter_bind/sys_exit_bind，按 lt-nginx cgroup 过滤；S03 捕获成功 bind，S05 捕获 5 次 ret=-98 EADDRINUSE；不改变评分排序，提升证据完整性 |
 | M6 复现/文档/报告/交付 | 🟡 | README/设计/实验/演示/参考/报告草稿已产出；**正式提交模板、当前学期通知与截止需向老师确认**（见文末「重要待确认」） |
 
+> **v1.6.0 更深一层：类型零豁免、R3 回放门禁、双浏览器 E2E、Release 自动化（2026-12-23 22:20 后）**：① **mypy 全包零豁免**：v1.5 剩余的 lab/scenarios.py 104 项全部修复（ScenarioContext 非 Optional 包装、wait_* 返回类型、局部注解、restore 签名收紧等），删除 ignore_errors override → mypy **31 文件 Success**；仍非 strict，明确写在 TYPECHECK。② **R3 记录回放门禁进 CI**：scripts/verify_runs.py 把 48 个 R3 run 的真实 events.jsonl（45 live + 3 个 S12 fixture）重放进同一规则引擎、两次重放确定性、比对 actual.json 的 33 个候选/分数/分类结论 → **48/48 复现 0 失败**（artifacts/quality/replay_runs_r3.txt）。③ 单测 **79→91**（+tests/test_replay_engine 5、test_cli_commands 7），覆盖率 **45%→48%**（4,949 stmts；replay 100%、CLI 68%、engine 92%），gate 44→**47%**。④ **E2E 双浏览器 + 无障碍**：Chromium 与 Firefox 各 **57/57**（+6 项 a11y/对比度），调深 muted/faint 使 WCAG AA 对比度通过、加 sr-only h1；CI ui-e2e 同时装 Chromium+Firefox 实跑。⑤ **Release workflow**：tag v* 触发 build wheel/sdist + export.sh + sha256sum + gh release create（自动生成 notes/上传资产），v1.6.0 首次验证。⑥ 修复 E2E 正则 raw string SyntaxWarning；docs/UPGRADE7.md 记录路线图（P0 仍是 live-VM CI 与 scenarios 拆分；类型/覆盖率/发布自动化已推进）。规则/场景未改，R3 48 runs/873 断言仍最新规则验收记录。
+>
 > **v1.5.0 工程深度升级（2026-12-23 21:50 后）**：把“v1.4 还没进 CI 的验证”补齐——**Playwright Chromium 真浏览器 E2E 进入 GitHub Actions**（新 job ui-e2e；scripts/ui_e2e.py 用真实 VM reboot 快照 DB 作 fixture，51 项断言：五视图/全库搜索/深链/修订/JSON下载/回放368条/主题/390px，console 0 error）；**服务端全库事件搜索 /api/events?q=**（payload/kind/source/service/source_id/event_id，字面 instr + 120字符上限 + q响应字段；UI 320ms 防抖，audit 命中 10 条历史事件，替换原“仅过滤已加载120条”）；**hash 深链路由**（#/snapshots/id、#/incidents/id、#/replay/id，pushState/popstate 后退有效）与**时间线导出 JSON**；修复 E2E 抓到的搜索请求竞态与回放初始滚动；**打包门禁**（build sdist+wheel、断言 static 进 wheel、安装后 CLI version）；**mypy 渐进门禁**（初始 145→修复核心 41 项；mypy 31 文件 Success；lab/scenarios 104 项显式豁免并在 docs/TYPECHECK.md 追踪）；**coverage gate ≥44%**（实测 45%/4,931 stmts，78→79 单测）；**社区健康**（CODE_OF_CONDUCT、issue/PR 模板、Dependabot）；**docs/TESTING.md、docs/TYPECHECK.md、docs/UPGRADE6.md** 四层验证与 P0/P1/P2 路线图。规则/场景/验收未变（R3 48 runs/873 断言仍最新）。详见 [docs/UPGRADE6.md](docs/UPGRADE6.md)。
 >
 > **v1.4.0 UI/UX 全面重构（2026-12-23 21:20 后）**：界面整体重设计为「暖色编辑台 × 深林侧栏」——252px 持久导航 + 深/浅双主题（CSS 变量，localStorage）、Hero 状态叙事 + 4 KPI + 12 栏总览卡片（四路探测/配置双版本/采集健康/**真实 60 分钟系统脉搏 SVG**/故障态势/最新 7 条动态）；新增**证据修订历史 r1/r2**、**重启后未确认关闭**显式提示、**回放逐步播放/滑杆/焦点 payload**（并修复旧回放 200 条截断，entry 368 条完整回放）、时间线来源 chips/类型/顺序/搜索/展开 payload、故障 JSON 下载、主题与快捷键(1–5/P/R/T/空格/方向键)、skip-link/focus-visible/reduced-motion；修复 refresh DOM 重绘导致点击被 detach（故障列表签名稳定 + 时间线增量 prepend + 悬停/展开/搜索暂缓）、移动端侧栏 490px 溢出、脉搏图桶单位、revision “最新” 标记、CSS 类名冲突等真实缺陷。单测 72→**78**（+tests/test_web_ui 5 + overview version 1；VM root 78 OK），ruff clean，覆盖率 44%（核心不变）；规则/场景/正式验收未变（R3 48 runs/873 断言仍最新）。新截图 11 张 docs/images/ui-v1.4/；详见 [docs/UPGRADE5.md](docs/UPGRADE5.md)。
@@ -167,7 +169,7 @@ src/linuxtrace/        config, storage, snapshots, nginx_semantics, actions, res
 configs/               config.json, nginx 基线渲染, audit rules, systemd units
 deploy/                setup.sh / uninstall.sh / lab_up.sh / lab_down.sh
 bpf/                   bind_trace.bpf.c, bind_trace.c（loader）, Makefile
-tests/                 79 个离线 unittest + 真实 S03 导出回放 fixtures（v1.5.0；WSL 77 pass + 2 root/bpf skips，VM root 全过）
+tests/                 91 个离线 unittest + 真实 S03 导出回放 fixtures（v1.6.0；WSL 89 pass + 2 root/bpf skips，VM root 全过）
 scripts/               doctor, smoke, bpf_test, benchmark, report, export
 docs/                  设计、实验、进度、工作纪律、演示、参考、工作量
 artifacts/runs/<run_id>/  environment/commands/events/expected/actual/assertions/metrics/probes + DB备份
@@ -200,7 +202,7 @@ artifacts/exports/     脱敏交付包（make export）
 
 ## 报告草稿与交付包
 
-- 实验报告草稿（**未套官方模板**，28 页 PDF，含第二至六轮升级、工程化与 UI 重构章节；续用旧模板前请复核页数≤30）：[report/LinuxTrace_实验报告_草稿.pdf](report/LinuxTrace_实验报告_草稿.pdf)、[.docx](report/LinuxTrace_实验报告_草稿.docx)、[.md](report/LinuxTrace_实验报告_草稿.md)。正式提交前请套用老师提供的 学生实验报告格式 - 期末大作业.doc，核对当前通知/命名/页码/参考清单/AI 与开源披露。
+- 实验报告草稿（**未套官方模板**，**30 页** PDF 恰在 ≤30 上限，含第二至七轮升级、工程化与 UI 重构章节；套用官方模板前请以模板分页复核，若超页可删附录/精简截图）：[report/LinuxTrace_实验报告_草稿.pdf](report/LinuxTrace_实验报告_草稿.pdf)、[.docx](report/LinuxTrace_实验报告_草稿.docx)、[.md](report/LinuxTrace_实验报告_草稿.md)。正式提交前请套用老师提供的 学生实验报告格式 - 期末大作业.doc，核对当前通知/命名/页码/参考清单/AI 与开源披露。
 - 脱敏交付/回放包：artifacts/exports/LinuxTrace_submission_<时间戳>.zip / .tar.gz（含 1.实验报告、2.参考资料(MHTML)、3.项目文件、4.其他(42 个正式 run 的 events/assertions/DB 备份/截图/bench 等)）。原始 项目开发计划书（含明文凭据）**不进入**导出包。
 - 交付前清单见 docs/WORKLOAD.md 第 5 节与根目录研判报告；正式通知仍需向老师/学委确认。
 
@@ -212,22 +214,24 @@ python -m playwright install chromium   # once, for make e2e
 make lint                        # ruff E/F/I baseline, clean
 make typecheck                   # mypy (core modules; see docs/TYPECHECK.md)
 make syntax                      # compileall, bash -n, node --check
-make test                        # 79 offline unit + contract tests
-make e2e                         # Playwright Chromium against committed VM DB fixture (51 checks)
-make coverage                    # actual coverage + gate >=44% (see docs/COVERAGE.md)
+make test                        # 91 offline unit + contract tests
+make e2e                         # Playwright Chromium against committed VM DB fixture (57 checks incl. a11y); LT_E2E_BROWSER=firefox for cross-browser
+make coverage                    # actual coverage + gate >=47% (see docs/COVERAGE.md)
 make repo-check                  # metadata/JSON/links/formal-run integrity/no credential literals
-make check                       # lint + typecheck + syntax + tests + repo-check
+make check                       # lint + typecheck + syntax + tests + repo-check + R3 replay-check
 ~~~
 
 GitHub Actions (ubuntu-24.04) runs **three jobs** on every push/PR:
-1. **offline-checks** — ruff, mypy, compileall/bash/node syntax, 79 tests + coverage gate,
-   repo integrity, wheel/sdist build + assert static assets in wheel + installed CLI
-   version; uploads coverage.xml and dist artifacts.
-2. **ui-e2e** — installs Playwright Chromium + CJK fonts, runs scripts/ui_e2e.py
-   against the real committed VM snapshot fixture (artifacts/upgrade3/reboot_after.sqlite3),
-   uploads screenshots + e2e-report.txt.
+1. **offline-checks** — ruff, mypy (zero module exemptions), compileall/bash/node syntax, 91 tests + coverage gate 47%, R3 recorded-replay gate (48 runs / 33 candidate pairs), repo integrity, wheel/sdist build + assert static assets in wheel + installed CLI version; uploads coverage.xml and dist artifacts.
+2. **ui-e2e** — installs Playwright Chromium + Firefox + CJK fonts, runs scripts/ui_e2e.py
+   twice (57 checks each incl. accessibility/contrast audits) against the real committed VM
+   snapshot fixture (artifacts/upgrade3/reboot_after.sqlite3), uploads screenshots + reports.
 3. **bpf-object-build** — clang compiles bind_trace.bpf.o with libbpf headers
    (compile-only; full libbpf/ringbuf execution is verified on the VM).
+
+Tag **v*** additionally triggers **.github/workflows/release.yml**: checks tag == package
+version, builds wheel/sdist, runs scripts/export.sh, computes SHA256SUMS and publishes a
+GitHub Release with all assets via gh.
 
 Test layers / what each proves / limits: [docs/TESTING.md](docs/TESTING.md).
 Live VM acceptance (S01–S16×3) still requires the lab VM; it is not run in
@@ -235,7 +239,7 @@ GitHub Actions (P0 roadmap in docs/UPGRADE6.md §5).
 
 ## 7b. 运维、保留策略与 API
 
-- 工程研判与 v1.5 升级：[docs/UPGRADE6.md](docs/UPGRADE6.md)；测试策略：[docs/TESTING.md](docs/TESTING.md)；类型检查：[docs/TYPECHECK.md](docs/TYPECHECK.md)；UI/UX 重构与设计复盘：[docs/UPGRADE5.md](docs/UPGRADE5.md)；新截图：[docs/images/ui-v1.4/](docs/images/ui-v1.4/)。
+- v1.6 深度迭代与类型/回放/双浏览器/Release 记录：[docs/UPGRADE7.md](docs/UPGRADE7.md)；工程研判与 v1.5 升级：[docs/UPGRADE6.md](docs/UPGRADE6.md)；测试策略：[docs/TESTING.md](docs/TESTING.md)；类型检查：[docs/TYPECHECK.md](docs/TYPECHECK.md)；UI/UX 重构与设计复盘：[docs/UPGRADE5.md](docs/UPGRADE5.md)；新截图：[docs/images/ui-v1.4/](docs/images/ui-v1.4/)。
 - HTTP API 参考：[docs/API.md](docs/API.md)（只读 GET/HEAD、端点、参数、错误码、游标）。
 - 运维手册：[docs/OPERATIONS.md](docs/OPERATIONS.md)（服务、备份、probe 历史保留/清理 linuxtrace prune、恢复、重启语义、故障排查）。
 - 安全策略：[SECURITY.md](SECURITY.md)；贡献指南：[CONTRIBUTING.md](CONTRIBUTING.md)；行为准则：[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)；变更记录：[CHANGELOG.md](CHANGELOG.md)；离线测试覆盖率：[docs/COVERAGE.md](docs/COVERAGE.md)。

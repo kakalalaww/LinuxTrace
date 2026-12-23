@@ -234,13 +234,15 @@ def _atomic_install(target_path: str, data: bytes, mode: int | None, uid: int | 
     return target
 
 
-def restore(store: Store, cfg: dict, snapshot_id: str, dry_run: bool = False, confirm: bool = False,
+def restore(store: Store, cfg: dict, snapshot_id: str | None, dry_run: bool = False, confirm: bool = False,
             expected_current_sha: str | None = None, actor: str = "", precheck_timeout: float = 20.0,
             apply_timeout: float = 4.0) -> dict:
     """Plan/preview or perform guarded restore. Returns a structured result.
 
     Raises RestoreError for precondition failures (no live file touched).
     """
+    if not snapshot_id:
+        raise RestoreError("not_found", "快照 ID 不能为空")
     plan = plan_restore(store, cfg, snapshot_id, expected_current_sha=expected_current_sha)
     preview = {k: plan[k] for k in ("snapshot_id", "role", "target_path", "target_sha256", "target_mode", "target_uid", "target_gid",
                                      "target_size", "current_state", "current_sha256", "current_mode", "current_uid", "current_gid",

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "linuxtrace"
-version = "1.5.0"
+version = "1.6.0"
 description = "Evidence-based Linux configuration-change tracking and fault correlation (Audit + snapshots + Nginx probes + optional eBPF + guarded restore)."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -61,8 +61,4 @@ skip_covered = false
 python_version = "3.12"
 ignore_missing_imports = true
 files = ["src/linuxtrace"]
-# Gradual typing: core modules are clean; the live-only scenario harness (dynamic ctx) is exempted
-# and tracked explicitly in docs/TYPECHECK.md.  Do not add other excludes without updating that doc.
-[[tool.mypy.overrides]]
-module = "linuxtrace.lab.scenarios"
-ignore_errors = true
+# v1.6.0: full package is type-checked with zero module exemptions (see docs/TYPECHECK.md).

@@ -17,6 +17,8 @@ cp -a "$ROOT/docs/REFERENCES.md" "$OUT/2.参考资料/REFERENCES.md" 2>/dev/null
 rsync -a   --exclude '.git' --exclude '.github' --exclude '.venv' --exclude '__pycache__' --exclude '*.pyc' --exclude '.pytest_cache'   --exclude 'artifacts' --exclude '.dev' --exclude 'bpf/lt-bpf-bind' --exclude 'bpf/*.o' --exclude 'bpf/*.skel.h'   "$ROOT/" "$OUT/3.项目文件/"
 mkdir -p "$OUT/3.项目文件/.github/workflows"
 cp -a "$ROOT/.github/workflows/ci.yml" "$OUT/3.项目文件/.github/workflows/ci.yml" 2>/dev/null || true
+cp -a "$ROOT/.github/workflows/release.yml" "$OUT/3.项目文件/.github/workflows/release.yml" 2>/dev/null || true
+cp -a "$ROOT/.github/dependabot.yml" "$OUT/3.项目文件/.github/dependabot.yml" 2>/dev/null || true
 # 4. other evidence: all formal runs, screenshots, bpf, bench, csv/summary
 cp -a "$ROOT/artifacts/runs" "$OUT/4.其他/artifacts/runs"
 cp -a "$ROOT/artifacts/screenshots" "$OUT/4.其他/artifacts/screenshots"

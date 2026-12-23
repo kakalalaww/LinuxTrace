@@ -1,0 +1,56 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build, verify and publish GitHub Release from tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install build tools
+        run: |
+          python3 -m pip install --upgrade pip build
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq zip rsync
+      - name: Check tag matches package version
+        run: |
+          python3 - <<'PY'
+          import os, sys
+          sys.path.insert(0, 'src')
+          from linuxtrace import __version__
+          tag = os.environ['GITHUB_REF_NAME']
+          expected = 'v' + __version__
+          assert tag == expected, 'tag ' + tag + ' != package ' + expected
+          print('tag matches package version:', tag)
+          PY
+      - name: Build wheel and sdist
+        run: python3 -m build --sdist --wheel --outdir dist
+      - name: Build sanitized submission bundle (same script as local make export)
+        run: bash scripts/export.sh
+      - name: Stage release assets and checksums
+        run: |
+          cp report/LinuxTrace_实验报告_草稿.pdf dist/LinuxTrace_report_draft.pdf
+          cp report/LinuxTrace_实验报告_草稿.docx dist/LinuxTrace_report_draft.docx
+          sha256sum report/LinuxTrace_实验报告_草稿.pdf artifacts/exports/*.zip artifacts/exports/*.tar.gz dist/* > dist/SHA256SUMS.txt
+          cat dist/SHA256SUMS.txt
+      - name: Create GitHub Release with assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "LinuxTrace $GITHUB_REF_NAME" \
+            --generate-notes \
+            artifacts/exports/*.zip artifacts/exports/*.tar.gz dist/*

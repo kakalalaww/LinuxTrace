@@ -13,14 +13,14 @@ LIMIT ?= 30
 RETAIN_DAYS ?= 7
 SCENARIO_ARGS ?=
 
-.PHONY: help doctor setup test smoke scenario acceptance lab-up start lab-down bpf-build bpf-test profile-live benchmark report export status events incidents prune-dryrun reset lint typecheck syntax repo-check coverage e2e check ci
+.PHONY: help doctor setup test smoke scenario acceptance lab-up start lab-down bpf-build bpf-test profile-live benchmark report export status events incidents prune-dryrun reset lint typecheck syntax repo-check replay-check coverage e2e check ci
 
 help:
 	@echo 'LinuxTrace targets:'
 	@echo '  sudo make setup                安装/重置实验环境（用户、目录、配置、audit 规则、systemd、eBPF 构建、启动）'
 	@echo '  make doctor                    环境自检（必需/可选/权限/服务/端口/BTF）'
 	@echo '  make test                      离线单元测试（不需要 root/真实服务）'
-	@echo '  make lint | typecheck | syntax | repo-check | coverage | check   开发质量门禁（ruff/mypy/语法/完整性/覆盖率；需 dev 工具）'
+	@echo '  make lint | typecheck | syntax | repo-check | replay-check | coverage | check   开发质量门禁（ruff/mypy/语法/完整性/R3回放/覆盖率；需 dev 工具）'
 	@echo '  make e2e                       Playwright 真浏览器 E2E（fixture DB，无需 VM/root；需 dev+chromium）'
 	@echo '  make smoke                     服务/HTTP/API/CLI 冒烟检查'
 	@echo '  make lab-up | start | lab-down 启动实验服务 / 启动追踪栈 / 停止（保留证据）'
@@ -48,6 +48,9 @@ syntax:
 repo-check:
 	PYTHONPATH=$(ROOT)/src python3 $(ROOT)/scripts/check_repo.py
 
+replay-check:
+	PYTHONPATH=$(ROOT)/src python3 $(ROOT)/scripts/verify_runs.py
+
 coverage:
 	rm -f $(ROOT)/.coverage
 	PYTHONPATH=$(ROOT)/src $(COVERAGE) run --source=linuxtrace -m unittest discover -s $(ROOT)/tests
@@ -56,7 +59,7 @@ coverage:
 e2e:
 	PYTHONPATH=$(ROOT)/src $(PY) $(ROOT)/scripts/ui_e2e.py
 
-check: lint typecheck syntax test repo-check
+check: lint typecheck syntax test repo-check replay-check
 
 ci: check
 

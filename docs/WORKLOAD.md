@@ -77,4 +77,4 @@
 - 恢复支持 config/static 两类；S16 已验证 static 内容恢复；后端进程/其他文件仍由场景受控 systemctl 完成；静态恢复无 reload 代际语义。
 - 有界实时窗口 lookback=900s；旧于窗口的已解决 incident 的迟到证据不再修订（离线 replay 全量）；基准 v2 错误率 ~0.04–0.05% 未根除、同机竞争仍在。
 - 旧 boot open incident 只能标 resolved_by=boot_changed/unconfirmed，不能算恢复确认；新候选仅覆盖 lt-nginx 停止、static 内容/删除，未覆盖 Nginx 卡死但 active、上游慢超时、磁盘满等；详见 UPGRADE3。
-- 报告已追加第二至六轮升级、工程化、UI 重构与 v1.5 门禁章节并重生成（**28 页**；v1.3.0 见 10.5，v1.4.0 见 10.6，v1.5.0 见 10.7；UPGRADE4/5/6、TESTING、TYPECHECK、CHANGELOG）；当前 WORKLOAD 若有出入以最终 artifacts/report 为准。
+- 报告已追加第二至七轮升级、工程化、UI 重构与 v1.5/v1.6 门禁章节并重生成（**30 页**，恰在作业页数上限，套模板前需复核；v1.3.0 见 10.5，v1.4.0 见 10.6，v1.5.0 见 10.7，v1.6.0 见 10.8；UPGRADE4/5/6/7、TESTING、TYPECHECK、CHANGELOG）；当前 WORKLOAD 若有出入以最终 artifacts/report 为准。

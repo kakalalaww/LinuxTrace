@@ -11,6 +11,7 @@ CI:     playwright install --with-deps chromium; fonts-noto-cjk recommended for 
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import sys
@@ -34,6 +35,11 @@ from linuxtrace.web.server import STATIC_DIR, Handler  # noqa: E402
 
 FIXTURE = ROOT / "artifacts" / "upgrade3" / "reboot_after.sqlite3"
 OUT = ROOT / "artifacts" / "ui-e2e"
+BROWSER = os.environ.get("LT_E2E_BROWSER", "chromium").strip().lower()
+if BROWSER not in ("chromium", "firefox", "webkit"):
+    raise SystemExit("unsupported LT_E2E_BROWSER: " + BROWSER)
+SHOT_PREFIX = "" if BROWSER == "chromium" else BROWSER + "-"
+REPORT_NAME = "e2e-report.txt" if BROWSER == "chromium" else "e2e-report-" + BROWSER + ".txt"
 ENTRY_ID = "inc-entry-1798028493228666"
 STATIC_ID = "inc-static-1798028408573803"
 
@@ -88,10 +94,11 @@ def main() -> int:
     tmp = Path(tmpdir.name)
     cfg, srv, th, _db = make_fixture(tmp)
     base = "http://127.0.0.1:" + str(srv.server_address[1])
-    print("E2E base=" + base + " fixture=" + str(FIXTURE.relative_to(ROOT)) + " version=" + __version__, flush=True)
+    print("E2E browser=" + BROWSER + " base=" + base + " fixture=" + str(FIXTURE.relative_to(ROOT)) + " version=" + __version__, flush=True)
     try:
         with sync_playwright() as pw:
-            browser = pw.chromium.launch(headless=True, args=["--no-sandbox"])
+            launcher = getattr(pw, BROWSER)
+            browser = launcher.launch(headless=True, args=(["--no-sandbox"] if BROWSER == "chromium" else []))
             ctx = browser.new_context(viewport={"width": 1440, "height": 1000}, locale="zh-CN", accept_downloads=True)
             page = ctx.new_page()
             page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
@@ -129,7 +136,7 @@ def main() -> int:
             check(bool(ov["pulseSummary"]), "pulse summary rendered (empty window acceptable for old fixture)", ov["pulseSummary"].replace("\n", " "))
             check(ov["sw"] <= ov["vw"] + 1, "1440px no horizontal page overflow", str(ov["sw"]) + "<=" + str(ov["vw"]))
             check(ov["sidebarW"] == 252, "desktop sidebar is 252px", str(ov["sidebarW"]))
-            page.screenshot(path=str(OUT / "01-overview-light.png"), full_page=True)
+            page.screenshot(path=str(OUT / (SHOT_PREFIX + "01-overview-light.png")), full_page=True)
 
             # ---------------- 2. timeline: live rows, full-history search, expand, export ----------------
             page.click('.nav-item[data-view="timeline"]')
@@ -151,7 +158,7 @@ def main() -> int:
               sources: [...document.querySelectorAll('#timelineList .event-row .ev-src')].map(e => e.innerText)})""")
             check("全库搜索" in srch["meta"] and 0 < srch["rows"] < 120, "server-side q search returns historical matches outside latest 120", str(srch["rows"]) + " rows")
             check(all(s == "audit" for s in srch["sources"]), "audit search results are audit events", ",".join(sorted(set(srch["sources"]))))
-            page.screenshot(path=str(OUT / "02-timeline-search.png"), full_page=False)
+            page.screenshot(path=str(OUT / (SHOT_PREFIX + "02-timeline-search.png")), full_page=False)
             page.fill("#eventSearch", "")
             page.wait_for_function("() => !(document.querySelector('#timelineMeta')?.innerText || '').includes('全库搜索') && document.querySelectorAll('#timelineList .event-row').length === 120", timeout=15000)
             page.wait_for_timeout(300)
@@ -181,7 +188,7 @@ def main() -> int:
             check(sn["view"] == "view-snapshots" and sn["activeNav"] == "snapshots", "deep link #/snapshots/static-0003 opens snapshot view", sn["view"])
             check("static-0003" in sn["head"] and "static" in sn["head"], "deep-linked snapshot detail rendered", sn["head"].replace("\n", " ")[:80])
             check(sn["hash"] == "#/snapshots/static-0003", "snapshot hash retained", sn["hash"])
-            page.screenshot(path=str(OUT / "03-snapshot-detail.png"), full_page=False)
+            page.screenshot(path=str(OUT / (SHOT_PREFIX + "03-snapshot-detail.png")), full_page=False)
 
             # ---------------- 4. incident deep link, revisions, boot notice, JSON download, static incident ----------------
             page.goto(base + "/#/incidents/" + ENTRY_ID, wait_until="domcontentloaded")
@@ -213,7 +220,7 @@ def main() -> int:
                 page.locator("#incDetail .inc-actions .btn").nth(1).click()
             dj = json.loads(Path(dl2.value.path()).read_text(encoding="utf-8"))
             check(dl2.value.suggested_filename == ENTRY_ID + ".json" and dj.get("incident_id") == ENTRY_ID and len(dj.get("candidates", [])) == 1, "incident JSON download", dl2.value.suggested_filename)
-            page.screenshot(path=str(OUT / "04-incident-entry.png"), full_page=True)
+            page.screenshot(path=str(OUT / (SHOT_PREFIX + "04-incident-entry.png")), full_page=True)
 
             page.goto(base + "/#/incidents/" + STATIC_ID, wait_until="domcontentloaded")
             page.wait_for_selector("#incDetail .cand-name", timeout=15000)
@@ -225,7 +232,7 @@ def main() -> int:
               notice: !!document.querySelector('#incDetail .notice.warn')})""")
             check(st["activeId"] == STATIC_ID and "静态页" in st["title"], "deep link #/incidents/<static> selects static incident", st["title"])
             check(st["cands"] == ["static_content_changed"] and st["actions"] >= 1 and not st["notice"], "static incident shows candidate + recovery action, no boot notice", str(st["cands"]) + " actions=" + str(st["actions"]))
-            page.screenshot(path=str(OUT / "05-incident-static.png"), full_page=True)
+            page.screenshot(path=str(OUT / (SHOT_PREFIX + "05-incident-static.png")), full_page=True)
 
             # ---------------- 5. back/forward routing ----------------
             page.goto(base + "/#/overview", wait_until="domcontentloaded")
@@ -272,7 +279,7 @@ def main() -> int:
             page.wait_for_timeout(250)
             pos_next = digits_pos(page.locator("#replayPosition").inner_text())
             check(pos_next == pos_after + 1, "replay next-step advances exactly one event", str(pos_after) + " -> " + str(pos_next))
-            page.screenshot(path=str(OUT / "06-replay.png"), full_page=True)
+            page.screenshot(path=str(OUT / (SHOT_PREFIX + "06-replay.png")), full_page=True)
 
             # ---------------- 7. theme, pause, keyboard ----------------
             page.goto(base + "/#/overview", wait_until="domcontentloaded")
@@ -282,7 +289,7 @@ def main() -> int:
             page.wait_for_timeout(300)
             dark = page.evaluate("() => ({theme: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor, btn: document.querySelector('#themeBtn').innerText})")
             check(dark["theme"] == "dark" and dark["bg"] == "rgb(11, 20, 18)", "theme toggle switches to dark palette", dark["bg"])
-            page.screenshot(path=str(OUT / "07-overview-dark.png"), full_page=True)
+            page.screenshot(path=str(OUT / (SHOT_PREFIX + "07-overview-dark.png")), full_page=True)
             page.click("#themeBtn")
             page.wait_for_timeout(200)
             check(page.evaluate("() => document.documentElement.dataset.theme") == "light", "theme toggle returns to light palette")
@@ -315,7 +322,53 @@ def main() -> int:
             page.goto(base + "/#/overview", wait_until="domcontentloaded")
             page.wait_for_selector(".hero-title", timeout=15000)
             page.wait_for_timeout(900)
-            page.screenshot(path=str(OUT / "08-overview-mobile-390.png"), full_page=True)
+            page.screenshot(path=str(OUT / (SHOT_PREFIX + "08-overview-mobile-390.png")), full_page=True)
+
+            # ---------------- 8b. accessibility / contrast audit (DOM-level; no external axe dependency) ----------------
+            page.set_viewport_size({"width": 1440, "height": 1000})
+            page.goto(base + "/#/overview", wait_until="domcontentloaded")
+            page.wait_for_selector(".hero-title", timeout=15000)
+            page.wait_for_timeout(800)
+            a11y = page.evaluate(r"""() => {
+              const missingNames = [...document.querySelectorAll('button, a[href]')].filter(e => {
+                const txt = (e.innerText || e.textContent || '').trim();
+                return !txt && !e.getAttribute('aria-label') && !e.getAttribute('title');
+              }).map(e => e.tagName + '.' + e.className);
+              const unlabeled = [...document.querySelectorAll('input, select, textarea')].filter(e =>
+                !e.getAttribute('aria-label') && !e.getAttribute('aria-labelledby') && !e.closest('label')
+              ).map(e => e.id || e.name || e.tagName);
+              const parse = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(',').map(Number); return { r: p[0], g: p[1], b: p[2], a: p[3] === undefined ? 1 : p[3] }; };
+              const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+              const ratio = (a, b) => { const la = lum(a), lb = lum(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); };
+              const bgOf = el => { let e = el; while (e) { const c = parse(getComputedStyle(e).backgroundColor); if (c && c.a > 0.5) return c; e = e.parentElement; } return { r: 255, g: 255, b: 255, a: 1 }; };
+              const selectors = ['.hint', '.card-sub', '.kpi-label', '.kpi-foot', '.probe-role', '.probe-label', '.probe-foot', '.hero-kicker', '.hero-meta', '.hero-desc', '.recent-sum', '.recent-time', '.ev-sub', '.ev-time', '.reason-event', '.reason-text', '.footer', '.footer-note', '.meta-line', '.config-note', '.probe-note'];
+              const contrast = [];
+              for (const sel of selectors) for (const el of [...document.querySelectorAll(sel)].slice(0, 3)) {
+                const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || el.offsetParent === null) continue;
+                const fg = parse(cs.color); if (!fg) continue;
+                const bg = bgOf(el); const r = ratio(fg, bg); const size = parseFloat(cs.fontSize); const weight = parseInt(cs.fontWeight, 10) || 400;
+                const large = size >= 24 || (size >= 18.66 && weight >= 700);
+                if (r < (large ? 3.0 : 4.5)) contrast.push(sel + ' ' + r.toFixed(2) + ':1');
+              }
+              return {
+                lang: document.documentElement.lang,
+                h1: document.querySelectorAll('h1').length,
+                skipHref: document.querySelector('.skip-link')?.getAttribute('href') || '',
+                skipTarget: !!document.querySelector('#main'),
+                missingNames, unlabeled, contrast,
+                navLabel: document.querySelector('.side-nav')?.getAttribute('aria-label') || '',
+                mainLandmark: !!document.querySelector('main#main'),
+                themeAria: document.querySelector('#themeBtn')?.getAttribute('aria-label') || '',
+                buttons: document.querySelectorAll('button').length,
+                selects: document.querySelectorAll('select').length
+              };
+            }""")
+            check(a11y["lang"] == "zh-CN" and a11y["h1"] == 1 and a11y["mainLandmark"], "a11y: zh-CN lang, single h1, main landmark", "h1=" + str(a11y["h1"]))
+            check(a11y["skipHref"] == "#main" and a11y["skipTarget"], "a11y: skip link targets main content", a11y["skipHref"])
+            check(a11y["navLabel"] == "主导航" and bool(a11y["themeAria"]), "a11y: navigation labelled + theme button has accessible name", a11y["navLabel"] + " / " + a11y["themeAria"])
+            check(not a11y["missingNames"], "a11y: all buttons/links have accessible names", "; ".join(a11y["missingNames"][:5]) + " total=" + str(len(a11y["missingNames"])))
+            check(not a11y["unlabeled"], "a11y: all inputs/selects are labelled", "; ".join(a11y["unlabeled"][:5]) + " total=" + str(len(a11y["unlabeled"])))
+            check(not a11y["contrast"], "a11y: WCAG AA contrast on key overview text (>=4.5:1 normal / >=3:1 large)", "; ".join(a11y["contrast"][:6]) + " violations=" + str(len(a11y["contrast"])))
 
             # ---------------- 9. console / network errors ----------------
             check(not console_errors, "browser console has zero errors", " | ".join(console_errors[:3]))
@@ -330,12 +383,12 @@ def main() -> int:
 
     passed = sum(1 for ok, _, _ in checks if ok)
     failed = [(label, detail) for ok, label, detail in checks if not ok]
-    lines = ["LinuxTrace UI E2E — " + FIXTURE.relative_to(ROOT).as_posix() + " — version " + __version__, "checks: " + str(passed) + " passed, " + str(len(failed)) + " failed", ""]
+    lines = ["LinuxTrace UI E2E — browser=" + BROWSER + " — " + FIXTURE.relative_to(ROOT).as_posix() + " — version " + __version__, "checks: " + str(passed) + " passed, " + str(len(failed)) + " failed", ""]
     for ok, label, detail in checks:
         lines.append(("PASS  " if ok else "FAIL  ") + label + (("  [" + detail + "]") if detail else ""))
     lines += ["", "console errors: " + str(len(console_errors)), "page errors: " + str(len(page_errors)), "failed API responses: " + str(len(failed_api))]
-    (OUT / "e2e-report.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print("\nE2E summary: " + str(passed) + " passed, " + str(len(failed)) + " failed; console=" + str(len(console_errors)) + " page=" + str(len(page_errors)) + " api=" + str(len(failed_api)), flush=True)
+    (OUT / REPORT_NAME).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\nE2E [" + BROWSER + "] summary: " + str(passed) + " passed, " + str(len(failed)) + " failed; console=" + str(len(console_errors)) + " page=" + str(len(page_errors)) + " api=" + str(len(failed_api)), flush=True)
     return 0 if not failed else 1
 
 

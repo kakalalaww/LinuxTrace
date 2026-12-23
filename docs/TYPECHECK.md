@@ -1,57 +1,61 @@
-# Type checking (gradual, measured)
+# Type checking — full package, zero module exemptions (v1.6.0)
 
-LinuxTrace uses Python 3.12 type annotations but is not yet a fully strict-typed
-codebase.  v1.5.0 introduces a **real, enforced mypy gate** for all core modules
-and explicitly tracks the one exempt file instead of claiming full coverage.
+LinuxTrace is not yet "strict" typed, but since v1.6.0 **every module under
+src/linuxtrace is type-checked with mypy and no file is exempted**.  The prior
+v1.5 exemption for the live scenario harness has been removed.
 
 ## How to run
 
 ~~~bash
 pip install -e ".[dev]"     # includes mypy>=1.10
 mypy                        # uses [tool.mypy] in pyproject.toml
-make typecheck              # same command
+make typecheck
 ~~~
 
-CI offline-checks runs mypy before tests.  Config: python_version 3.12,
-ignore_missing_imports=true, files=["src/linuxtrace"], and one documented
-override: module linuxtrace.lab.scenarios -> ignore_errors=true.
+Config: python_version = "3.12", ignore_missing_imports = true,
+files = ["src/linuxtrace"].  There are no [[tool.mypy.overrides]] and no
+ignore_errors anywhere.  CI offline-checks runs mypy before tests.
 
-## Baseline audit (2026-12-23 21:55 CST, v1.4.0 code)
+## History / measured baseline
 
-First mypy run: **145 errors in 7 files** (no config, ignore_missing_imports):
+| version | scope | errors | exemptions |
+|---|---|---:|---|
+| v1.4.0 initial audit | whole package, no config | **145** in 7 files | none configured yet |
+| v1.5.0 | core 41 fixes; scenarios 104 exempted | 0 reported | 1 module (lab/scenarios.py, 104 hidden errors) |
+| **v1.6.0** | core 41 + scenarios 104 fixed | **0** | **none** — mypy: Success, no issues found in 31 source files |
 
-| file | errors | outcome in v1.5.0 |
-|---|---:|---|
-| src/linuxtrace/lab/scenarios.py | 104 | exempted, tracked below (live-only dynamic harness) |
-| src/linuxtrace/web/server.py | 20 | **fixed** (overload _qint; typed args list; setattr for verbose) |
-| src/linuxtrace/restore.py | 10 | **fixed** (role str, optional candidate temp str, Optional local annotations, optional old_generation signature) |
-| src/linuxtrace/snapshots.py | 7 | **fixed** (annotate base dict as dict) |
-| src/linuxtrace/cli.py | 2 | **fixed** (metadata_changes or [], dict annotation) |
-| src/linuxtrace/timeutil.py | 1 | **fixed** (zone: datetime.tzinfo) |
-| src/linuxtrace/storage.py | 1 | **fixed** (stats: dict) |
-| **total outside scenarios** | **41** | **0 remaining** |
+### What v1.6 changed in lab/scenarios.py (104 errors -> 0)
 
-Current run (v1.5.0): mypy -> **Success: no issues found in 31 source files**.
-No runtime behaviour changed: 79 offline tests pass, ruff clean.
+- Added non-Optional wrappers on ScenarioContext: latest_snapshot() -> dict,
+  require_snapshot(id) -> dict, require_incident(id) -> dict.  They raise
+  ScenarioFailure when the object is missing (same success-path behaviour,
+  clearer failure than a raw TypeError).
+- wait_new_snapshot/wait_events/wait_probe/wait_incident return dict instead of
+  inferred Optional/Any; baseline_sha, baseline_worker_gen, reset_info have
+  explicit Optional annotations; cleanup info dict, get_incident_detail dict,
+  incs_detail list and local variables typed; csv writer and backup-file loop
+  variables no longer shadow each other.
+- restore() in linuxtrace.restore now accepts snapshot_id: str | None and raises
+  a structured RestoreError("not_found") for empty/None instead of failing later;
+  callers passing a stored Optional id type-check without ignores.
+- No # type: ignore and no per-module overrides are used in src/linuxtrace.
+- Behaviour verified: 91 offline tests pass, ruff clean, R3 replay gate 48/48
+  deterministic & 33/33 candidate pairs reproduced.  The real-VM 48-run
+  acceptance was not re-run for this type-only change (R3 artifacts remain the
+  latest rule record; see docs/UPGRADE7.md roadmap for the R4/live-VM trigger).
 
-## Known gap (not hidden)
+## What is still not covered (honest boundary)
 
-- src/linuxtrace/lab/scenarios.py (104 errors): live-only scenario harness uses
-  a dynamic ScenarioContext (attributes such as ctx.add_assert created at
-  runtime), heterogeneous assertion/history lists and some untyped lambdas.
-  It is explicitly exempted via [[tool.mypy.overrides]] and NOT type-checked.
-  This is the same 1.7k-line monolith documented as the main architecture debt.
-- The 41 fixes are practical typing (Optional narrowing, overloads, container
-  annotations), not a blanket ignore.  No other module may be added to the
-  override list without updating this document and a review note.
-- Not yet: strict mode (disallow_untyped_defs), typing tests/, Protocol for
-  ScenarioContext, pyright/mypy on scripts/.  Planned sequence: extract a typed
-  ScenarioContext protocol -> split scenario families -> enable mypy on the
-  harness and scripts.
+- Not strict: no disallow_untyped_defs / strict = true; many functions still
+  have untyped parameters (pred lambdas in scenario contexts etc.).  This is a
+  "all package modules mypy-clean" gate, not "fully strict typed".
+- tests/ and scripts/ are not in mypy files (linted by ruff instead).
+- ignore_missing_imports=true (no third-party stubs); runtime only stdlib.
+- No pyright/mypy duplicate run; no type coverage metric.
 
-## Why this matters
+## Next steps
 
-A green mypy gate on the core (engine, storage, snapshots, restore, server, CLI,
-timeutil, overview, collectors) catches Optional/contract regressions before
-they reach the VM.  The exemption is intentionally visible in config and docs so
-reviewers can judge the residual risk themselves.
+Enable a strict-mode subset incrementally (engine, storage, restore first), add
+tests/scripts to mypy, and consider pyright in CI only after the above is clean.
+The larger P0 remains splitting lab/scenarios.py by scenario family; it is now
+fully typed, which makes that refactor safer.

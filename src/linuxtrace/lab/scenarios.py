@@ -26,6 +26,7 @@ import time
 import traceback
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 from linuxtrace import __version__
 from linuxtrace.actions import check_nginx, reload_nginx, sha256_file
@@ -138,9 +139,10 @@ class ScenarioContext:
         self.boot = boot_id()
         self.started_us = now_us()
         self.t_start = self.started_us
-        self.baseline_snapshot_id = None
-        self.baseline_sha = None
-        self.baseline_worker_gen = None
+        self.baseline_snapshot_id: str | None = None
+        self.baseline_sha: str | None = None
+        self.baseline_worker_gen: str | None = None
+        self.reset_info: dict[str, Any] | None = None
         self.assertions: list[dict] = []
         self.commands: list[str] = []
         self.direct_checks: list[dict] = []
@@ -183,7 +185,7 @@ class ScenarioContext:
         self.observations[key] = value
 
     # ------------------------------------------------------------------ waiting
-    def wait(self, desc: str, pred, timeout: float = 8.0, interval: float = 0.1):
+    def wait(self, desc: str, pred, timeout: float = 8.0, interval: float = 0.1) -> Any:
         deadline = time.monotonic() + timeout
         last = None
         while time.monotonic() < deadline:
@@ -196,10 +198,25 @@ class ScenarioContext:
             time.sleep(interval)
         raise ScenarioTimeout(f"timeout waiting for {desc}; last={last!r}")
 
-    def latest_snapshot(self, role="config"):
-        return self.store.latest_snapshot(role=role)
+    def latest_snapshot(self, role="config") -> dict[str, Any]:
+        snap = self.store.latest_snapshot(role=role)
+        if snap is None:
+            raise ScenarioFailure(f"no {role} snapshot available")
+        return snap
 
-    def wait_new_snapshot(self, prev_id: str, role="config", timeout=8.0, require_change=True):
+    def require_snapshot(self, snapshot_id: str) -> dict[str, Any]:
+        snap = self.store.get_snapshot(snapshot_id)
+        if snap is None:
+            raise ScenarioFailure(f"snapshot {snapshot_id} not found")
+        return snap
+
+    def require_incident(self, incident_id: str) -> dict[str, Any]:
+        inc = self.store.get_incident(incident_id)
+        if inc is None:
+            raise ScenarioFailure(f"incident {incident_id} not found")
+        return inc
+
+    def wait_new_snapshot(self, prev_id: str, role="config", timeout=8.0, require_change=True) -> dict[str, Any]:
         prev_id = prev_id or ""
         def pred():
             s = self.store.latest_snapshot(role=role)
@@ -210,7 +227,7 @@ class ScenarioContext:
             return s
         return self.wait(f"new {role} snapshot after {prev_id}", pred, timeout=timeout, interval=0.08)
 
-    def wait_events(self, pred, since_us: int, timeout=8.0, kind=None, source=None, limit=3000):
+    def wait_events(self, pred, since_us: int, timeout=8.0, kind=None, source=None, limit=3000) -> dict[str, Any]:
         def _pred():
             evs = self.store.fetch_events(since_us=since_us - 1_000_000, limit=limit)
             for e in evs:
@@ -223,14 +240,14 @@ class ScenarioContext:
             return False
         return self.wait("matching event", _pred, timeout=timeout, interval=0.08)
 
-    def wait_probe(self, target: str, pred, since_us: int, timeout=10.0):
+    def wait_probe(self, target: str, pred, since_us: int, timeout=10.0) -> dict[str, Any]:
         def _pred():
             evs = self.store.fetch_events(since_us=since_us, kind="probe.result", limit=4000)
             hits = [e for e in evs if (e["payload"] or {}).get("target") == target and pred(e["payload"] or {})]
             return hits[-1] if hits else False
         return self.wait(f"probe {target} satisfying condition", _pred, timeout=timeout, interval=0.08)
 
-    def wait_incident(self, pred=None, since_us: int | None = None, timeout=10.0, first=True):
+    def wait_incident(self, pred=None, since_us: int | None = None, timeout=10.0, first=True) -> dict[str, Any]:
         cutoff = self.t_start if since_us is None else since_us
         def _pred():
             incs = [i for i in self.store.list_incidents(limit=1000) if i["opened_us"] >= cutoff and i.get("domain") in ("business", "publish")]
@@ -247,7 +264,7 @@ class ScenarioContext:
             return {}
         inc["candidates"] = self.store.get_incident_candidates(incident_id)
         rows = self.store.get_incident_evidence(incident_id)
-        by = {}
+        by: dict[str, list[dict]] = {}
         for r in rows:
             r["points"] = r.get("points", r.get("weight"))
             r["ts_us"] = r.get("ts_us", r.get("event_ts_us"))
@@ -511,7 +528,7 @@ class ScenarioContext:
 
     def cleanup_default(self) -> dict:
         """Restore baseline config/static/backend/ports via safe paths; never kill unknown processes."""
-        info = {"ok": False, "steps": [], "errors": []}
+        info: dict[str, Any] = {"ok": False, "steps": [], "errors": []}
         try:
             self.kill_port_holder(); info["steps"].append("killed port holder if owned")
         except Exception as exc:
@@ -635,7 +652,7 @@ class ScenarioContext:
             pass
         # incidents in this run (all, detail)
         incs_all = self.incidents_since()
-        incs_detail = []
+        incs_detail: list[dict[str, Any]] = []
         for i in incs_all:
             d = self.get_incident_detail(i["incident_id"])
             incs_detail.append({
@@ -699,7 +716,7 @@ class ScenarioContext:
             "assertions_pass": passed, "assertions_fail": failed,
         }
         with open(self.run_dir / "metrics.csv", "w", newline="", encoding="utf-8") as f:
-            w = csv.DictWriter(f, fieldnames=list(row)); w.writeheader(); w.writerow(row)
+            writer = csv.DictWriter(f, fieldnames=list(row)); writer.writeheader(); writer.writerow(row)
         summary = {"run_id": self.run_id, "case": self.case, "result": result, "passed": passed, "failed": failed,
                    "cleanup": cleanup_ok, "run_dir": str(self.run_dir), "error": error_trace[-1000:] if error_trace else "",
                    "top1": top1, "alert_ms": alert_ms, "recover_ms": recover_ms, "metrics": row,
@@ -714,11 +731,11 @@ class ScenarioContext:
             if rb.exists():
                 outdir = self.run_dir / "restore-backups"; outdir.mkdir(exist_ok=True)
                 cutoff = self.started_us / 1e6 - 2.0
-                for f in rb.iterdir():
+                for backup_file in rb.iterdir():
                     try:
-                        if f.is_file() and f.stat().st_mtime >= cutoff:
-                            dst = outdir / f.name
-                            shutil.copy2(f, dst)
+                        if backup_file.is_file() and backup_file.stat().st_mtime >= cutoff:
+                            dst = outdir / backup_file.name
+                            shutil.copy2(backup_file, dst)
                             os.chmod(dst, 0o644)  # backups are config copies (no secrets); readable for artifact export
                     except OSError:
                         pass
@@ -825,7 +842,7 @@ def scenario_S01(ctx: ScenarioContext):
     time.sleep(2.6)  # give collector 2+ sample cycles
     after_count = int(ctx.store.conn.execute("SELECT COUNT(*) FROM snapshots WHERE role='config'").fetchone()[0])
     after_events = int(ctx.store.conn.execute("SELECT COUNT(*) FROM events WHERE kind='config.changed'").fetchone()[0])
-    latest = ctx.store.latest_snapshot(role="config")
+    latest = ctx.latest_snapshot(role="config")
     ctx.add_assert("no_duplicate_config_version", after_count == before_count and latest["snapshot_id"] == prev_snap,
                    {"count": before_count, "latest": prev_snap}, {"count": after_count, "latest": latest["snapshot_id"]})
     ctx.add_assert("no_new_config_changed_event", after_events == before_events, before_events, after_events)
@@ -838,7 +855,7 @@ def scenario_S01(ctx: ScenarioContext):
 # ---------------------------------------------------------------- S02
 def scenario_S02(ctx: ScenarioContext):
     ctx.add_assert("baseline_before_action", _stable_health(ctx) and ctx.read_config() == ctx.baseline_text, True, True)
-    prev_snap = ctx.store.latest_snapshot(role="config")
+    prev_snap = ctx.latest_snapshot(role="config")
     before_gen = ctx.nginx_gen()
     v2 = ctx.config_listen_port(listen_port=ctx.cfg["service"]["candidate_port"])
     ctx.write_config(v2, atomic=True)
@@ -873,7 +890,7 @@ def scenario_S02(ctx: ScenarioContext):
 # ---------------------------------------------------------------- S03
 def scenario_S03(ctx: ScenarioContext):
     ctx.add_assert("baseline_before_action", _stable_health(ctx) and ctx.read_config() == ctx.baseline_text, True, True)
-    prev_snap = ctx.store.latest_snapshot(role="config")
+    prev_snap = ctx.latest_snapshot(role="config")
     old_gen = ctx.nginx_gen()
     baseline_snap_id = ctx.baseline_snapshot_id
     v2 = ctx.config_listen_port(listen_port=ctx.cfg["service"]["candidate_port"])
@@ -917,8 +934,8 @@ def scenario_S03(ctx: ScenarioContext):
     ctx.log(f"S03 restore stage={res.get('stage')} ok={res.get('ok')} action={res.get('action_id')} event={res.get('event_id')}")
     ctx.add_assert("guarded_restore_applied", res.get("stage") == "applied" and res.get("ok") is True and res["details"].get("applied_verified") is True, "applied+verified", {"stage": res.get("stage"), "applied_verified": res["details"].get("applied_verified")})
     ctx.add_assert("config_sha_back_to_baseline", ctx.current_config_sha() == ctx.baseline_sha, ctx.baseline_sha, ctx.current_config_sha())
-    ctx.wait("entry incident resolved after recovery", lambda: ctx.store.get_incident(inc["incident_id"])["status"] == "resolved", timeout=12.0, interval=0.15)
-    ctx.add_assert("entry_incident_resolved", ctx.store.get_incident(inc["incident_id"])["status"] == "resolved", "resolved", ctx.store.get_incident(inc["incident_id"])["status"])
+    ctx.wait("entry incident resolved after recovery", lambda: ctx.require_incident(inc["incident_id"])["status"] == "resolved", timeout=12.0, interval=0.15)
+    ctx.add_assert("entry_incident_resolved", ctx.require_incident(inc["incident_id"])["status"] == "resolved", "resolved", ctx.require_incident(inc["incident_id"])["status"])
     ctx.wait("entry healthy 3+ after restore", lambda: ctx._recent_ok("entry", 3) and ctx.direct("entry")["result"] == "ok", timeout=12.0, interval=0.2)
     ctx.add_assert("health_restored_after_restore", ctx.direct("entry")["result"] == "ok" and ctx.direct("static")["result"] == "ok", "ok", {"entry": ctx.direct("entry")["result"], "static": ctx.direct("static")["result"]})
     ov = derive_overview(ctx.store, ctx.cfg)
@@ -930,7 +947,7 @@ def scenario_S03(ctx: ScenarioContext):
 def scenario_S04(ctx: ScenarioContext):
     ctx.add_assert("baseline_before_action", _stable_health(ctx) and ctx.read_config() == ctx.baseline_text, True, True)
     old_gen = ctx.nginx_gen()
-    prev_snap = ctx.store.latest_snapshot(role="config")
+    prev_snap = ctx.latest_snapshot(role="config")
     bad = ctx.baseline_text.replace("worker_processes 1;", "worker_processes 1;\nthis_directive_is_not_valid;")
     ctx.write_config(bad, atomic=True)
     new_snap = ctx.wait_new_snapshot(prev_snap["snapshot_id"], timeout=6.0)
@@ -958,8 +975,8 @@ def scenario_S04(ctx: ScenarioContext):
     res = restore(ctx.store, ctx.cfg, ctx.baseline_snapshot_id, confirm=True, actor="scenario:S04")
     ctx.add_assert("restore_from_invalid_disk_applied", res.get("stage") == "applied" and res.get("ok") is True, "applied", {"stage": res.get("stage"), "details": {k: res["details"].get(k) for k in ("result", "candidate_check")}})
     ctx.add_assert("config_back_to_baseline", ctx.read_config() == ctx.baseline_text, True, ctx.read_config() == ctx.baseline_text)
-    ctx.wait("publish incident resolved after restore", lambda: ctx.store.get_incident(pub["incident_id"])["status"] == "resolved", timeout=12.0, interval=0.15)
-    ctx.add_assert("publish_incident_resolved", ctx.store.get_incident(pub["incident_id"])["status"] == "resolved", "resolved", ctx.store.get_incident(pub["incident_id"])["status"])
+    ctx.wait("publish incident resolved after restore", lambda: ctx.require_incident(pub["incident_id"])["status"] == "resolved", timeout=12.0, interval=0.15)
+    ctx.add_assert("publish_incident_resolved", ctx.require_incident(pub["incident_id"])["status"] == "resolved", "resolved", ctx.require_incident(pub["incident_id"])["status"])
     ctx.wait("entry healthy after restoring from bad config", lambda: ctx.direct("entry")["result"] == "ok" and ctx._recent_ok("entry", 2), timeout=10.0, interval=0.2)
     ctx.add_assert("health_after_restore", ctx.direct("entry")["result"] == "ok", "ok", ctx.direct("entry")["result"])
     ctx.note("restore_result", {"stage": res.get("stage"), "action_id": res.get("action_id")})
@@ -972,7 +989,7 @@ def scenario_S05(ctx: ScenarioContext):
     holder = ctx.start_port_holder()
     ctx.add_assert("port_holder_ready_on_18081", holder.get("port") == ctx.cfg["service"]["candidate_port"] and _pid_alive(holder["pid"]), "helper pid alive on 18081", {k: holder.get(k) for k in ("pid", "start_ticks", "port")})
     ctx.note("holder", {k: holder.get(k) for k in ("pid", "start_ticks", "port", "started_at")})
-    prev_snap = ctx.store.latest_snapshot(role="config")
+    prev_snap = ctx.latest_snapshot(role="config")
     v2 = ctx.config_listen_port(listen_port=ctx.cfg["service"]["candidate_port"])
     ctx.write_config(v2, atomic=True)
     new_snap = ctx.wait_new_snapshot(prev_snap["snapshot_id"], timeout=6.0)
@@ -1018,8 +1035,8 @@ def scenario_S05(ctx: ScenarioContext):
     ctx.add_assert("after_holder_release_old_config_stays_and_no_business_incident", ctx.nginx_gen() == old_gen and ctx.direct("entry")["result"] == "ok" and not [i for i in ctx.incidents_since() if i["domain"] == "business"], "old gen + healthy + no business incident", {"gen_same": ctx.nginx_gen() == old_gen, "entry": ctx.direct("entry")["result"], "business": [i["incident_id"] for i in ctx.incidents_since() if i["domain"] == "business"]})
     res = restore(ctx.store, ctx.cfg, ctx.baseline_snapshot_id, confirm=True, actor="scenario:S05")
     ctx.add_assert("restore_after_bind_failure_applied", res.get("stage") == "applied" and res.get("ok") is True, "applied", {"stage": res.get("stage"), "applied_verified": res["details"].get("applied_verified")})
-    ctx.wait("publish incident resolved after restore", lambda: ctx.store.get_incident(pub["incident_id"])["status"] == "resolved", timeout=12.0, interval=0.15)
-    ctx.add_assert("publish_incident_resolved", ctx.store.get_incident(pub["incident_id"])["status"] == "resolved", "resolved", ctx.store.get_incident(pub["incident_id"])["status"])
+    ctx.wait("publish incident resolved after restore", lambda: ctx.require_incident(pub["incident_id"])["status"] == "resolved", timeout=12.0, interval=0.15)
+    ctx.add_assert("publish_incident_resolved", ctx.require_incident(pub["incident_id"])["status"] == "resolved", "resolved", ctx.require_incident(pub["incident_id"])["status"])
     ctx.wait("entry healthy after restore", lambda: ctx.direct("entry")["result"] == "ok" and ctx._recent_ok("entry", 2), timeout=10.0, interval=0.2)
     ctx.add_assert("health_after_restore", ctx.direct("entry")["result"] == "ok" and ctx.direct("static")["result"] == "ok", "ok", {"entry": ctx.direct("entry")["result"], "static": ctx.direct("static")["result"]})
     ctx.note("restore_result", {"stage": res.get("stage"), "action_id": res.get("action_id")})
@@ -1047,7 +1064,7 @@ def _wait_diagnosis(ctx: ScenarioContext, incident_id: str, expected_candidate: 
 def scenario_S06(ctx: ScenarioContext):
     ctx.add_assert("baseline_before_action", _stable_health(ctx) and ctx.read_config() == ctx.baseline_text, True, True)
     old_gen = ctx.nginx_gen()
-    prev_snap = ctx.store.latest_snapshot(role="config")
+    prev_snap = ctx.latest_snapshot(role="config")
     v = ctx.config_listen_port(backend_port=19091)
     ctx.write_config(v, atomic=True)
     new_snap = ctx.wait_new_snapshot(prev_snap["snapshot_id"], timeout=6.0)
@@ -1079,9 +1096,9 @@ def scenario_S06(ctx: ScenarioContext):
     ctx.note("entry_incident_id", inc["incident_id"]); ctx.note("top", {"candidate": top["candidate"], "score": top["score"], "rules": sorted({r["rule_id"] for r in top["reasons"]})}); ctx.note("upstream_log", log_ev["payload"].get("upstream")); ctx.note("snapshot_new", _snapshot_diff_info(ctx, new_snap))
     res = restore(ctx.store, ctx.cfg, ctx.baseline_snapshot_id, confirm=True, actor="scenario:S06")
     ctx.add_assert("restore_applied", res.get("stage") == "applied" and res["details"].get("applied_verified") is True, "applied", res.get("stage"))
-    ctx.wait("entry incident resolved after restore", lambda: ctx.store.get_incident(inc["incident_id"])["status"] == "resolved", timeout=12.0, interval=0.15)
+    ctx.wait("entry incident resolved after restore", lambda: ctx.require_incident(inc["incident_id"])["status"] == "resolved", timeout=12.0, interval=0.15)
     ctx.wait("entry healthy after restore", lambda: ctx.direct("entry")["result"] == "ok" and ctx._recent_ok("entry", 2), timeout=10.0, interval=0.2)
-    ctx.add_assert("incident_resolved_and_healthy", ctx.store.get_incident(inc["incident_id"])["status"] == "resolved" and ctx.direct("entry")["result"] == "ok", "resolved+healthy", {"status": ctx.store.get_incident(inc["incident_id"])["status"], "entry": ctx.direct("entry")["result"]})
+    ctx.add_assert("incident_resolved_and_healthy", ctx.require_incident(inc["incident_id"])["status"] == "resolved" and ctx.direct("entry")["result"] == "ok", "resolved+healthy", {"status": ctx.require_incident(inc["incident_id"])["status"], "entry": ctx.direct("entry")["result"]})
 
 
 # ---------------------------------------------------------------- S07
@@ -1112,24 +1129,24 @@ def scenario_S07(ctx: ScenarioContext):
     ctx.note("entry_incident_id", inc["incident_id"]); ctx.note("backend_stop_event", {k: stop_ev["payload"].get(k) for k in ("previous_active_state", "active_state", "main_pid", "changed_fields")}); ctx.note("top", {"candidate": top["candidate"], "score": top["score"], "rules": sorted({r["rule_id"] for r in top["reasons"]})})
     ctx.start_backend()
     ctx.wait("backend active state observed", lambda: any((e["payload"] or {}).get("service") == ctx.cfg["service"]["backend_id"] and (e["payload"] or {}).get("active_state") == "active" for e in ctx.store.fetch_events(since_us=ctx.t_start, kind="service.state", limit=500)), timeout=8.0, interval=0.15)
-    ctx.wait("entry incident resolved after backend restart", lambda: ctx.store.get_incident(inc["incident_id"])["status"] == "resolved", timeout=14.0, interval=0.15)
+    ctx.wait("entry incident resolved after backend restart", lambda: ctx.require_incident(inc["incident_id"])["status"] == "resolved", timeout=14.0, interval=0.15)
     ctx.wait("entry healthy after backend restart", lambda: ctx.direct("entry")["result"] == "ok" and ctx._recent_ok("entry", 2), timeout=10.0, interval=0.2)
-    ctx.add_assert("incident_resolved_after_backend_restart", ctx.store.get_incident(inc["incident_id"])["status"] == "resolved" and ctx.direct("entry")["result"] == "ok" and ctx.direct("backend")["result"] == "ok", "resolved+healthy", {"status": ctx.store.get_incident(inc["incident_id"])["status"], "entry": ctx.direct("entry")["result"], "backend": ctx.direct("backend")["result"]})
+    ctx.add_assert("incident_resolved_after_backend_restart", ctx.require_incident(inc["incident_id"])["status"] == "resolved" and ctx.direct("entry")["result"] == "ok" and ctx.direct("backend")["result"] == "ok", "resolved+healthy", {"status": ctx.require_incident(inc["incident_id"])["status"], "entry": ctx.direct("entry")["result"], "backend": ctx.direct("backend")["result"]})
 
 
 # ---------------------------------------------------------------- S08
 def scenario_S08(ctx: ScenarioContext):
     ctx.add_assert("baseline_before_action", _stable_health(ctx) and ctx.read_config() == ctx.baseline_text, True, True)
     old_gen = ctx.nginx_gen()
-    static_before = ctx.store.latest_snapshot(role="static")
-    cfg_before = ctx.store.latest_snapshot(role="config")
+    static_before = ctx.latest_snapshot(role="static")
+    cfg_before = ctx.latest_snapshot(role="config")
     ctx.chmod_static(0o600)
     new_static = ctx.wait_new_snapshot(static_before["snapshot_id"], role="static", timeout=6.0)
     ev = ctx.wait_events(lambda e: e["kind"] == "static.changed", since_us=ctx.t_start, timeout=6.0)
     ctx.add_assert("new_static_snapshot_mode_600", new_static["mode"] == 0o600 and new_static["sha256"] == static_before["sha256"], {"mode": "0600", "same_content": True}, {"mode": _octal(new_static.get("mode")), "same_content": new_static.get("sha256") == static_before.get("sha256")})
     ctx.add_assert("metadata_changes_mode_recorded", "mode" in ((ev["payload"] or {}).get("metadata_changes") or []), ["mode"], (ev["payload"] or {}).get("metadata_changes"))
     ctx.add_assert("content_unchanged_flag", (ev["payload"] or {}).get("content_changed") is False, False, (ev["payload"] or {}).get("content_changed"))
-    ctx.add_assert("config_snapshot_unchanged", ctx.store.latest_snapshot(role="config")["snapshot_id"] == cfg_before["snapshot_id"], cfg_before["snapshot_id"], ctx.store.latest_snapshot(role="config")["snapshot_id"])
+    ctx.add_assert("config_snapshot_unchanged", ctx.latest_snapshot(role="config")["snapshot_id"] == cfg_before["snapshot_id"], cfg_before["snapshot_id"], ctx.latest_snapshot(role="config")["snapshot_id"])
     log_ev = ctx.wait_events(lambda e: e["kind"] == "nginx.error" and "permission_denied" in (e["payload"] or {}).get("tags", []), since_us=ctx.t_start, timeout=10.0)
     ctx.add_assert("permission_denied_log_captured", "check.txt" in (log_ev["payload"].get("path") or "") or "check.txt" in (log_ev["payload"].get("message") or ""), "check.txt", {"path": log_ev["payload"].get("path"), "message": (log_ev["payload"].get("message") or "")[:180]})
     _assert_audit_identity(ctx, ctx.t_start, path_substr="check.txt")
@@ -1153,16 +1170,16 @@ def scenario_S08(ctx: ScenarioContext):
                    {"stage": "applied", "role": "static", "verified": True},
                    {"stage": rst.get("stage"), "role": rd.get("role"), "verified": rd.get("applied_verified"), "new_mode": rd.get("new_mode"), "new_uid": rd.get("new_uid"), "new_gid": rd.get("new_gid")})
     ctx.note("static_restore_result", {"stage": rst.get("stage"), "action_id": rst.get("action_id"), "event_id": rst.get("event_id"), "role": rd.get("role"), "applied_verified": rd.get("applied_verified"), "new_mode": _octal(rd.get("new_mode")), "candidate_check": rd.get("candidate_check"), "backup": rd.get("backup")})
-    ctx.wait("static incident resolved after guarded restore", lambda: ctx.store.get_incident(inc["incident_id"])["status"] == "resolved", timeout=14.0, interval=0.15)
+    ctx.wait("static incident resolved after guarded restore", lambda: ctx.require_incident(inc["incident_id"])["status"] == "resolved", timeout=14.0, interval=0.15)
     ctx.wait("static direct ok after restoring snapshot", lambda: ctx.direct("static")["result"] == "ok" and ctx._recent_ok("static", 2), timeout=10.0, interval=0.2)
-    ctx.add_assert("permission_restored_resolves_incident", ctx.store.get_incident(inc["incident_id"])["status"] == "resolved" and ctx.direct("static")["result"] == "ok", "resolved+ok", {"status": ctx.store.get_incident(inc["incident_id"])["status"], "static": ctx.direct("static")["result"]})
+    ctx.add_assert("permission_restored_resolves_incident", ctx.require_incident(inc["incident_id"])["status"] == "resolved" and ctx.direct("static")["result"] == "ok", "resolved+ok", {"status": ctx.require_incident(inc["incident_id"])["status"], "static": ctx.direct("static")["result"]})
 
 
 # ---------------------------------------------------------------- S09
 def scenario_S09(ctx: ScenarioContext):
     ctx.add_assert("baseline_before_action", _stable_health(ctx) and ctx.read_config() == ctx.baseline_text, True, True)
     old_gen = ctx.nginx_gen()
-    prev_snap = ctx.store.latest_snapshot(role="config")
+    prev_snap = ctx.latest_snapshot(role="config")
     note_text = "unrelated note added for S09; must not become the top cause"
     v = ctx.config_listen_port(comment=note_text)
     ctx.write_config(v, atomic=True)
@@ -1197,9 +1214,9 @@ def scenario_S09(ctx: ScenarioContext):
     ctx.note("entry_incident_id", inc["incident_id"]); ctx.note("candidates", [{"candidate": c["candidate"], "score": c["score"], "classification": c["classification"], "runtime": c["runtime_evidence"], "counter": c.get("counter_evidence"), "rules": [r["rule_id"] for r in c["reasons"]]} for c in d["candidates"]]); ctx.note("snapshot_comment", _snapshot_diff_info(ctx, new_snap))
     # cleanup will restart backend and restore baseline config; verify incident resolution here
     ctx.start_backend()
-    ctx.wait("entry incident resolved after backend restart", lambda: ctx.store.get_incident(inc["incident_id"])["status"] == "resolved", timeout=14.0, interval=0.15)
+    ctx.wait("entry incident resolved after backend restart", lambda: ctx.require_incident(inc["incident_id"])["status"] == "resolved", timeout=14.0, interval=0.15)
     ctx.wait("entry healthy after backend restart", lambda: ctx.direct("entry")["result"] == "ok" and ctx._recent_ok("entry", 2), timeout=10.0, interval=0.2)
-    ctx.add_assert("incident_resolved_after_backend_restart", ctx.store.get_incident(inc["incident_id"])["status"] == "resolved" and ctx.direct("entry")["result"] == "ok", "resolved+healthy", {"status": ctx.store.get_incident(inc["incident_id"])["status"], "entry": ctx.direct("entry")["result"]})
+    ctx.add_assert("incident_resolved_after_backend_restart", ctx.require_incident(inc["incident_id"])["status"] == "resolved" and ctx.direct("entry")["result"] == "ok", "resolved+healthy", {"status": ctx.require_incident(inc["incident_id"])["status"], "entry": ctx.direct("entry")["result"]})
 
 
 # ---------------------------------------------------------------- S10
@@ -1207,7 +1224,7 @@ def scenario_S10(ctx: ScenarioContext):
     ctx.add_assert("baseline_before_action", _stable_health(ctx) and ctx.read_config() == ctx.baseline_text, True, True)
     old_gen = ctx.nginx_gen()
     ids = []
-    prev = ctx.store.latest_snapshot(role="config"); ids.append(prev["snapshot_id"])
+    prev = ctx.latest_snapshot(role="config"); ids.append(prev["snapshot_id"])
     v2 = ctx.config_listen_port(listen_port=ctx.cfg["service"]["candidate_port"])
     # atomic temp-file replace
     ctx.write_config(v2, atomic=True)
@@ -1227,7 +1244,7 @@ def scenario_S10(ctx: ScenarioContext):
     # recreate baseline content (direct)
     ctx.write_config(ctx.baseline_text, atomic=True)
     s4 = ctx.wait_new_snapshot(s3["snapshot_id"], timeout=6.0); ids.append(s4["snapshot_id"])
-    ctx.add_assert("recreate_recorded_present_baseline_content", s4["state"] == "present" and s4["sha256"] == ctx.baseline_sha, {"state": "present", "sha": ctx.baseline_sha[:12]}, {"state": s4["state"], "sha": (s4.get("sha256") or "")[:12]})
+    ctx.add_assert("recreate_recorded_present_baseline_content", s4["state"] == "present" and s4["sha256"] == ctx.baseline_sha, {"state": "present", "sha": (ctx.baseline_sha or "")[:12]}, {"state": s4["state"], "sha": (s4.get("sha256") or "")[:12]})
     # prove monitoring continues after recreate: write V2 again and observe a further snapshot
     ctx.write_config(v2, atomic=True)
     s5 = ctx.wait_new_snapshot(s4["snapshot_id"], timeout=6.0); ids.append(s5["snapshot_id"])
@@ -1238,7 +1255,7 @@ def scenario_S10(ctx: ScenarioContext):
     ctx.add_assert("no_incident_no_reload", not ctx.incidents_since(), [], [i["incident_id"] for i in ctx.incidents_since()])
     ctx.add_assert("worker_generation_unchanged", ctx.nginx_gen() == old_gen, old_gen[:40], ctx.nginx_gen()[:40])
     ctx.add_assert("old_entry_healthy_throughout", ctx.direct("entry")["result"] == "ok", "ok", ctx.direct("entry")["result"])
-    ctx.note("snapshot_sequence", ids); ctx.note("states", [ctx.store.get_snapshot(i)["state"] for i in ids]); ctx.note("event_kinds", [ctx.store.get_event(ctx.store.get_snapshot(i)["event_id"])["kind"] if ctx.store.get_snapshot(i).get("event_id") else None for i in ids])
+    ctx.note("snapshot_sequence", ids); ctx.note("states", [ctx.require_snapshot(i)["state"] for i in ids]); ctx.note("event_kinds", [(ctx.store.get_event(ctx.require_snapshot(i)["event_id"]) or {}).get("kind") if ctx.require_snapshot(i).get("event_id") else None for i in ids])
     # cleanup via default restore: current V2, baseline snapshot target still exists
     res = restore(ctx.store, ctx.cfg, ctx.baseline_snapshot_id, confirm=True, actor="scenario:S10")
     ctx.add_assert("cleanup_restore_applied", res.get("stage") == "applied", "applied", res.get("stage"))
@@ -1249,7 +1266,8 @@ def scenario_S10(ctx: ScenarioContext):
 def scenario_S11(ctx: ScenarioContext):
     ctx.add_assert("baseline_before_action", _stable_health(ctx) and ctx.read_config() == ctx.baseline_text, True, True)
     hb0 = ctx.store.get_checkpoint("collector_heartbeat")
-    ctx.add_assert("collector_initially_alive", bool(hb0) and (now_us() - hb0["updated_us"]) < 3_000_000, "heartbeat fresh", {"age_ms": round((now_us() - (hb0["updated_us"] if hb0 else 0)) / 1000.0, 1)})
+    hb0_age_ms = round((now_us() - (hb0 or {}).get("updated_us", 0)) / 1000.0, 1)
+    ctx.add_assert("collector_initially_alive", bool(hb0) and hb0_age_ms < 3000, "heartbeat fresh", {"age_ms": hb0_age_ms})
     stop_us = now_us()
     ctx.systemctl("stop", ctx.cfg["service"]["collector_unit"])
     time.sleep(1.0)
@@ -1329,7 +1347,7 @@ def scenario_S13(ctx: ScenarioContext):
     ctx.add_assert("baseline_before_action", _stable_health(ctx) and ctx.read_config() == ctx.baseline_text, True, True)
     old_gen = ctx.nginx_gen()
     # 1) create valid V2 and apply it, producing an incident to recover from
-    prev = ctx.store.latest_snapshot(role="config")
+    prev = ctx.latest_snapshot(role="config")
     ctx.write_config(ctx.config_listen_port(listen_port=ctx.cfg["service"]["candidate_port"]), atomic=True)
     ctx.wait_new_snapshot(prev["snapshot_id"], timeout=6.0)
     ctx.action_check(); ctx.action_reload()
@@ -1341,11 +1359,11 @@ def scenario_S13(ctx: ScenarioContext):
     res = restore(ctx.store, ctx.cfg, ctx.baseline_snapshot_id, confirm=True, actor="scenario:S13")
     ctx.add_assert("normal_restore_applied_verified", res.get("stage") == "applied" and res.get("ok") is True and res["details"].get("applied_verified") is True, "applied+verified", {"stage": res.get("stage"), "applied_verified": res["details"].get("applied_verified")})
     ctx.add_assert("config_hash_back_to_baseline", ctx.current_config_sha() == ctx.baseline_sha and ctx.read_config() == ctx.baseline_text, True, True)
-    ctx.wait("incident resolved after normal restore", lambda: ctx.store.get_incident(inc["incident_id"])["status"] == "resolved", timeout=12.0, interval=0.15)
+    ctx.wait("incident resolved after normal restore", lambda: ctx.require_incident(inc["incident_id"])["status"] == "resolved", timeout=12.0, interval=0.15)
     ctx.wait("entry healthy after normal restore", lambda: ctx.direct("entry")["result"] == "ok" and ctx._recent_ok("entry", 2), timeout=10.0, interval=0.2)
-    ctx.add_assert("normal_restore_resolved_and_healthy", ctx.store.get_incident(inc["incident_id"])["status"] == "resolved" and ctx.direct("entry")["result"] == "ok", "resolved+ok", {"status": ctx.store.get_incident(inc["incident_id"])["status"], "entry": ctx.direct("entry")["result"]})
+    ctx.add_assert("normal_restore_resolved_and_healthy", ctx.require_incident(inc["incident_id"])["status"] == "resolved" and ctx.direct("entry")["result"] == "ok", "resolved+ok", {"status": ctx.require_incident(inc["incident_id"])["status"], "entry": ctx.direct("entry")["result"]})
     # 3) create an invalid snapshot (bad syntax) and try to restore to it -> must be blocked
-    prev = ctx.store.latest_snapshot(role="config")
+    prev = ctx.latest_snapshot(role="config")
     bad = ctx.baseline_text.replace("worker_processes 1;", "worker_processes 1;\nthis_directive_is_not_valid;")
     ctx.write_config(bad, atomic=True)
     bad_snap = ctx.wait_new_snapshot(prev["snapshot_id"], timeout=6.0)
@@ -1398,18 +1416,18 @@ def scenario_S14(ctx: ScenarioContext):
     failed_s = [e for e in ctx.store.fetch_events(since_us=s_start, kind="probe.result", limit=4000) if (e["payload"] or {}).get("target") == "entry" and (e["payload"] or {}).get("result") != "ok"]
     ctx.add_assert("multiple_consecutive_failures_observed", len(failed_s) >= 3, ">=3", len(failed_s))
     ctx.start_backend()
-    ctx.wait("entry incident resolved after sustained recovery", lambda: ctx.store.get_incident(inc["incident_id"])["status"] == "resolved", timeout=16.0, interval=0.15)
+    ctx.wait("entry incident resolved after sustained recovery", lambda: ctx.require_incident(inc["incident_id"])["status"] == "resolved", timeout=16.0, interval=0.15)
     ctx.wait("entry healthy 3+ after sustained recovery", lambda: ctx.direct("entry")["result"] == "ok" and ctx._recent_ok("entry", 3), timeout=12.0, interval=0.2)
-    ctx.add_assert("sustained_incident_resolved_once", ctx.store.get_incident(inc["incident_id"])["status"] == "resolved", "resolved", ctx.store.get_incident(inc["incident_id"])["status"])
+    ctx.add_assert("sustained_incident_resolved_once", ctx.require_incident(inc["incident_id"])["status"] == "resolved", "resolved", ctx.require_incident(inc["incident_id"])["status"])
     ctx.add_assert("no_extra_incidents_after_recovery", len(ctx.incidents_since()) == 1, 1, [(i["incident_id"], i["target"], i["status"]) for i in ctx.incidents_since()])
-    ctx.note("sustained", {"failed_probes": len(failed_s), "incident_id": inc["incident_id"], "top": {"candidate": d["candidates"][0]["candidate"], "score": d["candidates"][0]["score"]}, "status": ctx.store.get_incident(inc["incident_id"])["status"]})
+    ctx.note("sustained", {"failed_probes": len(failed_s), "incident_id": inc["incident_id"], "top": {"candidate": d["candidates"][0]["candidate"], "score": d["candidates"][0]["score"]}, "status": ctx.require_incident(inc["incident_id"])["status"]})
 
 
 # ---------------------------------------------------------------- S15
 def scenario_S15(ctx: ScenarioContext):
     ctx.add_assert("baseline_before_action", _stable_health(ctx) and ctx.read_config() == ctx.baseline_text, True, True)
     old_gen = ctx.nginx_gen()
-    cfg_before = ctx.store.latest_snapshot(role="config")
+    cfg_before = ctx.latest_snapshot(role="config")
     ctx.systemctl("stop", ctx.cfg["service"]["unit"])
     stop_ev = ctx.wait_events(lambda e: e["kind"] == "service.state" and e["service"] == ctx.cfg["service"]["id"]
                               and (e["payload"] or {}).get("active_state") in ("inactive", "failed", "deactivating")
@@ -1438,7 +1456,7 @@ def scenario_S15(ctx: ScenarioContext):
     ctx.add_assert("backend_direct_still_healthy", ctx.direct("backend")["result"] == "ok", "ok", ctx.direct("backend")["result"])
     ctx.add_assert("entry_and_static_direct_both_fail", ctx.direct("entry")["result"] != "ok" and ctx.direct("static")["result"] != "ok",
                    "entry+static fail", {"entry": ctx.direct("entry")["result"], "static": ctx.direct("static")["result"]})
-    ctx.add_assert("no_config_snapshot_created", ctx.store.latest_snapshot(role="config")["snapshot_id"] == cfg_before["snapshot_id"], cfg_before["snapshot_id"], ctx.store.latest_snapshot(role="config")["snapshot_id"])
+    ctx.add_assert("no_config_snapshot_created", ctx.latest_snapshot(role="config")["snapshot_id"] == cfg_before["snapshot_id"], cfg_before["snapshot_id"], ctx.latest_snapshot(role="config")["snapshot_id"])
     ctx.add_assert("no_publish_incident", not [i for i in ctx.incidents_since() if i["domain"] == "publish"], [], [i["incident_id"] for i in ctx.incidents_since() if i["domain"] == "publish"])
     ctx.note("nginx_stopped_entry", {"incident_id": inc_e["incident_id"], "top": {"candidate": top["candidate"], "score": top["score"], "classification": top["classification"]}, "reasons": [{"rule_id": r["rule_id"], "points": r["points"], "event_id": r["event_id"], "reason": r["reason"]} for r in top["reasons"]]})
     ctx.note("nginx_stopped_static", {"incident_id": inc_s["incident_id"], "top": {"candidate": d_s["candidates"][0]["candidate"], "score": d_s["candidates"][0]["score"]}, "reasons": [r["rule_id"] for r in d_s["candidates"][0]["reasons"]]})
@@ -1448,13 +1466,13 @@ def scenario_S15(ctx: ScenarioContext):
     ctx.wait_nginx_health(10.0)
     try: ctx.systemctl("start", ctx.cfg["service"].get("bpf_unit", "linuxtrace-bpf.service"))
     except Exception as exc: ctx.log(f"bpf restart after nginx start: {exc}")
-    ctx.wait("entry incident resolved after nginx restart", lambda: ctx.store.get_incident(inc_e["incident_id"])["status"] == "resolved", timeout=18.0, interval=0.15)
-    ctx.wait("static incident resolved after nginx restart", lambda: ctx.store.get_incident(inc_s["incident_id"])["status"] == "resolved", timeout=18.0, interval=0.15)
+    ctx.wait("entry incident resolved after nginx restart", lambda: ctx.require_incident(inc_e["incident_id"])["status"] == "resolved", timeout=18.0, interval=0.15)
+    ctx.wait("static incident resolved after nginx restart", lambda: ctx.require_incident(inc_s["incident_id"])["status"] == "resolved", timeout=18.0, interval=0.15)
     ctx.wait("entry+static healthy after nginx restart", lambda: ctx.direct("entry")["result"] == "ok" and ctx.direct("static")["result"] == "ok" and ctx._recent_ok("entry", 2) and ctx._recent_ok("static", 2), timeout=12.0, interval=0.2)
     ctx.add_assert("incidents_resolved_after_nginx_start",
-                   ctx.store.get_incident(inc_e["incident_id"])["status"] == "resolved" and ctx.store.get_incident(inc_s["incident_id"])["status"] == "resolved"
+                   ctx.require_incident(inc_e["incident_id"])["status"] == "resolved" and ctx.require_incident(inc_s["incident_id"])["status"] == "resolved"
                    and ctx.direct("entry")["result"] == "ok" and ctx.direct("static")["result"] == "ok",
-                   "both resolved + healthy", {"entry_inc": ctx.store.get_incident(inc_e["incident_id"])["status"], "static_inc": ctx.store.get_incident(inc_s["incident_id"])["status"], "entry": ctx.direct("entry")["result"], "static": ctx.direct("static")["result"]})
+                   "both resolved + healthy", {"entry_inc": ctx.require_incident(inc_e["incident_id"])["status"], "static_inc": ctx.require_incident(inc_s["incident_id"])["status"], "entry": ctx.direct("entry")["result"], "static": ctx.direct("static")["result"]})
     ctx.add_assert("new_nginx_generation_after_start", ctx.nginx_gen() != old_gen, "generation changed", {"old": old_gen[:40], "new": ctx.nginx_gen()[:40]})
     ctx.note("after_restart", {"nginx_gen": ctx.nginx_gen(), "nginx_active": ctx.nginx_active(), "entry": ctx.direct("entry")["result"], "static": ctx.direct("static")["result"]})
 
@@ -1463,8 +1481,8 @@ def scenario_S15(ctx: ScenarioContext):
 def scenario_S16(ctx: ScenarioContext):
     ctx.add_assert("baseline_before_action", _stable_health(ctx) and ctx.read_config() == ctx.baseline_text, True, True)
     old_gen = ctx.nginx_gen()
-    static_before = ctx.store.latest_snapshot(role="static")
-    cfg_before = ctx.store.latest_snapshot(role="config")
+    static_before = ctx.latest_snapshot(role="static")
+    cfg_before = ctx.latest_snapshot(role="config")
     bad_text = "linuxtrace-static-BROKEN\n"
     ctx.log(f"overwrite static check.txt with wrong body {bad_text.strip()!r} keeping mode 0644")
     with open(ctx.static_path, "w", encoding="utf-8") as f:
@@ -1477,7 +1495,7 @@ def scenario_S16(ctx: ScenarioContext):
                    "new content sha + mode 0644 present", {"sha": (new_static.get("sha256") or "")[:12], "mode": _octal(new_static.get("mode")), "state": new_static.get("state")})
     ctx.add_assert("content_changed_flag", (ev["payload"] or {}).get("content_changed") is True, True, (ev["payload"] or {}).get("content_changed"))
     ctx.add_assert("metadata_mode_unchanged", not [m for m in ((ev["payload"] or {}).get("metadata_changes") or []) if m in ("mode", "uid", "gid")], [], (ev["payload"] or {}).get("metadata_changes"))
-    ctx.add_assert("config_snapshot_unchanged", ctx.store.latest_snapshot(role="config")["snapshot_id"] == cfg_before["snapshot_id"], cfg_before["snapshot_id"], ctx.store.latest_snapshot(role="config")["snapshot_id"])
+    ctx.add_assert("config_snapshot_unchanged", ctx.latest_snapshot(role="config")["snapshot_id"] == cfg_before["snapshot_id"], cfg_before["snapshot_id"], ctx.latest_snapshot(role="config")["snapshot_id"])
     _assert_audit_identity(ctx, ctx.t_start, path_substr="check.txt")
     inc = _business_incident_for(ctx, "static", timeout=14.0)
     d = _wait_diagnosis(ctx, inc["incident_id"], "static_content_changed", 100, ["service_match", "field_match", "activation", "independent_evidence", "time_proximity"])
@@ -1506,12 +1524,12 @@ def scenario_S16(ctx: ScenarioContext):
                    {"stage": "applied", "role": "static", "verified_sha256": static_before["sha256"]},
                    {"stage": rst.get("stage"), "role": rd.get("role"), "applied_verified": rd.get("applied_verified"), "verified_sha256": (rd.get("verified_sha256") or "")[:12], "new_mode": _octal(rd.get("new_mode"))})
     ctx.note("static_content_restore", {"stage": rst.get("stage"), "action_id": rst.get("action_id"), "event_id": rst.get("event_id"), "role": rd.get("role"), "candidate_check": rd.get("candidate_check"), "applied_verified": rd.get("applied_verified"), "verified_sha256": rd.get("verified_sha256"), "new_mode": rd.get("new_mode"), "backup": rd.get("backup")})
-    ctx.wait("static content incident resolved after guarded restore", lambda: ctx.store.get_incident(inc["incident_id"])["status"] == "resolved", timeout=16.0, interval=0.15)
+    ctx.wait("static content incident resolved after guarded restore", lambda: ctx.require_incident(inc["incident_id"])["status"] == "resolved", timeout=16.0, interval=0.15)
     ctx.wait("static direct ok + recent ok after content restore", lambda: ctx.direct("static")["result"] == "ok" and ctx.direct("static").get("body_match") is True and ctx._recent_ok("static", 2), timeout=12.0, interval=0.2)
     ctx.add_assert("static_content_restored_resolves_incident",
-                   ctx.store.get_incident(inc["incident_id"])["status"] == "resolved" and ctx.direct("static")["result"] == "ok" and _read_text(ctx.static_path) == STATIC_TEXT,
+                   ctx.require_incident(inc["incident_id"])["status"] == "resolved" and ctx.direct("static")["result"] == "ok" and _read_text(ctx.static_path) == STATIC_TEXT,
                    {"status": "resolved", "static": "ok", "content_baseline": True},
-                   {"status": ctx.store.get_incident(inc["incident_id"])["status"], "static": ctx.direct("static")["result"], "content_equals_baseline": _read_text(ctx.static_path) == STATIC_TEXT})
+                   {"status": ctx.require_incident(inc["incident_id"])["status"], "static": ctx.direct("static")["result"], "content_equals_baseline": _read_text(ctx.static_path) == STATIC_TEXT})
 
 
 SCENARIOS = {"S01": scenario_S01, "S02": scenario_S02, "S03": scenario_S03, "S04": scenario_S04, "S05": scenario_S05,

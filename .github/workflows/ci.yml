@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   offline-checks:
-    name: lint + mypy + 79 offline tests + integrity + packaging
+    name: lint + mypy + 91 offline tests + R3 replay + integrity + packaging
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -36,13 +36,15 @@ jobs:
           python3 -m compileall -q src/linuxtrace scripts
           bash -n deploy/*.sh scripts/*.sh
           node --check src/linuxtrace/web/static/app.js
-      - name: Offline unit tests with coverage (gate >= 44%)
+      - name: Offline unit tests with coverage (gate >= 47%)
         env:
           PYTHONPATH: src
         run: |
           python3 -W ignore::ResourceWarning -m coverage run --source=linuxtrace -m unittest discover -s tests -v
-          python3 -m coverage report -m --fail-under=44
+          python3 -m coverage report -m --fail-under=47
           python3 -m coverage xml -o coverage.xml
+      - name: Recorded R3 replay gate (48 runs, deterministic rule-v2 reproduction)
+        run: python3 scripts/verify_runs.py
       - name: Repository integrity check
         run: python3 scripts/check_repo.py
       - name: Package build check (wheel/sdist + bundled static assets)
@@ -77,7 +79,7 @@ jobs:
           retention-days: 14
 
   ui-e2e:
-    name: Playwright browser E2E (fixture DB, five views)
+    name: Playwright browser E2E — Chromium + Firefox (fixture DB)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -87,14 +89,19 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install Playwright + Chromium + CJK fonts
+      - name: Install Playwright + Chromium/Firefox + CJK fonts
         run: |
           python3 -m pip install --upgrade pip playwright
-          python3 -m playwright install --with-deps chromium
+          python3 -m playwright install --with-deps chromium firefox
           sudo apt-get install -y -qq fonts-noto-cjk
-      - name: Run real-browser E2E against committed VM snapshot fixture
+      - name: Run real-browser E2E — Chromium (57 checks incl. a11y/contrast)
         env:
           PYTHONPATH: src
+        run: python3 scripts/ui_e2e.py
+      - name: Run real-browser E2E — Firefox (cross-browser)
+        env:
+          PYTHONPATH: src
+          LT_E2E_BROWSER: firefox
         run: python3 scripts/ui_e2e.py
       - name: Upload E2E screenshots and report
         if: always()
