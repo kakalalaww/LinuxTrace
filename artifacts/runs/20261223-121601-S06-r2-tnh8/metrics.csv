@@ -1,0 +1,2 @@
+run_id,case_id,repeat,mode,seed,commit,rule_version,expected,observed,top1,alert_ms,recover_ms,result,cleanup,assertions_pass,assertions_fail
+20261223-121601-S06-r2-tnh8,S06,2,lab,430119,a3f1500,v2,代理失败，后端直连正常，定位上游配置,upstream_changed,1,1028.56,4142.0,pass,ok,24,0

@@ -1,2 +1,0 @@
-run_id,case_id,repeat,mode,seed,commit,rule_version,expected,observed,top1,alert_ms,recover_ms,result,cleanup,assertions_pass,assertions_fail
-20261223-092513-S14-r1-en4h,S14,1,lab,786220,c3d86c9,v1,单次抖动不报持续故障，连续失败只开一个事件,backend_stopped,1,1027.51,5143.53,pass,ok,14,0

@@ -154,3 +154,38 @@
 - 升级后正式 run 目录示例：S03 20261223-092117-S03-r3-xdqc、S05 20261223-092205-S05-r3-s6n9、S08 20261223-092306-S08-r1-u3t9 / r2 20261223-092313-S08-r2-vthd / r3 20261223-092322-S08-r3-3dzm、S09 20261223-092346-S09-r3-5usa、S14 20261223-092539-S14-r3-kuy9。
 - 正式结果完成后服务回到基线（S14 cleanup），五服务 active；随后可再 reset 保持干净。
 
+## 11. 升级迭代 R3 正式验收（v1.2.0，rule_version v2，commit a3f1500，2026-12-23 20:14–20:20 CST）
+
+> 第 3–5 节为 R1（v1，commit 114516c，42/42、741 断言）；第 10 节为 R2（v1，commit c3d86c9，42/42、744 断言）；本节为第三轮优化后的最终 R3 结果。R1/R2 artifacts 保留在 VM artifacts/dev-runs（本地 dev-runs/formal-r3-prev、formal-r2-prev）；当前 artifacts/runs.csv 为 R3 的 48 行。
+
+- 时间：2026-12-23 12:14:06–12:20:13 UTC（20:14:06–20:20:13 CST），约 6 分 07 秒；commit a3f1500；rule_version **v2**；eBPF enabled；每 run 独立 reset 运行态。
+- 结果：**48/48 run pass（S01–S16 × 3），0 failed assertions，48/48 cleanup ok，断言合计 873/873 通过**；runs.csv 48 行 commit 均 a3f1500、rule v2。
+- 相对 R2：规则新增 nginx_stopped、static_content_changed 两个候选（rule v1→v2，权重不变）；新增 S15、S16 各 3 run（20 与 23 断言/run）；S01–S14 断言数不变；总 run 42→48、断言 744→873。static-only 变更（S08/S16）不再要求 bpf 来源（missing_sources 变 []），评分不变。
+
+| 场景 | 通过/3 | 每 run 断言 | top1/关键结果 | alert_ms 中位(最小–最大) | recover_ms 中位(最小–最大) |
+|---|---:|---:|---|---|---|
+| S01 同内容重写 | 3/3 | 6 | 无重复版本/无故障 | — | — |
+| S02 只改未重载 | 3/3 | 17 | modified_unapplied；旧入口健康；Audit 身份正确 | — | — |
+| S03 切 18080→18081 | 3/3 | 26 | listen_port_changed 100 strong；eBPF bind 18081 | 1031.7 (1029.6–1034.6) | 4103.6 (4084.4–4130.4) |
+| S04 语法错检查 | 3/3 | 22 | config_check_failed 100；无业务故障 | — | — |
+| S05 端口占用重载 | 3/3 | 27 | bind_conflict 100；无业务故障；eBPF 5×-98 | — | — |
+| S06 上游改错端口 | 3/3 | 24 | upstream_changed 100 strong | 1034.7 (1028.6–1037.8) | 4142.0 (4127.6–4142.6) |
+| S07 仅停后端 | 3/3 | 18 | backend_stopped 100 strong | 1029.3 (1020.2–1044.8) | 4110.5 (4086.0–4117.4) |
+| S08 静态权限 0600 | 3/3 | 22 | static_permission_changed 100 strong；cleanup guarded static restore applied+verified | — | — |
+| S09 无关备注+停后端 | 3/3 | 20 | backend_stopped 100；unrelated 30 insufficient+反证 | 1006.9 (1006.8–1029.4) | 4103.1 (4063.6–4138.0) |
+| S10 替换/删除/重建 | 3/3 | 16 | present→deleted→present；重建后继续监控 | — | — |
+| S11 采集中断对账 | 3/3 | 12 | collector.gap + reconcile occurred_unknown；audit 真实时间 | — | — |
+| S12 缺 Audit 回放 | 3/3 | 11 | 排序不变；missing=[audit,bpf]；操作者未知 | — | — |
+| S13 恢复+无效拦截 | 3/3 | 13 | 正常恢复 applied+verified；bad 快照 blocked、环境不变 | 1014.0 (1007.8–1014.2) | 3101.2 (3093.7–3107.0) |
+| S14 单抖动 vs 持续 | 3/3 | 14 | 单失败不报；持续只1条；3次成功 resolved | 1002.7 (1002.4–1009.2) | 5046.2 (5044.0–5053.1) |
+| **S15 lt-nginx 服务停止（新，v2）** | 3/3 | 20 | entry/static 均 **nginx_stopped 100 strong**（5 规则）；18080 closed、服务 inactive、后端直连健康；无配置/发布故障；start 后新代际、两 incident resolved | 1003.9 (1001.7–1006.3) | 4037.1 (4034.5–4089.1) |
+| **S16 静态正文被篡改（新，v2）** | 3/3 | 23 | static HTTP 200 但 body_mismatch；entry 健康、无 reload；**static_content_changed 100 strong** 唯一候选；missing=[]；guarded static restore 恢复内容后 resolved | —（static-only 无 entry incident；top1 断言在 assertions.json） | — |
+
+- S15 说明：alert/recover 由 entry incident 计算（static incident 同时打开/恢复）；恢复延迟含 nginx 启动 + 探针 3 次成功。S15 首跑 dev-run 20261223-121019-S15-r1-jjrp 因场景证据 points KeyError+cleanup 缺口失败（保留 dev-runs/pre-upgrade3）；修复后首跑 121116-ep3b pass=20；R3 正式 3/3 pass 见上。
+- S16 说明：CSV top1/alert 列仅对 entry incident 统计（沿用既有规则；S08/S05/S16 等 static-only/publish 场景为空白），S16 首位 static_content_changed 100 由 assertions/top1 期望与 incident detail 断言验证；属于既有 CSV 口径，不是漏测。
+- eBPF R3：S03 r3 20261223-121452-S03-r3-dvne，bpf_events=2，bind 18081 ret=0 success=true（另 binds 18080 on restore）；missing=[]。S05 r3 20261223-121541-S05-r3-gprf，bpf_events=5，5×ret=-98 errno=98；publish bind_conflict 100、missing=[]。make bpf-test PASS。
+- R3 新场景关键 run：S15 r1 121926-juw4 / r2 121934-75rw / r3 121941-ewq6；S16 r1 121949-v34a / r2 121957-dr2v / r3 122005-98ju；S03 r3 121452-dvne；S05 r3 121541-gprf。完整 runs.csv 48 行。
+- 新候选/health/boot 变化对正式结果的影响：rule v2 评分权重未变；S01–S14 全部继续通过且断言数不变（证明新候选不干扰旧场景）；S08 static-only missing 从 [bpf] 变 [] 不影响断言；S15/S16 各 3 次稳定通过。
+- 整机重启实测（独立于 48 runs 的验收证据）：见 docs/UPGRADE3.md 第 4 节与 artifacts/upgrade3/：boot f052cded→7620e41c，六服务 enabled/active，audit 规则、bpf cgroup=2734 心跳、旧 open incident resolved_by=boot_changed/unconfirmed、collector.boot_changed 与 gap(boot_changed=true)、历史/快照保留、API 五源 healthy、smoke 11/11。
+- 长稳观察：v1.1 lookback 代码运行约 2h37m（至 12:03 UTC）：36,230 events/32MB、collector RSS 38,988KiB（HWM 同）、cycles 9052、无 warning/err；R1 2h 时 RSS 186,024KiB。时长/代码不同，仅方向性。
+

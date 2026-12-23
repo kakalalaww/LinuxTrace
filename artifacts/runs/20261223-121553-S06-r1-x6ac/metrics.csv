@@ -1,0 +1,2 @@
+run_id,case_id,repeat,mode,seed,commit,rule_version,expected,observed,top1,alert_ms,recover_ms,result,cleanup,assertions_pass,assertions_fail
+20261223-121553-S06-r1-x6ac,S06,1,lab,685021,a3f1500,v2,代理失败，后端直连正常，定位上游配置,upstream_changed,1,1034.73,4127.65,pass,ok,24,0

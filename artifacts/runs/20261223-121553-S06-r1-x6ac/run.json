@@ -1,0 +1,256 @@
+{
+  "run_id": "20261223-121553-S06-r1-x6ac",
+  "case": "S06",
+  "result": "pass",
+  "passed": 24,
+  "failed": 0,
+  "cleanup": true,
+  "run_dir": "/home/lh034/LinuxTrace/artifacts/runs/20261223-121553-S06-r1-x6ac",
+  "error": "",
+  "top1": 1,
+  "alert_ms": 1034.73,
+  "recover_ms": 4127.65,
+  "metrics": {
+    "run_id": "20261223-121553-S06-r1-x6ac",
+    "case_id": "S06",
+    "repeat": 1,
+    "mode": "lab",
+    "seed": 685021,
+    "commit": "a3f1500",
+    "rule_version": "v2",
+    "expected": "代理失败，后端直连正常，定位上游配置",
+    "observed": "upstream_changed",
+    "top1": 1,
+    "alert_ms": 1034.73,
+    "recover_ms": 4127.65,
+    "result": "pass",
+    "cleanup": "ok",
+    "assertions_pass": 24,
+    "assertions_fail": 0
+  },
+  "assertions": [
+    {
+      "name": "baseline_before_action",
+      "ok": true,
+      "expected": true,
+      "actual": true,
+      "detail": ""
+    },
+    {
+      "name": "upstream_diff_recorded",
+      "ok": true,
+      "expected": "19090→19091",
+      "actual": {
+        "changed_fields": [
+          "upstream"
+        ],
+        "listen_after": [
+          18080
+        ],
+        "listen_before": [
+          18080
+        ],
+        "listen_changed": false,
+        "semantic_changed": true,
+        "upstream_after": [
+          "127.0.0.1:19091"
+        ],
+        "upstream_before": [
+          "127.0.0.1:19090"
+        ],
+        "upstream_changed": true
+      },
+      "detail": ""
+    },
+    {
+      "name": "listen_unchanged",
+      "ok": true,
+      "expected": false,
+      "actual": false,
+      "detail": ""
+    },
+    {
+      "name": "audit_identity_auid_known",
+      "ok": true,
+      "expected": "auid non-null",
+      "actual": 1000,
+      "detail": ""
+    },
+    {
+      "name": "audit_identity_euid_root",
+      "ok": true,
+      "expected": 0,
+      "actual": 0,
+      "detail": ""
+    },
+    {
+      "name": "audit_identity_exe_python",
+      "ok": true,
+      "expected": "python*",
+      "actual": "/usr/bin/python3.12",
+      "detail": ""
+    },
+    {
+      "name": "check_passes",
+      "ok": true,
+      "expected": true,
+      "actual": 0,
+      "detail": ""
+    },
+    {
+      "name": "reload_signal_sent",
+      "ok": true,
+      "expected": true,
+      "actual": 0,
+      "detail": ""
+    },
+    {
+      "name": "upstream_connect_failed_log",
+      "ok": true,
+      "expected": "log mentions 19091",
+      "actual": {
+        "upstream": "http://127.0.0.1:19091/health",
+        "message": "*1186 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: _, request: \"GET /health HTTP/1.1\", upstream: \"http://127.0.0.1:19091/health\", host: \"127.0.0."
+      },
+      "detail": ""
+    },
+    {
+      "name": "top_candidate_is_upstream_changed",
+      "ok": true,
+      "expected": "upstream_changed",
+      "actual": "upstream_changed",
+      "detail": "score=100"
+    },
+    {
+      "name": "top_score_exact",
+      "ok": true,
+      "expected": 100,
+      "actual": 100,
+      "detail": ""
+    },
+    {
+      "name": "top_is_strong_with_runtime_evidence",
+      "ok": true,
+      "expected": "strong + runtime_evidence",
+      "actual": "strong runtime=True",
+      "detail": ""
+    },
+    {
+      "name": "top_has_no_counter_evidence",
+      "ok": true,
+      "expected": [],
+      "actual": [],
+      "detail": ""
+    },
+    {
+      "name": "independent_evidence_is_upstream_log_or_backend_ok",
+      "ok": true,
+      "expected": "independent_evidence",
+      "actual": [
+        "field_match",
+        "independent_evidence",
+        "activation",
+        "service_match",
+        "time_proximity"
+      ],
+      "detail": ""
+    },
+    {
+      "name": "backend_stopped_not_generated",
+      "ok": true,
+      "expected": "absent",
+      "actual": [
+        "upstream_changed"
+      ],
+      "detail": ""
+    },
+    {
+      "name": "direct_proxy_fails_502",
+      "ok": true,
+      "expected": "HTTP 502/503",
+      "actual": {
+        "result": "http_error",
+        "status": 502,
+        "error_kind": "http_502"
+      },
+      "detail": ""
+    },
+    {
+      "name": "backend_direct_still_ok",
+      "ok": true,
+      "expected": "ok",
+      "actual": "ok",
+      "detail": ""
+    },
+    {
+      "name": "static_still_ok",
+      "ok": true,
+      "expected": "ok",
+      "actual": "ok",
+      "detail": ""
+    },
+    {
+      "name": "18080_still_nginx_and_19090_backend_alive",
+      "ok": true,
+      "expected": "both open",
+      "actual": {
+        "18080": [
+          {
+            "pid": 1354585,
+            "comm": "nginx"
+          },
+          {
+            "pid": 1358526,
+            "comm": "nginx"
+          }
+        ],
+        "19090": [
+          {
+            "pid": 1266330,
+            "comm": "python"
+          }
+        ],
+        "19091": []
+      },
+      "detail": ""
+    },
+    {
+      "name": "19091_not_listening",
+      "ok": true,
+      "expected": [],
+      "actual": [],
+      "detail": ""
+    },
+    {
+      "name": "no_publish_incident",
+      "ok": true,
+      "expected": [],
+      "actual": [],
+      "detail": ""
+    },
+    {
+      "name": "restore_applied",
+      "ok": true,
+      "expected": "applied",
+      "actual": "applied",
+      "detail": ""
+    },
+    {
+      "name": "incident_resolved_and_healthy",
+      "ok": true,
+      "expected": "resolved+healthy",
+      "actual": {
+        "status": "resolved",
+        "entry": "ok"
+      },
+      "detail": ""
+    },
+    {
+      "name": "cleanup_ok",
+      "ok": true,
+      "expected": true,
+      "actual": true,
+      "detail": ""
+    }
+  ]
+}

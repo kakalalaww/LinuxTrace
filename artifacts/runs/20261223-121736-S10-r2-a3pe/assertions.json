@@ -1,0 +1,135 @@
+[
+  {
+    "name": "baseline_before_action",
+    "ok": true,
+    "expected": true,
+    "actual": true,
+    "detail": ""
+  },
+  {
+    "name": "rename_replace_created_version",
+    "ok": true,
+    "expected": "new present snapshot with listen diff",
+    "actual": {
+      "id": "config-0002",
+      "state": "present"
+    },
+    "detail": ""
+  },
+  {
+    "name": "audit_identity_auid_known",
+    "ok": true,
+    "expected": "auid non-null",
+    "actual": 1000,
+    "detail": ""
+  },
+  {
+    "name": "audit_identity_euid_root",
+    "ok": true,
+    "expected": 0,
+    "actual": 0,
+    "detail": ""
+  },
+  {
+    "name": "audit_identity_exe_python",
+    "ok": true,
+    "expected": "python*",
+    "actual": "/usr/bin/python3.12",
+    "detail": ""
+  },
+  {
+    "name": "delete_recorded_as_deleted_snapshot",
+    "ok": true,
+    "expected": {
+      "state": "deleted",
+      "sha": null
+    },
+    "actual": {
+      "state": "deleted",
+      "sha": null
+    },
+    "detail": ""
+  },
+  {
+    "name": "delete_event_state",
+    "ok": true,
+    "expected": "deleted",
+    "actual": "deleted",
+    "detail": ""
+  },
+  {
+    "name": "old_runtime_healthy_after_config_delete",
+    "ok": true,
+    "expected": "ok",
+    "actual": {
+      "entry": "ok",
+      "static": "ok"
+    },
+    "detail": ""
+  },
+  {
+    "name": "recreate_recorded_present_baseline_content",
+    "ok": true,
+    "expected": {
+      "state": "present",
+      "sha": "6510872ca9c0"
+    },
+    "actual": {
+      "state": "present",
+      "sha": "6510872ca9c0"
+    },
+    "detail": ""
+  },
+  {
+    "name": "monitoring_continues_after_recreate",
+    "ok": true,
+    "expected": "new changed snapshot",
+    "actual": {
+      "id": "config-0005",
+      "sha": "64c96233c73d"
+    },
+    "detail": ""
+  },
+  {
+    "name": "post_recreate_listen_diff_observed",
+    "ok": true,
+    "expected": true,
+    "actual": true,
+    "detail": ""
+  },
+  {
+    "name": "no_incident_no_reload",
+    "ok": true,
+    "expected": [],
+    "actual": [],
+    "detail": ""
+  },
+  {
+    "name": "worker_generation_unchanged",
+    "ok": true,
+    "expected": "workers:1360159:2572472",
+    "actual": "workers:1360159:2572472",
+    "detail": ""
+  },
+  {
+    "name": "old_entry_healthy_throughout",
+    "ok": true,
+    "expected": "ok",
+    "actual": "ok",
+    "detail": ""
+  },
+  {
+    "name": "cleanup_restore_applied",
+    "ok": true,
+    "expected": "applied",
+    "actual": "applied",
+    "detail": ""
+  },
+  {
+    "name": "cleanup_ok",
+    "ok": true,
+    "expected": true,
+    "actual": true,
+    "detail": ""
+  }
+]

@@ -1,0 +1,59 @@
+=== reboot verification 2026-12-23T12:22:26,360901582+00:00 ===
+ 12:22:26 up 0 min,  1 user,  load average: 1.32, 0.36, 0.12
+boot_id_now=7620e41c-5dfa-47e8-95a3-29e4d2a60d01
+boot_id_before=f052cded-28c4-4e2c-b910-ee7ebfce9c7d
+open_incident_before=inc-entry-1798028493228666
+=== unit states/enabled ===
+lt-backend active=active enabled=enabled
+lt-nginx active=active enabled=enabled
+linuxtrace-bpf active=active enabled=enabled
+linuxtrace-collector active=active enabled=enabled
+linuxtrace-web active=active enabled=enabled
+auditd active=active enabled=enabled
+=== audit rules ===
+-w /etc/linuxtrace-lab -p wa -k linuxtrace_lab
+-w /var/lib/linuxtrace-lab/www/static -p wa -k linuxtrace_lab
+=== bpf heartbeat/cgroup ===
+-rw-r--r-- 1 root root    0 Dec 23 12:22 /run/linuxtrace-lab/bpf-events.jsonl
+-rw-r--r-- 1 root root 1353 Dec 23 12:22 /run/linuxtrace-lab/bpf-events.jsonl.heartbeat
+alive 1798028545 target=2734
+alive 1798028546 target=2734
+cgroup inode now=2734
+Dec 23 12:22:02 lh034 systemd[1]: Started linuxtrace-bpf.service - LinuxTrace eBPF bind tracer (Nginx cgroup filtered; sys_enter_bind/sys_exit_bind).
+Dec 23 12:22:02 lh034 lt-bpf-bind[958]: [lt-bpf] attached sys_enter_bind/sys_exit_bind; target_cgroup_id=2734 (cgroup-filtered) out=/run/linuxtrace-lab/bpf-events.jsonl
+=== db/incidents ===
+boot changed: True
+events by boot: [('f052cded', 428), ('7620e41c', 100)]
+old_open_now: {'incident_id': 'inc-entry-1798028493228666', 'status': 'resolved', 'resolved_us': 1798028523117847, 'resolved_by': 'boot_changed', 'resolution_confirmed': False, 'resolved_reason': 'host reboot or boot id changed (f052cded -> 7620e41c); prior open incidents closed as unconfirmed (no recover_count confirmation)', 'top_candidate': 'backend_stopped', 'top_score': 100}
+old_open_candidates: 2 evidence: 10
+open incidents now: 0 total incidents: 2
+events kind collector.boot_changed : 1
+events kind collector.gap : 1
+events kind snapshot.baseline : 2
+events kind config.changed : 0
+events kind action.reload : 0
+boot_changed_event: {'event_id': 'evt-525f5f2440b93d9a7000', 'boot_id': '7620e41c', 'ts_us': 1798028523117847, 'payload': {'boot_id': '7620e41c-5dfa-47e8-95a3-29e4d2a60d01', 'closed_open_incident_ids': ['inc-entry-1798028493228666'], 'previous_boot_id': 'f052cded-28c4-4e2c-b910-ee7ebfce9c7d', 'reason': 'boot_id changed; prior open incidents are closed as unconfirmed, not as recovered'}}
+gap_event: {'boot_id': '7620e41c', 'ts_us': 1798028523117847, 'boot_changed': True, 'gap_ms': 16261.6, 'gap_from_us': 1798028506856265, 'reason': 'system reboot / boot_id changed; reconcile detects changes'}
+snapshots latest: [('config-0001', 'config', 1798028406490693, '6510872ca9c0'), ('static-0001', 'static', 1798028406490693, 'dd47252c3bac'), ('static-0002', 'static', 1798028408087732, '30afb4090f24'), ('static-0003', 'static', 1798028411023535, 'dd47252c3bac')]
+checkpoint sources: [('nginx_error', 1798028523124890), ('audit', 1798028546375344), ('bpf', 1798028406493571), ('journal', 1798028545846495), ('collector_heartbeat', 1798028546293310)]
+=== API overview after reboot ===
+version lab v2 config_state baseline open 0 counts {'events': 528, 'snapshots': 4, 'incidents': 2}
+heartbeat {'age_ms': 220.8, 'stale': False, 'cycles': 23, 'tails': {'audit': True, 'bpf': True, 'journal': True, 'nginx_error': True}}
+sources {'audit': True, 'nginx_error': True, 'journal': True, 'bpf': True, 'inotify': True}
+business {'entry_ok': True, 'static_ok': True, 'backend_ok': True, 'candidate_ok': False}
+running baseline 6510872ca9c0 disk 6510872ca9c0
+=== collector/web logs since boot (warnings) ===
+--- linuxtrace-collector
+-- No entries --
+--- linuxtrace-web
+-- No entries --
+--- linuxtrace-bpf
+-- No entries --
+=== collector startup log ===
+Dec 23 12:22:02 lh034 systemd[1]: Started linuxtrace-collector.service - LinuxTrace collector and evidence correlation loop.
+Dec 23 12:22:03 lh034 linuxtrace[966]: [collector] start pid=966 boot=7620e41c gap=True db=/var/lib/linuxtrace/linuxtrace.sqlite3 inotify=True
+=== smoke ===
+  [PASS] web /api/health ok
+  [PASS] CLI status works
+  [PASS] CLI doctor ok
+smoke: pass=11 fail=0

@@ -106,7 +106,7 @@ event_id = sha1(boot_id|source|source_id) 截断的稳定 ID；UNIQUE(boot_id, s
 - 有 open publish 时业务状态仍可正常（旧配置继续）；**旧入口是否健康**由业务探针/incident 独立决定，绝不由 active/config 状态推断。
 - 探针最新结果分 target 展示；collector 心跳/poll 源/gaps/counts 同页展示。
 
-## 7. 可解释关联规则（rule_version=v1）
+## 7. 可解释关联规则（rule_version=v2；v1→v2 新增 nginx_stopped/static_content_changed 两个候选，权重不变）
 
 对每个 business incident，在窗口 [opened_us − window_seconds(120s), detected_us] 内、同 boot_id、同 service 的事件中生成候选。证据分上限 100，**排序权重不是概率**；strong 要求 score≥75 且 runtime_evidence=true；50–74 moderate；<50 或 75+无运行证据? → 无运行证据一律不得 strong（分类为 moderate/insufficient）；并列按 candidate 字母序稳定。每条 reason 绑定真实 event_id；反证/限定存 candidate JSON；缺失来源/缺失证据单列，不当作反证。恢复事件不参与首次排序。重复规则事件只取一次。
 
@@ -118,6 +118,8 @@ event_id = sha1(boot_id|source|source_id) 截断的稳定 ID；UNIQUE(boot_id, s
 | upstream_changed | config.changed 的 proxy_pass 上游集合变化且原后端 127.0.0.1:19090 被替换 | service_match(20)+field_match(25)+activation(20，重载后新代际)+independent_evidence(25，Nginx upstream connect failed 或后端直连仍正常)+time(10)=**100**（S06） |
 | backend_stopped | 后端 service.state 从 active 等变为 inactive/failed，且直连探针失败 | service_match(20，显式依赖 lt-nginx→lt-backend)+field_match(25，状态变化+直连失败与 502 一致)+activation(20，状态转换事件)+independent_evidence(25，upstream connect failed 日志或后端直连失败)+time(10)=**100**（S07/S09/S14） |
 | static_permission_changed | static.changed 元数据 mode/uid/gid 变化且 static 探针失败 | service_match(20)+field_match(25，权限差异)+activation(20，权限立即生效/static 探针由 ok→403)+independent_evidence(25，error.log Permission denied)+time(10)=**100**（S08） |
+| nginx_stopped (v2) | lt-nginx service.state active→inactive/failed 且 port.state closed 含 18080、目标探针失败 | service_match(20，受影响服务本身)+field_match(25，状态转换+端口 closed)+activation(20，状态转换/旧 worker 退出)+independent_evidence(25，后端直连仍 200 正文匹配；否则 fallback)+time(10)=**100**（S15，entry 与 static 均首位；后端也失败/有语义配置变更加 counter） |
+| static_content_changed (v2) | static.changed content_changed=true 或 state=deleted 且 static 探针失败（仅 static 目标） | service_match(20)+field_match(25，sha 变化/删除与 body_mismatch/404 一致)+activation(20，静态内容即时生效/无需重载)+independent_evidence(25，entry /health 仍 200 正文匹配)+time(10)=**100**（S16）；同时有元数据变化加 counter metadata_change_present |
 | config_changed_unrelated | 窗口内 config.changed 存在且**没有**上述语义性候选 | service_match(20)+time_proximity(10)=**30，insufficient，runtime=false**；反证/限定：listen/upstream 未变，仅时间接近，无运行证据（S09 中为 #2，不居首） |
 | invalid_configuration (publish) | action.check 非零 | check_failed(70)+error_excerpt(30)=100，强候选（S04） |
 | bind_conflict (publish) | reload 后 bind_failed 日志 | reload_requested(20)+bind_failed(50)+old_service_alive(30)=100（S05） |
@@ -125,7 +127,7 @@ event_id = sha1(boot_id|source|source_id) 截断的稳定 ID；UNIQUE(boot_id, s
 
 **反证/限定示例：** backend_stopped 若窗口存在语义性配置修改会被加 counter（S09 注释非语义，所以无此 counter）；upstream_changed 若后端直连也失败 → counter backend_unhealthy；listen 候选若存在 bind 失败日志 → counter reload_failed；unrelated config 自带 non_semantic_change counter。候选入例外：软链/越界/权限等恢复拒绝由 restore 自身返回，不参与排序。
 
-**缺失证据：** business 且窗口存在 config/static 变化时，窗口内无 audit→missing audit，无 bpf→missing bpf（S12 离线回放 = [audit,bpf]；带完整 audit 回放 = [bpf]；开启 eBPF 的实跑 S03 = []）。缺证据不会把候选分数加满也不能据此反证；显示为缺失/未知。
+**缺失证据（v2 修正）：** business 且窗口存在 config/static 变化时，窗口内无 audit→missing audit；**仅当窗口存在 config.changed 时**无 bpf→missing bpf（static-only 变更不触发 bind，不要求 bpf）。S12 离线回放 config = [audit,bpf]；开启 eBPF 的实跑 S03 = []；S08/S16 static-only 变更 = []。缺证据不会把候选分数加满也不能据此反证；显示为缺失/未知。
 
 **修订：** incident 首次入库 revision=1，保留证据快照；每次重新分析后如果状态/候选/证据/缺失来源指纹变化，revision+1 并写入新的 candidates/evidence 行（旧 revision 保留）。S03 开启 eBPF 后实测 revision 2；S05 eBPF 迟到/多条 bind 日志导致 revision 5；这体现了迟到证据修订而非覆盖首次结论。相同输入顺序打乱（按 ts_us,event_id 排序）结果确定一致；replay 使用事件原始 ts_us 与虚拟时间，不用当前时间重新关联。
 
@@ -218,3 +220,10 @@ event_id = sha1(boot_id|source|source_id) 截断的稳定 ID；UNIQUE(boot_id, s
 ## 15. 第二轮升级（v1.1.0，2026-12-23 17:00 后）
 
 完整问题清单、改动、真实 A/B profile、eBPF cgroup 自动跟随、静态恢复、keep-alive benchmark v2 与测试见 [UPGRADE2.md](UPGRADE2.md)；正式验收 R2 结果见 EXPERIMENTS 第 10 节。
+
+## 16. 第三轮升级（v1.2.0 / rule_version v2，2026-12-23 20:00 后）
+
+- 新增候选 nginx_stopped（S15：仅停 lt-nginx，服务 inactive + 18080 closed + entry/static 故障 + 后端直连健康 → 100 strong）与 static_content_changed（S16：check.txt 内容篡改，200 但 body_mismatch，无需重载 → 100 strong；guarded static restore 恢复内容后 resolved）；旧 14 场景 + 新 2 场景 = S01–S16；规则版本升至 v2（权重不变），旧 R1/R2 artifacts 保持 v1。
+- 证据语义：static-only 变更不再要求 bpf 来源；场景证据对象归一化 points/ts_us；cleanup_default 可在异常中止后重启 nginx/bpf、按 static 快照恢复被篡改内容；collector 启动检测 boot_id 变化，旧 boot 仍 open 的 incident 标记 resolved 但 summary.resolved_by=boot_changed / resolution_confirmed=false，并发 collector.boot_changed，避免“重启=已恢复”的假象。
+- eBPF loader 增加 out + ".heartbeat"（每次 ≥0.5s，优雅退出 unlink）；collector tails.bpf 要求心跳新鲜 ≤2.5s，停止 bpf 后 API healthy=false、恢复后 true（实测）。
+- 完整问题表（G1–G9）、真实 S15/S16 首跑/失败与修复、长稳证据、整机重启实测见 [UPGRADE3.md](UPGRADE3.md)；正式 R3 结果见 EXPERIMENTS 第 11 节。

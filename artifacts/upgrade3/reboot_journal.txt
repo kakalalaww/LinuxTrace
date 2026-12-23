@@ -1,0 +1,10 @@
+Dec 23 12:22:02 lh034 systemd[1]: Starting lt-nginx.service - LinuxTrace independent lab Nginx instance (lt-nginx)...
+Dec 23 12:22:02 lh034 systemd[1]: Started lt-nginx.service - LinuxTrace independent lab Nginx instance (lt-nginx).
+Dec 23 12:22:02 lh034 systemd[1]: Started linuxtrace-bpf.service - LinuxTrace eBPF bind tracer (Nginx cgroup filtered; sys_enter_bind/sys_exit_bind).
+Dec 23 12:22:02 lh034 systemd[1]: Started linuxtrace-collector.service - LinuxTrace collector and evidence correlation loop.
+Dec 23 12:22:02 lh034 systemd[1]: Started linuxtrace-web.service - LinuxTrace read-only local web UI (127.0.0.1:18765).
+Dec 23 12:22:02 lh034 lt-bpf-bind[958]: [lt-bpf] attached sys_enter_bind/sys_exit_bind; target_cgroup_id=2734 (cgroup-filtered) out=/run/linuxtrace-lab/bpf-events.jsonl
+Dec 23 12:22:03 lh034 linuxtrace[975]: [linuxtrace-web] listening on http://127.0.0.1:18765 (read-only, module static=/opt/linuxtrace/src/linuxtrace/web/static)
+Dec 23 12:22:03 lh034 linuxtrace[966]: [collector] start pid=966 boot=7620e41c gap=True db=/var/lib/linuxtrace/linuxtrace.sqlite3 inotify=True
+Dec 23 12:22:26 lh034 linuxtrace[975]: 127.0.0.1 - "GET /api/overview HTTP/1.1" 200 -
+Dec 23 12:22:26 lh034 linuxtrace[975]: 127.0.0.1 - "GET /api/health HTTP/1.1" 200 -

@@ -1,6 +1,0 @@
-[2026-12-23T09:21:26.238Z] === ensure baseline for S04 ===
-[2026-12-23T09:21:26.244Z] CMD ensure backend active rc=0 argv=['systemctl', 'start', 'lt-backend.service']
-[2026-12-23T09:21:27.283Z] baseline ready: snapshot=config-0001 sha=6510872ca9c0 worker_gen=workers:1262191:1515127 t_start=1798017687283670
-[2026-12-23T09:21:27.298Z] wrote config content sha=785cd28886d4 mode=0644 atomic replace
-[2026-12-23T09:21:28.314Z] action check rc=1 ok=False action_id=act-20261223-092128-sz4y
-[2026-12-23T09:21:30.515Z] cleanup result ok=True errors=[]

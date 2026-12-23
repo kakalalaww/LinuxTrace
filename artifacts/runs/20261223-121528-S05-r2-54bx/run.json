@@ -1,0 +1,290 @@
+{
+  "run_id": "20261223-121528-S05-r2-54bx",
+  "case": "S05",
+  "result": "pass",
+  "passed": 27,
+  "failed": 0,
+  "cleanup": true,
+  "run_dir": "/home/lh034/LinuxTrace/artifacts/runs/20261223-121528-S05-r2-54bx",
+  "error": "",
+  "top1": null,
+  "alert_ms": null,
+  "recover_ms": null,
+  "metrics": {
+    "run_id": "20261223-121528-S05-r2-54bx",
+    "case_id": "S05",
+    "repeat": 2,
+    "mode": "lab",
+    "seed": 73521,
+    "commit": "a3f1500",
+    "rule_version": "v2",
+    "expected": "绑定失败证据，旧服务继续运行，发布失败单列",
+    "observed": "",
+    "top1": "",
+    "alert_ms": "",
+    "recover_ms": "",
+    "result": "pass",
+    "cleanup": "ok",
+    "assertions_pass": 27,
+    "assertions_fail": 0
+  },
+  "assertions": [
+    {
+      "name": "baseline_before_action",
+      "ok": true,
+      "expected": true,
+      "actual": true,
+      "detail": ""
+    },
+    {
+      "name": "port_holder_ready_on_18081",
+      "ok": true,
+      "expected": "helper pid alive on 18081",
+      "actual": {
+        "pid": 1358169,
+        "start_ticks": 2559932,
+        "port": 18081
+      },
+      "detail": ""
+    },
+    {
+      "name": "audit_identity_auid_known",
+      "ok": true,
+      "expected": "auid non-null",
+      "actual": 1000,
+      "detail": ""
+    },
+    {
+      "name": "audit_identity_euid_root",
+      "ok": true,
+      "expected": 0,
+      "actual": 0,
+      "detail": ""
+    },
+    {
+      "name": "audit_identity_exe_python",
+      "ok": true,
+      "expected": "python*",
+      "actual": "/usr/bin/python3.12",
+      "detail": ""
+    },
+    {
+      "name": "nginx_t_passes_even_though_port_occupied",
+      "ok": true,
+      "expected": {
+        "rc": 0
+      },
+      "actual": {
+        "rc": 0,
+        "stderr": "nginx: the configuration file /etc/linuxtrace-lab/nginx.conf syntax is ok\nnginx: configuration file /etc/linuxtrace-lab/nginx.conf test is successful"
+      },
+      "detail": ""
+    },
+    {
+      "name": "reload_signal_command_success",
+      "ok": true,
+      "expected": {
+        "rc": 0
+      },
+      "actual": {
+        "rc": 0
+      },
+      "detail": ""
+    },
+    {
+      "name": "bind_failure_log_captured",
+      "ok": true,
+      "expected": [
+        "bind_failed"
+      ],
+      "actual": [
+        "address_in_use",
+        "bind_failed"
+      ],
+      "detail": ""
+    },
+    {
+      "name": "top_candidate_is_bind_conflict",
+      "ok": true,
+      "expected": "bind_conflict",
+      "actual": "bind_conflict",
+      "detail": "score=100"
+    },
+    {
+      "name": "top_score_exact",
+      "ok": true,
+      "expected": 100,
+      "actual": 100,
+      "detail": ""
+    },
+    {
+      "name": "top_is_strong_with_runtime_evidence",
+      "ok": true,
+      "expected": "strong + runtime_evidence",
+      "actual": "strong runtime=True",
+      "detail": ""
+    },
+    {
+      "name": "top_has_no_counter_evidence",
+      "ok": true,
+      "expected": [],
+      "actual": [],
+      "detail": ""
+    },
+    {
+      "name": "bind_evidence_rules_present",
+      "ok": true,
+      "expected": [
+        "reload_requested",
+        "bind_failed",
+        "old_service_alive"
+      ],
+      "actual": [
+        "bind_failed",
+        "old_service_alive",
+        "reload_requested"
+      ],
+      "detail": ""
+    },
+    {
+      "name": "publish_failed_is_publish_domain",
+      "ok": true,
+      "expected": "publish_failed/publish",
+      "actual": {
+        "kind": "publish_failed",
+        "domain": "publish"
+      },
+      "detail": ""
+    },
+    {
+      "name": "no_business_incident_opened",
+      "ok": true,
+      "expected": [],
+      "actual": [
+        [
+          "publish",
+          "deploy",
+          "publish_failed"
+        ]
+      ],
+      "detail": ""
+    },
+    {
+      "name": "old_entry_and_static_still_healthy",
+      "ok": true,
+      "expected": "ok",
+      "actual": {
+        "entry": "ok",
+        "static": "ok"
+      },
+      "detail": ""
+    },
+    {
+      "name": "candidate_port_held_not_serving_expected",
+      "ok": true,
+      "expected": "not ok",
+      "actual": "conn_reset",
+      "detail": ""
+    },
+    {
+      "name": "old_worker_generation_unchanged",
+      "ok": true,
+      "expected": "workers:1358096:2559679",
+      "actual": "workers:1358096:2559679",
+      "detail": ""
+    },
+    {
+      "name": "18081_held_by_helper_not_nginx",
+      "ok": true,
+      "expected": "helper pid 1358169",
+      "actual": [
+        {
+          "pid": 1358169,
+          "comm": "python"
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "name": "18080_still_held_by_nginx",
+      "ok": true,
+      "expected": "nginx",
+      "actual": [
+        {
+          "pid": 1354585,
+          "comm": "nginx"
+        },
+        {
+          "pid": 1358096,
+          "comm": "nginx"
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "name": "overview_publish_failed",
+      "ok": true,
+      "expected": "publish_failed",
+      "actual": "publish_failed / 发布失败（旧配置/服务仍在运行）",
+      "detail": ""
+    },
+    {
+      "name": "helper_cleaned_by_identity",
+      "ok": true,
+      "expected": {
+        "killed": true,
+        "alive": false
+      },
+      "actual": {
+        "killed": true,
+        "alive": false
+      },
+      "detail": ""
+    },
+    {
+      "name": "after_holder_release_old_config_stays_and_no_business_incident",
+      "ok": true,
+      "expected": "old gen + healthy + no business incident",
+      "actual": {
+        "gen_same": true,
+        "entry": "ok",
+        "business": []
+      },
+      "detail": ""
+    },
+    {
+      "name": "restore_after_bind_failure_applied",
+      "ok": true,
+      "expected": "applied",
+      "actual": {
+        "stage": "applied",
+        "applied_verified": true
+      },
+      "detail": ""
+    },
+    {
+      "name": "publish_incident_resolved",
+      "ok": true,
+      "expected": "resolved",
+      "actual": "resolved",
+      "detail": ""
+    },
+    {
+      "name": "health_after_restore",
+      "ok": true,
+      "expected": "ok",
+      "actual": {
+        "entry": "ok",
+        "static": "ok"
+      },
+      "detail": ""
+    },
+    {
+      "name": "cleanup_ok",
+      "ok": true,
+      "expected": true,
+      "actual": true,
+      "detail": ""
+    }
+  ]
+}

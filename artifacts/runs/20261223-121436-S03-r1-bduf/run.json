@@ -1,0 +1,260 @@
+{
+  "run_id": "20261223-121436-S03-r1-bduf",
+  "case": "S03",
+  "result": "pass",
+  "passed": 26,
+  "failed": 0,
+  "cleanup": true,
+  "run_dir": "/home/lh034/LinuxTrace/artifacts/runs/20261223-121436-S03-r1-bduf",
+  "error": "",
+  "top1": 1,
+  "alert_ms": 1034.56,
+  "recover_ms": 4084.38,
+  "metrics": {
+    "run_id": "20261223-121436-S03-r1-bduf",
+    "case_id": "S03",
+    "repeat": 1,
+    "mode": "lab",
+    "seed": 279753,
+    "commit": "a3f1500",
+    "rule_version": "v2",
+    "expected": "原入口失败，新入口正常，端口迁移排首位",
+    "observed": "listen_port_changed",
+    "top1": 1,
+    "alert_ms": 1034.56,
+    "recover_ms": 4084.38,
+    "result": "pass",
+    "cleanup": "ok",
+    "assertions_pass": 26,
+    "assertions_fail": 0
+  },
+  "assertions": [
+    {
+      "name": "baseline_before_action",
+      "ok": true,
+      "expected": true,
+      "actual": true,
+      "detail": ""
+    },
+    {
+      "name": "audit_identity_auid_known",
+      "ok": true,
+      "expected": "auid non-null",
+      "actual": 1000,
+      "detail": ""
+    },
+    {
+      "name": "audit_identity_euid_root",
+      "ok": true,
+      "expected": 0,
+      "actual": 0,
+      "detail": ""
+    },
+    {
+      "name": "audit_identity_exe_python",
+      "ok": true,
+      "expected": "python*",
+      "actual": "/usr/bin/python3.12",
+      "detail": ""
+    },
+    {
+      "name": "check_passed_before_reload",
+      "ok": true,
+      "expected": {
+        "rc": 0
+      },
+      "actual": {
+        "rc": 0,
+        "stderr": "nginx: the configuration file /etc/linuxtrace-lab/nginx.conf syntax is ok\nnginx: configuration file /etc/linuxtrace-lab/"
+      },
+      "detail": ""
+    },
+    {
+      "name": "reload_signal_sent",
+      "ok": true,
+      "expected": {
+        "rc": 0
+      },
+      "actual": {
+        "rc": 0
+      },
+      "detail": ""
+    },
+    {
+      "name": "candidate_entry_returns_expected_body",
+      "ok": true,
+      "expected": {
+        "status": 200,
+        "body_match": true
+      },
+      "actual": {
+        "status": 200,
+        "body_match": true
+      },
+      "detail": ""
+    },
+    {
+      "name": "top_candidate_is_listen_port_changed",
+      "ok": true,
+      "expected": "listen_port_changed",
+      "actual": "listen_port_changed",
+      "detail": "score=100"
+    },
+    {
+      "name": "top_score_exact",
+      "ok": true,
+      "expected": 100,
+      "actual": 100,
+      "detail": ""
+    },
+    {
+      "name": "top_is_strong_with_runtime_evidence",
+      "ok": true,
+      "expected": "strong + runtime_evidence",
+      "actual": "strong runtime=True",
+      "detail": ""
+    },
+    {
+      "name": "top_has_no_counter_evidence",
+      "ok": true,
+      "expected": [],
+      "actual": [],
+      "detail": ""
+    },
+    {
+      "name": "listen_evidence_rule_set",
+      "ok": true,
+      "expected": [
+        "service_match",
+        "field_match",
+        "activation",
+        "independent_evidence",
+        "time_proximity"
+      ],
+      "actual": [
+        "activation",
+        "field_match",
+        "independent_evidence",
+        "service_match",
+        "time_proximity"
+      ],
+      "detail": ""
+    },
+    {
+      "name": "no_counter_evidence_for_listen",
+      "ok": true,
+      "expected": [],
+      "actual": [],
+      "detail": ""
+    },
+    {
+      "name": "audit_not_missing",
+      "ok": true,
+      "expected": "audit present",
+      "actual": [],
+      "detail": ""
+    },
+    {
+      "name": "direct_old_entry_fails",
+      "ok": true,
+      "expected": "not ok",
+      "actual": "conn_refused",
+      "detail": ""
+    },
+    {
+      "name": "direct_candidate_entry_ok",
+      "ok": true,
+      "expected": "ok",
+      "actual": "ok",
+      "detail": ""
+    },
+    {
+      "name": "direct_backend_ok",
+      "ok": true,
+      "expected": "ok",
+      "actual": "ok",
+      "detail": ""
+    },
+    {
+      "name": "old_port_18080_closed",
+      "ok": true,
+      "expected": [],
+      "actual": [],
+      "detail": ""
+    },
+    {
+      "name": "new_port_18081_held_by_nginx",
+      "ok": true,
+      "expected": "nginx",
+      "actual": [
+        {
+          "pid": 1354585,
+          "comm": "nginx"
+        },
+        {
+          "pid": 1357230,
+          "comm": "nginx"
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "name": "restore_preview_ok",
+      "ok": true,
+      "expected": "preview",
+      "actual": "preview",
+      "detail": ""
+    },
+    {
+      "name": "guarded_restore_applied",
+      "ok": true,
+      "expected": "applied+verified",
+      "actual": {
+        "stage": "applied",
+        "applied_verified": true
+      },
+      "detail": ""
+    },
+    {
+      "name": "config_sha_back_to_baseline",
+      "ok": true,
+      "expected": "6510872ca9c018bed6888bf2d27fdd9a27b62d7d9983573b505987240abe019b",
+      "actual": "6510872ca9c018bed6888bf2d27fdd9a27b62d7d9983573b505987240abe019b",
+      "detail": ""
+    },
+    {
+      "name": "entry_incident_resolved",
+      "ok": true,
+      "expected": "resolved",
+      "actual": "resolved",
+      "detail": ""
+    },
+    {
+      "name": "health_restored_after_restore",
+      "ok": true,
+      "expected": "ok",
+      "actual": {
+        "entry": "ok",
+        "static": "ok"
+      },
+      "detail": ""
+    },
+    {
+      "name": "overview_in_sync_after_restore",
+      "ok": true,
+      "expected": "applied/baseline with baseline sha",
+      "actual": {
+        "config_state": "applied",
+        "running": "6510872ca9c0"
+      },
+      "detail": ""
+    },
+    {
+      "name": "cleanup_ok",
+      "ok": true,
+      "expected": true,
+      "actual": true,
+      "detail": ""
+    }
+  ]
+}

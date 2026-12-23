@@ -1,2 +1,0 @@
-run_id,case_id,repeat,mode,seed,commit,rule_version,expected,observed,top1,alert_ms,recover_ms,result,cleanup,assertions_pass,assertions_fail
-20261223-092322-S08-r3-3dzm,S08,3,lab,211486,c3d86c9,v1,记录权限差异与拒绝日志，验证独立静态路径,,,,,pass,ok,22,0
