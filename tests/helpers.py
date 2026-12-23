@@ -119,3 +119,36 @@ def all_ok(ts_us, boot=BOOT, candidate="ok", backend="ok", static="ok"):
             probe(ts_us, "candidate", candidate, 200 if candidate == "ok" else None, candidate == "ok", None if candidate == "ok" else "connection_refused", boot),
             probe(ts_us, "backend", backend, 200 if backend == "ok" else None, backend == "ok", None if backend == "ok" else "connection_refused", boot),
             probe(ts_us, "static", static, 200 if static == "ok" else 403, static == "ok", None if static == "ok" else "http_403", boot)]
+
+
+def state_nginx_stopped(ts_us, boot=BOOT):
+    p = {"service": "lt-nginx", "unit": "lt-nginx.service", "active_state": "inactive", "sub_state": "dead", "main_pid": 0,
+         "main_start_ticks": 0, "workers": [], "worker_count": 0, "generation_changed": True,
+         "workers_added": [], "workers_removed": [{"pid": 2100, "start_ticks": 88888}], "previous_active_state": "active",
+         "previous_main_pid": 2100, "changed_fields": ["active_state", "sub_state", "main_pid", "workers"], "initial": False,
+         "generation_id": "down:inactive"}
+    return make_event(ts_us, "state", f"state:lt-nginx:{ts_us}", "lt-nginx", "service.state", p, boot=boot)
+
+
+def port_closed(ts_us, port=18080, comm="nginx", pid=2100, boot=BOOT):
+    p = {"ports": {str(port): []}, "opened": [], "closed": [{"port": int(port), "pid": pid, "comm": comm}], "changed": True, "initial": False}
+    return make_event(ts_us, "port", f"port:{ts_us}:closed:{port}", "lt-nginx", "port.state", p, boot=boot)
+
+
+def static_content_changed(ts_us, *, prev_sha=None, sha=None, deleted=False, metadata_changes=None, boot=BOOT,
+                           path="/var/lib/linuxtrace-lab/www/static/check.txt"):
+    prev_sha = prev_sha or "b" * 64
+    sha = sha or "c" * 64
+    p = {"role": "static", "path": path, "snapshot_id": f"static-{ts_us}", "previous_id": "static-prev",
+         "state": "deleted" if deleted else "present", "previous_state": "present",
+         "sha256": None if deleted else sha, "previous_sha256": prev_sha,
+         "mode": 0o644, "previous_mode": 0o644, "uid": 0, "gid": 0, "previous_uid": 0, "previous_gid": 0,
+         "size_bytes": None if deleted else 21, "previous_size_bytes": 21,
+         "content_changed": True, "metadata_changes": metadata_changes or [], "changed_fields": ["content"],
+         "semantic_diff": {"listen_changed": False, "upstream_changed": False, "semantic_changed": False,
+                           "listen_before": [], "listen_after": [], "upstream_before": [], "upstream_after": []},
+         "semantics": {"listen_ports": [], "upstreams": [], "parsed": False},
+         "previous_semantics": {"listen_ports": [], "upstreams": [], "parsed": False},
+         "gap": False, "inotify_observed": True, "occurred_unknown": False, "error": None}
+    return make_event(ts_us, "inotify", f"snapshot:static:static-{ts_us}", "lt-nginx", "static.changed", p, boot=boot)
+

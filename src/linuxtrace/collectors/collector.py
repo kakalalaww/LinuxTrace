@@ -70,6 +70,29 @@ def _emit_collector(store: Store, cfg: dict, kind: str, payload: dict, wall_us: 
     return ev
 
 
+
+def _handle_boot_change(store: Store, cfg: dict, start_us: int, boot: str, prev_hb: dict | None) -> tuple[bool, list[str]]:
+    """Detect host reboot / boot_id change; close old-boot open incidents as unconfirmed."""
+    prev_boot = ((prev_hb or {}).get("cursor") or {}).get("boot_id")
+    if not prev_boot or prev_boot == boot:
+        return False, []
+    reason = f"host reboot or boot id changed ({str(prev_boot)[:8]} -> {str(boot)[:8]}); prior open incidents closed as unconfirmed (no recover_count confirmation)"
+    closed = store.close_stale_open_incidents(start_us, reason)
+    _emit_collector(store, cfg, "collector.boot_changed", {
+        "previous_boot_id": str(prev_boot), "boot_id": str(boot),
+        "closed_open_incident_ids": closed,
+        "reason": "boot_id changed; prior open incidents are closed as unconfirmed, not as recovered",
+    }, start_us, boot)
+    return True, closed
+
+
+def _file_fresh(path: str, max_age_s: float = 2.5) -> bool:
+    try:
+        return (time.time() - os.path.getmtime(path)) <= max_age_s
+    except OSError:
+        return False
+
+
 def run_collector(cfg: dict, once: bool = False, max_seconds: float | None = None, verbose: bool = True) -> int:
     store = Store(cfg["paths"]["db_path"])
     boot = boot_id()
@@ -90,12 +113,16 @@ def run_collector(cfg: dict, once: bool = False, max_seconds: float | None = Non
     start_us = now_us()
     prev_hb = store.get_checkpoint("collector_heartbeat")
     gap = bool(prev_hb and prev_hb.get("updated_us") and (start_us - int(prev_hb["updated_us"])) > gap_ms * 1000)
+    boot_changed, closed_prev = _handle_boot_change(store, cfg, start_us, boot, prev_hb)
+    gap = gap or boot_changed
     if gap:
         _emit_collector(store, cfg, "collector.gap", {
-            "gap_from_us": int(prev_hb["updated_us"]), "gap_to_us": start_us,
-            "gap_ms": round((start_us - int(prev_hb["updated_us"])) / 1000.0, 1),
-            "threshold_ms": gap_ms, "prev_pid": (prev_hb.get("cursor") or {}).get("collector_pid"),
-            "reason": "collector restart after downtime; reconcile detects changes; change time unknown unless audit/log provides it",
+            "gap_from_us": int(prev_hb["updated_us"]) if prev_hb and prev_hb.get("updated_us") else None,
+            "gap_to_us": start_us,
+            "gap_ms": round((start_us - int(prev_hb["updated_us"])) / 1000.0, 1) if prev_hb and prev_hb.get("updated_us") else None,
+            "threshold_ms": gap_ms, "prev_pid": (prev_hb.get("cursor") or {}).get("collector_pid") if prev_hb else None,
+            "boot_changed": boot_changed,
+            "reason": ("system reboot / boot_id changed; reconcile detects changes" if boot_changed else "collector restart after downtime; reconcile detects changes; change time unknown unless audit/log provides it"),
         }, start_us, boot)
     mgr = SnapshotManager(cfg, store, boot)
     if any(mgr.last_snapshot(role) is None for role in ("config", "static")):
@@ -216,7 +243,7 @@ def run_collector(cfg: dict, once: bool = False, max_seconds: float | None = Non
                             "audit": bool(audit_tail) and os.path.exists(cfg["paths"]["audit_log"]),
                             "nginx_error": os.path.exists(cfg["paths"]["error_log"]),
                             "journal": bool(journal_tail),
-                            "bpf": bool(bpf_tail) and os.path.exists(cfg["paths"]["bpf_events"]),
+                            "bpf": bool(bpf_tail) and os.path.exists(cfg["paths"]["bpf_events"]) and _file_fresh(cfg["paths"]["bpf_events"] + ".heartbeat"),
                         },
                     }, now_us())
                 last_hb_mono = loop_mono

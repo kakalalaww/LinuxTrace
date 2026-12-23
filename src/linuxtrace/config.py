@@ -88,7 +88,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "recover_count": 3,
         "late_event_seconds": 10,
         "publish_observe_seconds": 8,
-        "rule_version": "v1",
+        "rule_version": "v2",
         "live_lookback_seconds": 900,
     },
     "web": {

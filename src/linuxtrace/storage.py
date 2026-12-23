@@ -402,6 +402,35 @@ class Store:
             out.append(d)
         return out
 
+    def close_stale_open_incidents(self, now_us: int, reason: str) -> list[str]:
+        """Close incidents still open when the host boot id changes.
+
+        A reboot is not a confirmed recovery: the old boot's probes stop, so the
+        normal recover_count path cannot run.  Mark them resolved for bookkeeping
+        and keep an explicit unconfirmed marker in summary (resolved_by=boot_changed).
+        Evidence/candidates/revisions are preserved.  Returns closed incident ids.
+        """
+        rows = self.conn.execute("SELECT incident_id, summary_json FROM incidents WHERE status='open'").fetchall()
+        closed: list[str] = []
+        if not rows:
+            return closed
+        with self.conn:
+            for r in rows:
+                try:
+                    summary = json.loads(r["summary_json"] or "{}")
+                except Exception:
+                    summary = {}
+                if not isinstance(summary, dict):
+                    summary = {}
+                summary["resolved_by"] = "boot_changed"
+                summary["resolution_confirmed"] = False
+                summary["resolved_reason"] = reason
+                self.conn.execute(
+                    "UPDATE incidents SET status='resolved', resolved_us=?, summary_json=? WHERE incident_id=? AND status='open'",
+                    (int(now_us), json_dumps(summary), r["incident_id"]))
+                closed.append(r["incident_id"])
+        return closed
+
     def insert_incident_revision(self, incident: dict, candidates: list[dict], evidence: list[dict], revision: int) -> None:
         """Persist one revision of an incident. Does not commit; caller wraps txn."""
         self.conn.execute(

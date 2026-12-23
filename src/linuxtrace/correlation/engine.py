@@ -30,7 +30,7 @@ from ..timeutil import boot_id as current_boot_id
 
 BUSINESS_TARGETS = {"entry": "entry_unavailable", "static": "static_unavailable"}
 BUSINESS_TARGET_LABEL = {"entry": "固定入口 /health", "static": "静态页 /static/check.txt"}
-RULES_VERSION_FALLBACK = "v1"
+RULES_VERSION_FALLBACK = "v2"
 
 
 # ---------------------------------------------------------------------------
@@ -315,6 +315,119 @@ def _candidate_static_permission(evs: list[dict], inc: dict, cfg: dict) -> dict 
                             f"静态文件 mode {oct(prev_mode) if prev_mode is not None else '?'} → {oct(cur_mode) if cur_mode is not None else '?'}；无需重载即导致 403，入口 /health 仍正常")
 
 
+def _candidate_nginx_stopped(evs: list[dict], inc: dict, cfg: dict) -> dict | None:
+    """Web server (lt-nginx) itself stopped: state active->inactive, expected port closed,
+    business target fails while the backend direct probe remains healthy."""
+    lo, hi = inc["_lo"], inc["_hi"]
+    boot = inc["_boot"]
+    svc = cfg["service"]["id"]
+    expected = _expected_port(cfg)
+    states = _sort([e for e in evs if e.get("kind") == "service.state" and e.get("service") == svc
+                    and _in_incident_window(e, boot, lo, hi)
+                    and (e.get("payload") or {}).get("previous_active_state") in ("active", "reloading", "activating")
+                    and (e.get("payload") or {}).get("active_state") in ("inactive", "failed", "deactivating")])
+    if not states:
+        return None
+    stop_ev = states[-1]
+    sp = stop_ev["payload"]
+    stop_ts = int(stop_ev["ts_us"])
+    closed_events = _sort([e for e in evs if e.get("kind") == "port.state" and _in_incident_window(e, boot, stop_ts, hi)])
+    port_ev = None
+    for e in closed_events:
+        if any(int(x.get("port", -1)) == expected for x in ((e.get("payload") or {}).get("closed") or [])):
+            port_ev = e
+            break
+    if port_ev is None:
+        return None
+    target = inc.get("target")
+    fails = _sort([e for e in evs if e.get("kind") == "probe.result" and _in_incident_window(e, boot, stop_ts, hi)
+                   and (e.get("payload") or {}).get("target") == target and (e.get("payload") or {}).get("result") != "ok"])
+    if not fails:
+        return None
+    fail_ev = fails[0]
+    backend_ok = _latest([e for e in _sort([e for e in evs if e.get("kind") == "probe.result" and _in_incident_window(e, boot, stop_ts, hi)])
+                           if (e.get("payload") or {}).get("target") == "backend" and (e.get("payload") or {}).get("result") == "ok"])
+    reasons = [
+        _reason("service_match", 20, stop_ev, f"观察对象是受影响服务本身 {svc}（lt-nginx.service），非其依赖组件"),
+        _reason("field_match", 25, port_ev, f"服务状态 {sp.get('previous_active_state')}→{sp.get('active_state')} 且固定入口端口 {expected} 从监听集合关闭（closed），与入口连接失败一致"),
+        _reason("activation", 20, stop_ev, f"观察到 {svc} 服务状态转换 {sp.get('previous_active_state')}→{sp.get('active_state')}（旧 worker 退出）"),
+    ]
+    if backend_ok is not None:
+        reasons.append(_reason("independent_evidence", 25, backend_ok, f"后端直连 {cfg['service']['backend_id']} 仍返回 200 且正文匹配，说明故障在 Web 服务本身而非上游/配置"))
+    else:
+        reasons.append(_reason("independent_evidence", 25, fail_ev, f"独立业务探针 {target} 失败，且同窗口出现服务 inactive/端口关闭"))
+    recent = int(cfg["analysis"]["recent_seconds"]) * 1_000_000
+    delta = inc["opened_us"] - stop_ts
+    if 0 <= delta <= recent:
+        reasons.append(_reason("time_proximity", 10, stop_ev, f"服务停止早于首次失败 {delta / 1_000_000:.2f}s（同启动周期，阈值 {recent // 1_000_000}s）"))
+    counter = []
+    config_changes = [e for e in evs if e.get("kind") == "config.changed" and _in_incident_window(e, boot, lo, hi)
+                      and bool((e.get("payload") or {}).get("semantic_diff", {}).get("semantic_changed"))]
+    if config_changes:
+        counter.append({"rule_id": "config_change_present", "event_id": config_changes[-1]["event_id"], "reason": "窗口内还有语义性配置修改，需与配置假设并列比较"})
+    backend_fails = [e for e in evs if e.get("kind") == "probe.result" and _in_incident_window(e, boot, stop_ts, hi)
+                     and (e.get("payload") or {}).get("target") == "backend" and (e.get("payload") or {}).get("result") != "ok"]
+    if backend_fails:
+        counter.append({"rule_id": "backend_unhealthy", "event_id": backend_fails[-1]["event_id"], "reason": "后端直连探测也失败，可能同时存在后端故障，不宜只归因于 Web 服务停止"})
+    return _build_candidate("nginx_stopped", reasons, True,
+                            f"{svc} 服务由 {sp.get('previous_active_state')} 变为 {sp.get('active_state')}；固定入口端口 {expected} 已关闭、{target} 探测失败，后端直连仍正常（Web 服务本身停止）",
+                            counter)
+
+
+def _candidate_static_content(evs: list[dict], inc: dict, cfg: dict) -> dict | None:
+    """Static page content changed (sha/state) without a reload; body mismatch or missing file."""
+    if inc.get("target") != "static":
+        return None
+    lo, hi = inc["_lo"], inc["_hi"]
+    boot = inc["_boot"]
+    static_path = cfg["paths"]["static_file"]
+    changes = _sort([e for e in evs if e.get("kind") == "static.changed" and e.get("service") == inc["service"]
+                     and _in_incident_window(e, boot, lo, hi)
+                     and (e.get("payload") or {}).get("path") == static_path
+                     and ((e.get("payload") or {}).get("content_changed") is True
+                          or (e.get("payload") or {}).get("state") == "deleted")])
+    if not changes:
+        return None
+    change = changes[-1]
+    cp = change["payload"]
+    change_ts = int(change["ts_us"])
+    fails = _sort([e for e in evs if e.get("kind") == "probe.result" and _in_incident_window(e, boot, change_ts, hi)
+                   and (e.get("payload") or {}).get("target") == "static" and (e.get("payload") or {}).get("result") != "ok"])
+    if not fails:
+        return None
+    fail_ev = fails[0]
+    fp = fail_ev["payload"]
+    deleted = cp.get("state") == "deleted"
+    prev_sha = cp.get("previous_sha256") or ""
+    cur_sha = cp.get("sha256") or ""
+    entry_ok = _latest([e for e in _sort([e for e in evs if e.get("kind") == "probe.result" and _in_incident_window(e, boot, change_ts, hi)])
+                         if (e.get("payload") or {}).get("target") == "entry" and (e.get("payload") or {}).get("result") == "ok"])
+    if deleted:
+        field_reason = f"静态文件被删除（state {cp.get('previous_state')}→deleted），与静态页探测 {fp.get('result')} 一致"
+        summary = f"静态文件被删除（{prev_sha[:12]}…）；无需重载即导致 static 404/失败，入口 /health 仍正常"
+    else:
+        field_reason = f"静态文件内容 SHA-256 由 {prev_sha[:12]}… 变为 {cur_sha[:12]}…（content_changed=true），与静态页探测 {fp.get('result')} 一致"
+        summary = f"静态文件内容 {prev_sha[:12]}… → {cur_sha[:12]}…；无需重载即导致正文不匹配，入口 /health 仍正常"
+    reasons = [
+        _reason("service_match", 20, change, "静态测试路径属于 lt-nginx 服务（显式依赖）"),
+        _reason("field_match", 25, change, field_reason),
+        _reason("activation", 20, fail_ev, f"静态文件内容修改立即生效（无需重载）：静态页探测转为 {fp.get('result')}（status={fp.get('status_code')}）"),
+    ]
+    if entry_ok is not None:
+        reasons.append(_reason("independent_evidence", 25, entry_ok, "同一窗口固定入口 /health 仍返回 200 且正文匹配，说明 Nginx 与上游存活，异常只落在静态资源"))
+    else:
+        reasons.append(_reason("independent_evidence", 25, fail_ev, "静态页独立探测失败，且无入口整体故障；与静态内容变更一致"))
+    recent = int(cfg["analysis"]["recent_seconds"]) * 1_000_000
+    delta = inc["opened_us"] - change_ts
+    if 0 <= delta <= recent:
+        reasons.append(_reason("time_proximity", 10, change, f"静态文件内容变更早于首次失败 {delta / 1_000_000:.2f}s（同启动周期）"))
+    counter = []
+    meta = cp.get("metadata_changes") or []
+    if any(m in meta for m in ("mode", "uid", "gid")):
+        counter.append({"rule_id": "metadata_change_present", "event_id": change["event_id"], "reason": "同窗口静态文件元数据也发生变化，可能叠加权限因素，需与 static_permission_changed 并列比较"})
+    return _build_candidate("static_content_changed", reasons, True, summary, counter)
+
+
 def _candidate_unrelated_config(evs: list[dict], inc: dict, cfg: dict, specific_exists: bool) -> dict | None:
     if specific_exists:
         return None
@@ -394,12 +507,13 @@ def _detect_business_from_probes(evs: list[dict], cfg: dict) -> dict[str, dict]:
 def _missing_sources_for(evs: list[dict], boot: str, lo: int, hi: int, has_config_evidence: bool) -> list[str]:
     missing: list[str] = []
     win = [e for e in evs if e["boot_id"] == boot and lo <= int(e["ts_us"]) <= hi]
+    kinds = {e.get("kind") for e in win}
+    # A static-only change never triggers a bind(), so eBPF is not an expected source for it.
+    # Audit identity is still expected for both config and static writes.
     if has_config_evidence:
-        audit = [e for e in win if e.get("source") == "audit"]
-        if not audit:
+        if not [e for e in win if e.get("source") == "audit"]:
             missing.append("audit")
-        bpf = [e for e in win if e.get("source") == "bpf"]
-        if not bpf:
+        if "config.changed" in kinds and not [e for e in win if e.get("source") == "bpf"]:
             missing.append("bpf")
     return missing
 
@@ -415,11 +529,15 @@ def _evaluate_business_incident(inc: dict, evs: list[dict], cfg: dict) -> dict:
     if c: cands.append(c)
     c = _candidate_upstream(evs, inc, cfg)
     if c: cands.append(c)
+    c = _candidate_nginx_stopped(evs, inc, cfg)
+    if c: cands.append(c)
     c = _candidate_backend_stopped(evs, inc, cfg)
     if c: cands.append(c)
     c = _candidate_static_permission(evs, inc, cfg)
     if c: cands.append(c)
-    has_specific_config = any(c["candidate"] in ("listen_port_changed", "upstream_changed", "static_permission_changed") for c in cands)
+    c = _candidate_static_content(evs, inc, cfg)
+    if c: cands.append(c)
+    has_specific_config = any(c["candidate"] in ("listen_port_changed", "upstream_changed", "static_permission_changed", "static_content_changed") for c in cands)
     c = _candidate_unrelated_config(evs, inc, cfg, has_specific_config)
     if c: cands.append(c)
     cands = _classify_rank(cands)

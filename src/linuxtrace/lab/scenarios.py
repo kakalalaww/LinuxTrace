@@ -49,7 +49,7 @@ RUNS = ARTIFACTS / "runs"
 FIXTURES = REPO_ROOT / "tests" / "fixtures"
 STATIC_TEXT = "linuxtrace-static-ok\n"
 BASELINE_COMMENT = "# LinuxTrace lab configuration (baseline v1; managed by scenario harness)"
-CASE_IDS = ["S01", "S02", "S03", "S04", "S05", "S06", "S07", "S08", "S09", "S10", "S11", "S12", "S13", "S14"]
+CASE_IDS = ["S01", "S02", "S03", "S04", "S05", "S06", "S07", "S08", "S09", "S10", "S11", "S12", "S13", "S14", "S15", "S16"]
 
 SCENARIO_META = {
     "S01": {"name": "same_content_rewrite", "intent": "仅保存相同内容", "expected": "不生成重复内容版本，不报业务故障"},
@@ -66,6 +66,8 @@ SCENARIO_META = {
     "S12": {"name": "replay_missing_audit", "intent": "回放缺失 Audit 的记录", "expected": "操作者未知，其余证据仍可查询"},
     "S13": {"name": "restore_then_invalid_blocked", "intent": "恢复正常版本，再尝试无效版本", "expected": "正常恢复可验证，无效版本被拦截，原环境不变"},
     "S14": {"name": "jitter_vs_sustained", "intent": "短暂探测失败与连续失败对比", "expected": "单次抖动不报持续故障，连续失败只开一个事件"},
+    "S15": {"name": "nginx_service_stopped", "intent": "仅停止独立 Nginx 服务本身", "expected": "服务 inactive + 端口关闭 + 入口/静态失败，后端直连健康，定位 nginx_stopped 100；重启后恢复"},
+    "S16": {"name": "static_content_corrupted", "intent": "静态测试页内容被篡改为错误正文（权限不变、无重载）", "expected": "记录 static.changed 内容变更，static 探测 200 但 body_mismatch，定位 static_content_changed 100；guarded static restore 恢复内容后 resolved"},
 }
 
 
@@ -250,6 +252,8 @@ class ScenarioContext:
         rows = self.store.get_incident_evidence(incident_id)
         by = {}
         for r in rows:
+            r["points"] = r.get("points", r.get("weight"))
+            r["ts_us"] = r.get("ts_us", r.get("event_ts_us"))
             by.setdefault(r["candidate"], []).append(r)
         for c in inc["candidates"]:
             c["reasons"] = by.get(c["candidate"], [])
@@ -463,6 +467,8 @@ class ScenarioContext:
         self.baseline_snapshot_id = snap["snapshot_id"]
         self.baseline_sha = snap["sha256"]
         self.baseline_worker_gen = self.nginx_gen()
+        ssnap = self.store.latest_snapshot(role="static")
+        self.baseline_static_snapshot_id = ssnap["snapshot_id"] if ssnap else None
         self.t_start = now_us()
         self.baseline_info = {"snapshot_id": snap["snapshot_id"], "sha256": snap["sha256"], "worker_generation": self.baseline_worker_gen, "t_start_us": self.t_start}
         self.log(f"baseline ready: snapshot={snap['snapshot_id']} sha={snap['sha256'][:12]} worker_gen={self.baseline_worker_gen[:32]} t_start={self.t_start}")
@@ -473,6 +479,22 @@ class ScenarioContext:
         evs = self.store.fetch_events(kind="probe.result", limit=300, ascending=False)
         hits = [x for x in evs if (x["payload"] or {}).get("target") == target][:n]
         return len(hits) == n and all((h["payload"] or {}).get("result") == "ok" for h in hits)
+
+    def wait_static_snapshot_matches_disk(self, timeout=6.0):
+        def pred():
+            latest = self.store.latest_snapshot(role="static")
+            if not latest:
+                return False
+            cur = _read_bytes(self.static_path)
+            if cur is None:
+                return latest.get("state") == "deleted"
+            try:
+                st = os.stat(self.static_path)
+            except OSError:
+                return False
+            return (latest.get("state") == "present" and latest.get("sha256") == hashlib.sha256(cur).hexdigest()
+                    and latest.get("mode") == stat.S_IMODE(st.st_mode) and latest.get("uid") == st.st_uid and latest.get("gid") == st.st_gid)
+        return self.wait("latest static snapshot matches disk", pred, timeout=timeout, interval=0.08)
 
     def wait_snapshot_matches_disk(self, timeout=6.0):
         def pred():
@@ -505,6 +527,29 @@ class ScenarioContext:
         except Exception as exc:
             info["errors"].append(f"backend: {exc}")
         try:
+            if not self.nginx_active():
+                self.systemctl("start", self.cfg["service"]["unit"])
+                info["steps"].append("nginx restarted during cleanup")
+            self.wait_nginx_health(10.0)
+            info["steps"].append("nginx healthy during cleanup")
+        except Exception as exc:
+            info["errors"].append(f"nginx: {exc}")
+        try:
+            bpf_unit = self.cfg["service"].get("bpf_unit", "linuxtrace-bpf.service")
+            if (REPO_ROOT / "bpf" / "lt-bpf-bind").exists():
+                self.systemctl("start", bpf_unit)
+                info["steps"].append("bpf service ensured active")
+        except Exception as exc:
+            info["errors"].append(f"bpf: {exc}")
+        try:
+            if _read_text(self.static_path) != STATIC_TEXT and getattr(self, "baseline_static_snapshot_id", None):
+                try: self.wait_static_snapshot_matches_disk(timeout=5.0)
+                except Exception: pass
+                sres = restore(self.store, self.cfg, self.baseline_static_snapshot_id, confirm=True, actor=f"scenario-cleanup:{self.case}")
+                self.log(f"cleanup static restore stage={sres.get('stage')} ok={sres.get('ok')} action={sres.get('action_id')}")
+                if sres.get("stage") != "applied":
+                    raise ScenarioFailure(f"static restore did not apply: {sres.get('stage')} {sres.get('details', {}).get('result')}")
+                info["steps"].append("static content restored via guarded restore")
             os.chmod(self.static_path, 0o644)
             self.wait("static direct ok", lambda: self.direct("static")["result"] == "ok", timeout=8.0, interval=0.15)
             info["steps"].append("static 0644 healthy")
@@ -689,7 +734,8 @@ class ScenarioContext:
 
     def expected_top_for_case(self):
         return {"S03": "listen_port_changed", "S06": "upstream_changed", "S07": "backend_stopped",
-                "S08": "static_permission_changed", "S09": "backend_stopped", "S14": "backend_stopped"}.get(self.case)
+                "S08": "static_permission_changed", "S09": "backend_stopped", "S14": "backend_stopped",
+                "S15": "nginx_stopped", "S16": "static_content_changed"}.get(self.case)
 
 
 def _mem_total_kib():
@@ -1363,9 +1409,118 @@ def scenario_S14(ctx: ScenarioContext):
     ctx.note("sustained", {"failed_probes": len(failed_s), "incident_id": inc["incident_id"], "top": {"candidate": d["candidates"][0]["candidate"], "score": d["candidates"][0]["score"]}, "status": ctx.store.get_incident(inc["incident_id"])["status"]})
 
 
+# ---------------------------------------------------------------- S15
+def scenario_S15(ctx: ScenarioContext):
+    ctx.add_assert("baseline_before_action", _stable_health(ctx) and ctx.read_config() == ctx.baseline_text, True, True)
+    old_gen = ctx.nginx_gen()
+    cfg_before = ctx.store.latest_snapshot(role="config")
+    ctx.systemctl("stop", ctx.cfg["service"]["unit"])
+    stop_ev = ctx.wait_events(lambda e: e["kind"] == "service.state" and e["service"] == ctx.cfg["service"]["id"]
+                              and (e["payload"] or {}).get("active_state") in ("inactive", "failed", "deactivating")
+                              and (e["payload"] or {}).get("previous_active_state") in ("active", "reloading", "activating"),
+                              since_us=ctx.t_start, timeout=10.0)
+    port_ev = ctx.wait_events(lambda e: e["kind"] == "port.state"
+                              and any(int(x.get("port", -1)) == int(ctx.cfg["service"]["expected_port"]) for x in ((e["payload"] or {}).get("closed") or [])),
+                              since_us=ctx.t_start, timeout=10.0)
+    ctx.add_assert("nginx_service_state_active_to_inactive_recorded",
+                   (stop_ev["payload"] or {}).get("active_state") == "inactive" and (stop_ev["payload"] or {}).get("previous_active_state") == "active",
+                   {"previous": "active", "active": "inactive"}, {"previous": (stop_ev["payload"] or {}).get("previous_active_state"), "active": (stop_ev["payload"] or {}).get("active_state")})
+    ctx.add_assert("expected_nginx_port_closed_recorded",
+                   any(int(x.get("port", -1)) == int(ctx.cfg["service"]["expected_port"]) for x in ((port_ev["payload"] or {}).get("closed") or [])),
+                   {"closed_port": ctx.cfg["service"]["expected_port"]}, (port_ev["payload"] or {}).get("closed"))
+    inc_e = _business_incident_for(ctx, "entry", timeout=14.0)
+    inc_s = _business_incident_for(ctx, "static", timeout=14.0)
+    d_e = _wait_diagnosis(ctx, inc_e["incident_id"], "nginx_stopped", 100, ["service_match", "field_match", "activation", "independent_evidence", "time_proximity"])
+    d_s = _wait_diagnosis(ctx, inc_s["incident_id"], "nginx_stopped", 100, ["service_match", "field_match", "activation", "independent_evidence", "time_proximity"])
+    d_e = _assert_top(ctx, inc_e["incident_id"], "nginx_stopped", 100)
+    d_s = _assert_top(ctx, inc_s["incident_id"], "nginx_stopped", 100)
+    top = d_e["candidates"][0]
+    ctx.add_assert("no_backend_stopped_candidate", not any(c["candidate"] == "backend_stopped" for c in d_e["candidates"]), "no backend_stopped", [c["candidate"] for c in d_e["candidates"]])
+    names_e = [c["candidate"] for c in d_e["candidates"]]
+    ctx.add_assert("no_config_change_candidate", not any(x in names_e for x in ("listen_port_changed", "upstream_changed", "config_changed_unrelated")), "no config candidates", names_e)
+    time.sleep(1.0)
+    ctx.add_assert("backend_direct_still_healthy", ctx.direct("backend")["result"] == "ok", "ok", ctx.direct("backend")["result"])
+    ctx.add_assert("entry_and_static_direct_both_fail", ctx.direct("entry")["result"] != "ok" and ctx.direct("static")["result"] != "ok",
+                   "entry+static fail", {"entry": ctx.direct("entry")["result"], "static": ctx.direct("static")["result"]})
+    ctx.add_assert("no_config_snapshot_created", ctx.store.latest_snapshot(role="config")["snapshot_id"] == cfg_before["snapshot_id"], cfg_before["snapshot_id"], ctx.store.latest_snapshot(role="config")["snapshot_id"])
+    ctx.add_assert("no_publish_incident", not [i for i in ctx.incidents_since() if i["domain"] == "publish"], [], [i["incident_id"] for i in ctx.incidents_since() if i["domain"] == "publish"])
+    ctx.note("nginx_stopped_entry", {"incident_id": inc_e["incident_id"], "top": {"candidate": top["candidate"], "score": top["score"], "classification": top["classification"]}, "reasons": [{"rule_id": r["rule_id"], "points": r["points"], "event_id": r["event_id"], "reason": r["reason"]} for r in top["reasons"]]})
+    ctx.note("nginx_stopped_static", {"incident_id": inc_s["incident_id"], "top": {"candidate": d_s["candidates"][0]["candidate"], "score": d_s["candidates"][0]["score"]}, "reasons": [r["rule_id"] for r in d_s["candidates"][0]["reasons"]]})
+    ctx.note("stop_state_event", {"event_id": stop_ev["event_id"], "previous": (stop_ev["payload"] or {}).get("previous_active_state"), "active": (stop_ev["payload"] or {}).get("active_state")})
+    # restart the Web server; bpf may have been stopped by Requires=lt-nginx, start it after nginx
+    ctx.systemctl("start", ctx.cfg["service"]["unit"])
+    ctx.wait_nginx_health(10.0)
+    try: ctx.systemctl("start", ctx.cfg["service"].get("bpf_unit", "linuxtrace-bpf.service"))
+    except Exception as exc: ctx.log(f"bpf restart after nginx start: {exc}")
+    ctx.wait("entry incident resolved after nginx restart", lambda: ctx.store.get_incident(inc_e["incident_id"])["status"] == "resolved", timeout=18.0, interval=0.15)
+    ctx.wait("static incident resolved after nginx restart", lambda: ctx.store.get_incident(inc_s["incident_id"])["status"] == "resolved", timeout=18.0, interval=0.15)
+    ctx.wait("entry+static healthy after nginx restart", lambda: ctx.direct("entry")["result"] == "ok" and ctx.direct("static")["result"] == "ok" and ctx._recent_ok("entry", 2) and ctx._recent_ok("static", 2), timeout=12.0, interval=0.2)
+    ctx.add_assert("incidents_resolved_after_nginx_start",
+                   ctx.store.get_incident(inc_e["incident_id"])["status"] == "resolved" and ctx.store.get_incident(inc_s["incident_id"])["status"] == "resolved"
+                   and ctx.direct("entry")["result"] == "ok" and ctx.direct("static")["result"] == "ok",
+                   "both resolved + healthy", {"entry_inc": ctx.store.get_incident(inc_e["incident_id"])["status"], "static_inc": ctx.store.get_incident(inc_s["incident_id"])["status"], "entry": ctx.direct("entry")["result"], "static": ctx.direct("static")["result"]})
+    ctx.add_assert("new_nginx_generation_after_start", ctx.nginx_gen() != old_gen, "generation changed", {"old": old_gen[:40], "new": ctx.nginx_gen()[:40]})
+    ctx.note("after_restart", {"nginx_gen": ctx.nginx_gen(), "nginx_active": ctx.nginx_active(), "entry": ctx.direct("entry")["result"], "static": ctx.direct("static")["result"]})
+
+
+# ---------------------------------------------------------------- S16
+def scenario_S16(ctx: ScenarioContext):
+    ctx.add_assert("baseline_before_action", _stable_health(ctx) and ctx.read_config() == ctx.baseline_text, True, True)
+    old_gen = ctx.nginx_gen()
+    static_before = ctx.store.latest_snapshot(role="static")
+    cfg_before = ctx.store.latest_snapshot(role="config")
+    bad_text = "linuxtrace-static-BROKEN\n"
+    ctx.log(f"overwrite static check.txt with wrong body {bad_text.strip()!r} keeping mode 0644")
+    with open(ctx.static_path, "w", encoding="utf-8") as f:
+        f.write(bad_text); f.flush(); os.fsync(f.fileno())
+    os.chmod(ctx.static_path, 0o644)
+    new_static = ctx.wait_new_snapshot(static_before["snapshot_id"], role="static", timeout=6.0)
+    ev = ctx.wait_events(lambda e: e["kind"] == "static.changed" and "check.txt" in ((e.get("payload") or {}).get("path") or ""), since_us=ctx.t_start, timeout=6.0)
+    ctx.add_assert("new_static_snapshot_content_changed",
+                   new_static["sha256"] != static_before["sha256"] and new_static.get("mode") == 0o644 and new_static.get("state") == "present",
+                   "new content sha + mode 0644 present", {"sha": (new_static.get("sha256") or "")[:12], "mode": _octal(new_static.get("mode")), "state": new_static.get("state")})
+    ctx.add_assert("content_changed_flag", (ev["payload"] or {}).get("content_changed") is True, True, (ev["payload"] or {}).get("content_changed"))
+    ctx.add_assert("metadata_mode_unchanged", not [m for m in ((ev["payload"] or {}).get("metadata_changes") or []) if m in ("mode", "uid", "gid")], [], (ev["payload"] or {}).get("metadata_changes"))
+    ctx.add_assert("config_snapshot_unchanged", ctx.store.latest_snapshot(role="config")["snapshot_id"] == cfg_before["snapshot_id"], cfg_before["snapshot_id"], ctx.store.latest_snapshot(role="config")["snapshot_id"])
+    audit_ev = _assert_audit_identity(ctx, ctx.t_start, path_substr="check.txt")
+    inc = _business_incident_for(ctx, "static", timeout=14.0)
+    d = _wait_diagnosis(ctx, inc["incident_id"], "static_content_changed", 100, ["service_match", "field_match", "activation", "independent_evidence", "time_proximity"])
+    d = _assert_top(ctx, inc["incident_id"], "static_content_changed", 100)
+    top = d["candidates"][0]
+    mismatch_ev = ctx.wait_events(lambda e: e["kind"] == "probe.result" and (e["payload"] or {}).get("target") == "static"
+                                  and (e["payload"] or {}).get("result") == "body_mismatch", since_us=ctx.t_start, timeout=10.0)
+    ctx.add_assert("static_body_mismatch_probe_observed", mismatch_ev["payload"].get("result") == "body_mismatch" and mismatch_ev["payload"].get("body_match") is False,
+                   {"result": "body_mismatch", "body_match": False}, {"result": mismatch_ev["payload"].get("result"), "body_match": mismatch_ev["payload"].get("body_match"), "status": mismatch_ev["payload"].get("status_code")})
+    ctx.add_assert("no_other_candidate", [c["candidate"] for c in d["candidates"]] == ["static_content_changed"], ["static_content_changed"], [c["candidate"] for c in d["candidates"]])
+    miss = (d.get("summary") or {}).get("missing_sources", [])
+    ctx.add_assert("static_change_does_not_require_bpf_evidence", "bpf" not in miss, "no bpf missing", miss)
+    time.sleep(1.0)
+    de = ctx.direct("entry"); ds = ctx.direct("static")
+    ctx.add_assert("entry_still_healthy", de["result"] == "ok", "ok", de["result"])
+    ctx.add_assert("static_http200_but_wrong_body", ds.get("status_code") == 200 and ds.get("body_match") is False, {"status": 200, "body_match": False}, {"status": ds.get("status_code"), "body_match": ds.get("body_match"), "result": ds.get("result")})
+    ctx.add_assert("nginx_worker_unchanged_no_reload_required", ctx.nginx_gen() == old_gen, old_gen[:40], ctx.nginx_gen()[:40])
+    ctx.add_assert("no_entry_incident", not [i for i in ctx.incidents_since() if i["domain"] == "business" and i["target"] == "entry"], [], [i["incident_id"] for i in ctx.incidents_since() if i["domain"] == "business" and i["target"] == "entry"])
+    ctx.add_assert("no_publish_incident", not [i for i in ctx.incidents_since() if i["domain"] == "publish"], [], [i["incident_id"] for i in ctx.incidents_since() if i["domain"] == "publish"])
+    ctx.note("static_content_incident", {"incident_id": inc["incident_id"], "top": {"candidate": top["candidate"], "score": top["score"], "classification": top["classification"]}, "reasons": [{"rule_id": r["rule_id"], "points": r["points"], "event_id": r["event_id"], "reason": r["reason"]} for r in top["reasons"]], "missing_sources": miss, "before": _snapshot_diff_info(ctx, static_before), "after": _snapshot_diff_info(ctx, new_static), "probe": {"status": mismatch_ev["payload"].get("status_code"), "result": mismatch_ev["payload"].get("result")}})
+    # recover the original static content through the guarded CLI restore (role=static, content+metadata)
+    rst = restore(ctx.store, ctx.cfg, static_before["snapshot_id"], confirm=True, actor="scenario:S16")
+    rd = rst.get("details") or {}
+    ctx.add_assert("static_content_restore_via_cli_applied",
+                   rst.get("stage") == "applied" and rst.get("ok") is True and rd.get("role") == "static" and rd.get("applied_verified") is True and rd.get("verified_sha256") == static_before["sha256"],
+                   {"stage": "applied", "role": "static", "verified_sha256": static_before["sha256"]},
+                   {"stage": rst.get("stage"), "role": rd.get("role"), "applied_verified": rd.get("applied_verified"), "verified_sha256": (rd.get("verified_sha256") or "")[:12], "new_mode": _octal(rd.get("new_mode"))})
+    ctx.note("static_content_restore", {"stage": rst.get("stage"), "action_id": rst.get("action_id"), "event_id": rst.get("event_id"), "role": rd.get("role"), "candidate_check": rd.get("candidate_check"), "applied_verified": rd.get("applied_verified"), "verified_sha256": rd.get("verified_sha256"), "new_mode": rd.get("new_mode"), "backup": rd.get("backup")})
+    ctx.wait("static content incident resolved after guarded restore", lambda: ctx.store.get_incident(inc["incident_id"])["status"] == "resolved", timeout=16.0, interval=0.15)
+    ctx.wait("static direct ok + recent ok after content restore", lambda: ctx.direct("static")["result"] == "ok" and ctx.direct("static").get("body_match") is True and ctx._recent_ok("static", 2), timeout=12.0, interval=0.2)
+    ctx.add_assert("static_content_restored_resolves_incident",
+                   ctx.store.get_incident(inc["incident_id"])["status"] == "resolved" and ctx.direct("static")["result"] == "ok" and _read_text(ctx.static_path) == STATIC_TEXT,
+                   {"status": "resolved", "static": "ok", "content_baseline": True},
+                   {"status": ctx.store.get_incident(inc["incident_id"])["status"], "static": ctx.direct("static")["result"], "content_equals_baseline": _read_text(ctx.static_path) == STATIC_TEXT})
+
+
 SCENARIOS = {"S01": scenario_S01, "S02": scenario_S02, "S03": scenario_S03, "S04": scenario_S04, "S05": scenario_S05,
              "S06": scenario_S06, "S07": scenario_S07, "S08": scenario_S08, "S09": scenario_S09, "S10": scenario_S10,
-             "S11": scenario_S11, "S12": scenario_S12, "S13": scenario_S13, "S14": scenario_S14}
+             "S11": scenario_S11, "S12": scenario_S12, "S13": scenario_S13, "S14": scenario_S14, "S15": scenario_S15, "S16": scenario_S16}
 
 
 
@@ -1436,8 +1591,9 @@ def reset_operational_state():
         for p in rb.iterdir():
             try: p.unlink()
             except OSError: pass
-    try: os.unlink(cfg["paths"]["bpf_events"])
-    except OSError: pass
+    for _p in (cfg["paths"]["bpf_events"], cfg["paths"]["bpf_events"] + ".heartbeat"):
+        try: os.unlink(_p)
+        except OSError: pass
     # fresh bpf tracer (if built) then collector → baseline snapshots/probes; fresh web
     if (REPO_ROOT / "bpf" / "lt-bpf-bind").exists():
         _run(["systemctl", "start", cfg["service"].get("bpf_unit", "linuxtrace-bpf.service")], timeout=15)
@@ -1533,7 +1689,7 @@ def write_runs_csv(summaries: list[dict], path: Path | None = None):
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="LinuxTrace live scenario harness")
-    ap.add_argument("--case", default="S03", help="S01..S14 or ALL or comma list e.g. S02,S03")
+    ap.add_argument("--case", default="S03", help="S01..S16 or ALL or comma list e.g. S02,S03")
     ap.add_argument("--repeat", type=int, default=1)
     ap.add_argument("--run-id", default=None)
     ap.add_argument("--seed", type=int, default=None)

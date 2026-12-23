@@ -4,6 +4,7 @@
 #include <bpf/bpf.h>
 #include <bpf/libbpf.h>
 #include <errno.h>
+#include <limits.h>
 #include <linux/types.h>
 #include <signal.h>
 #include <stdio.h>
@@ -97,6 +98,16 @@ int main(int argc, char **argv) {
     if (!g_out) { fprintf(stderr, "[lt-bpf] cannot open out %s: %s\n", out_path, strerror(errno)); return 4; }
     setvbuf(g_out, NULL, _IOLBF, 0);
 
+    // Optional liveness heartbeat beside the JSONL output (file mtime freshness).
+    // Collector treats eBPF tail as healthy only if this file is fresh (<2.5s).
+    char hb_path[PATH_MAX];
+    FILE *g_hb = NULL;
+    if (out_path) {
+        snprintf(hb_path, sizeof(hb_path), "%s.heartbeat", out_path);
+        g_hb = fopen(hb_path, "w");
+        if (g_hb) { fprintf(g_hb, "started %lld\n", (long long)time(NULL)); fflush(g_hb); }
+    }
+
     struct bind_trace_bpf *skel = bind_trace_bpf__open();
     if (!skel) { fprintf(stderr, "[lt-bpf] open skeleton failed\n"); return 5; }
     if (bind_trace_bpf__load(skel) != 0) { fprintf(stderr, "[lt-bpf] load failed (need root/CAP_BPF + BTF + tracefs): %s\n", strerror(errno)); bind_trace_bpf__destroy(skel); return 6; }
@@ -119,10 +130,19 @@ int main(int argc, char **argv) {
     signal(SIGINT, on_signal); signal(SIGTERM, on_signal);
     struct timespec t0; clock_gettime(CLOCK_MONOTONIC, &t0);
     struct timespec last_check = {0, 0};
+    struct timespec last_hb = t0;
     while (running) {
         int n = ring_buffer__poll(rb, 100);
         if (n < 0 && n != -EINTR) { fprintf(stderr, "[lt-bpf] poll error: %d\n", n); break; }
         struct timespec tn; clock_gettime(CLOCK_MONOTONIC, &tn);
+        if (g_hb) {
+            double since_hb = (tn.tv_sec - last_hb.tv_sec) + (tn.tv_nsec - last_hb.tv_nsec) / 1e9;
+            if (since_hb >= 0.5) {
+                last_hb = tn;
+                fprintf(g_hb, "alive %lld target=%llu\n", (long long)time(NULL), (unsigned long long)target);
+                fflush(g_hb);
+            }
+        }
         if (duration > 0.0) {
             if ((tn.tv_sec - t0.tv_sec) + (tn.tv_nsec - t0.tv_nsec) / 1e9 >= duration) break;
         }
