@@ -98,7 +98,9 @@
 - 真实 VM 截图（Windows Playwright，含中文字体）：artifacts/screenshots/ui-v1.7-*.png：overview light/dark/1366×768/1920×1080/390 mobile、timeline、timeline-search（audit 10 条全库命中）、snapshots、incidents、replay、command-palette 共 12 张；docs/images/ui-v1.7/ 收录 10 张供 README 预览。
 - 实测布局：1440×1000：sidebar 240、topbar 63、hero 1129×136、KPI 4×273×102、cards row 351/300/329 对齐；无横向溢出；页面高度 1436（比 v1.4 1479 更紧凑）；390px sw=390=vw，高度 2973。
 - 字体/对比度：Inter & JetBrains Mono 均加载成功；a11y/对比度 0 违规。
-- 离线测试：91 tests（无后端逻辑改动；最终重跑待记录）；CI 三 job + Release workflow 仍有效；版本 1.7.0 tag 将触发自动 Release。
+- 离线门禁（最终）：**91 tests OK（89 pass + 2 root/bpf skip）**；coverage **48%（4,949 stmts / 2,584 missed；gate 47）**；ruff clean、mypy 31 files Success；R3 replay 48/48 & 33/33 候选对；contract test 更新为 1260/1080/860/600 断点并断言 @font-face/Inter/JetBrains 本地字体与靛蓝/画布 token。
+- **CI（v1.7.0 提交 cc39f8a）**：run **51368421225** completed/success，三 job 全绿：offline-check（91 tests、coverage gate、mypy 零豁免、R3 replay、repo-check、wheel/sdist 含字体打包校验）、ui-e2e（GitHub Actions 上 Chromium + Firefox 各 **61/61**，新 UI/字体/palette/a11y 全过）、bpf-object-build。
+- **Release（tag v1.7.0 → release.yml）**：run **51368978382** completed/success；https://github.com/kakalalaww/LinuxTrace/releases/tag/v1.7.0 ，7 资产全部 uploaded：linuxtrace-1.7.0 wheel 262,767B、sdist 300,009B、report PDF 2,584,418B、DOCX 2,469,047B、submission zip 29,365,922B、tar.gz 29,034,126B、SHA256SUMS.txt；wheel 已含新字体与许可证。报告仍 30 页。
 - 说明：报告草稿重排后仍为 **30 页**（新增 10.9 节概述 v1.7 现代企业控制台，完整设计系统以本文档 + README + CHANGELOG 为准）。
 
 ## 5. 仍可继续精进 / 边界

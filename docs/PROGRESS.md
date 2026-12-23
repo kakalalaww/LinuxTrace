@@ -192,3 +192,9 @@
 - 实测：VM v1.7.0（六服务 active，/api/overview version=1.7.0；字体 200；style 65.7KB/app 86.7KB）；Windows Playwright Chromium 真 VM：console 0 error/warning，Inter/JetBrains Mono 加载 true；1440×1000：sidebar 240、topbar 63、hero 1129×136、KPI 4×273×102、cards 351/300/329、sh 1436、无横向溢出；390 sw=390、sh 2973；E2E 本地 Chromium + Firefox 61/61；真实 VM 新截图 12 张 artifacts/screenshots/ui-v1.7-*.png；docs/images/ui-v1.7/ 10 张。
 - 文档/报告：docs/UPGRADE8.md（逐项复盘/设计系统 tokens/组件清单/实测/边界）；README 预览换 v1.7 新图 + v1.7 条目 + 徽章 1.7.0；CHANGELOG 1.7.0；TESTING/COVERAGE 61 项；check_repo 增 UPGRADE8；报告重排仍 30 页（新增 10.9）；quality 证据与 e2e-report 待最终重生成。
 - 待收尾：重跑 91 tests/coverage/mypy/ruff/R3 replay/E2E 双浏览器 → commit/push → CI 三 job → tag v1.7.0 触发 Release workflow（自动 build/export/checksums/gh release）→ 本地最终导包 → 清理自动化 key/.dev；用户 Chrome 刷新即见 v1.7。未变 P0：live-VM CI、scenarios 拆分；P1/P2 见 UPGRADE7/8 §5；报告 30 页已上限，若要求报告突出新 UI 可替换 10.6。
+
+### 2026-12-23 23:26–23:31 CST — v1.7.0 收尾实测：CI 全绿、自动 Release、最终导包与清理
+- 本地最终门禁：91 tests OK（89+2 skip）；coverage 48%（4,949 / 2,584 missed，gate 47）；ruff clean；mypy 31 files Success；R3 replay 48/48、33/33；repo-check OK（41 required files、55 links、3 YAML）；修复并更新 test_web_ui 断点/新字体 token 契约；E2E 本地 Chromium+Firefox 各 61/61；真实 VM v1.7.0 截图 12 张 & docs/images/ui-v1.7/ 10 张。
+- 提交 **cc39f8a** feat(ui): v1.7 modern enterprise console redesign；推送 main。**CI run 51368421225 completed/success**：offline-checks（91 tests/mypy 零豁免/R3 replay/coverage gate/含字体 wheel 打包）success；ui-e2e（Chromium + Firefox 各 61/61）success；bpf success。
+- tag **v1.7.0** → **Release run 51368978382 completed/success**：https://github.com/kakalalaww/LinuxTrace/releases/tag/v1.7.0 7 资产 uploaded（wheel 262,767B、sdist 300,009B、PDF 2,584,418B 30 页、DOCX 2,469,047B、submission zip 29,365,922B、tar.gz 29,034,126B、SHA256SUMS.txt 762B）。
+- 最终本地导包 LinuxTrace_submission_20261223-232633（zip，含 v1.7 新 UI/字体/UPGRADE8/截图/30 页报告）；报告重排仍 30 页。收尾：保留 VM 运行 v1.7.0、移除自动化 authorized_keys/WSL key/helper/.dev；UI 隧道保留供用户刷新体验；用户 Chrome F5 即见 v1.7.0 新界面。
