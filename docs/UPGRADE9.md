@@ -80,3 +80,12 @@
 - 仍可能可简化：12 来源 chips 可考虑“更多来源”折叠（但会藏功能，暂不）；快照/故障的 raw id 长行仍偏多；zero-candidate 故障（如重置期间采集到的抖动）文案可再引导“去时间线看原始事件”。
 - 未变 P0：live-VM 验收不在 CI（自托管 runner）；scenarios.py 仍 1.7k 行单文件（类型全包零豁免但未拆分）；覆盖率 48%；类型非 strict；未做像素基线/axe 全量/WebKit；仓库 private/个人信息、课程模板/通知/截止、原计划书凭据等外部事项未变。
 - 报告仍 30 页（10.9 已同步为 v1.7→v1.8 收敛说明）。
+
+
+## 7. 交付与 CI/Release 实测（v1.8.0）
+
+- **CI（commit 82c7abb）**：run **51376108902** completed/success，三 job 全绿：offline-checks（91 tests、mypy 零豁免、R3 replay 48/48 & 33 对、coverage gate 47、repo-check、wheel/sdist 含字体打包）success；ui-e2e（Actions 上 Chromium + Firefox 各 **60/60**，含新中文候选与动作回归）success；bpf-object-build success。
+- **Release（tag v1.8.0 → release.yml 自动）**：run **51468281604** completed/success；https://github.com/kakalalaww/LinuxTrace/releases/tag/v1.8.0 共 7 资产 uploaded：linuxtrace-1.8.0-py3-none-any.whl 260,688B、sdist 299,716B、report PDF 2,586,162B（30 页）、DOCX 2,469,294B、submission zip 33,232,325B、tar.gz 32,899,031B（CI 时间戳 20261223-235730）、SHA256SUMS.txt 762B。
+- **本地导包**：artifacts/exports/LinuxTrace_submission_20261224-000223.zip（v1.8.0 源码/新 UI/字体/ui-v1.8 截图/UPGRADE9/30 页报告/quality 证据；tar.gz 同目录）。
+- **运行环境说明**：v1.8.0 于 23:55 CST 已同步到真实 VM 并实测六服务 active / /api/overview version=1.8.0，随后完成真 VM 截图与 bug 复验；过夜后（次日 07:56）实验室 VM SSH 不可达（超时），原 18765 UI 隧道也随之失效。因此当前网页暂时打不开是 VM/隧道不在线，不是 v1.8 代码问题；等 VM 重新开机并重开 ssh -N -L 18765:127.0.0.1:18765 lh034@192.168.41.159 即可。远端自动化 key 因 VM 离线未能在 VM 侧删除，本地自动化 key/.dev 已清理；待 VM 上线应一并移除。
+- 报告 30 页（10.9 已更新为 v1.7→v1.8 收敛说明）；README/TESTING/COVERAGE/CHANGELOG 已同步 60 项 E2E 与 v1.8 状态。

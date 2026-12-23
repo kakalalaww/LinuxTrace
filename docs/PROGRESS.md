@@ -206,3 +206,10 @@
 - **代码/测试**：index 13,522→11,383B（−15.8%）、app.js 86,657→80,486B（−7.1%）、style.css 65,691→58,374B（−11.1%），合计 −15.6KB；grep 确认被删标识 0 命中；contract test 断言这些过度设计 ID 不再出现；E2E 删 4 个 palette、加 2 个收敛/1 个中文候选/1 个动作回归 = 60 项；本地 Chromium 60/60（v1.8.0）、Firefox/其他最终门禁见收尾。
 - **版本/文档**：1.8.0；CHANGELOG 1.8.0；README 徽章/预览换 ui-v1.8 截图 + v1.8 条目 + v1.7 历史标注；TESTING/COVERAGE 60 项；UPGRADE8 顶部历史提示；UPGRADE9 新建；check_repo 增 UPGRADE9；报告重排仍 30 页（10.9 更新为 v1.7→v1.8 + cover）；真 VM 新截图 8 张 artifacts/screenshots/ui-v1.8-* 与 docs/images/ui-v1.8/ 8 张。
 - 待收尾：91 tests/coverage/mypy/ruff/R3 replay/E2E 双浏览器最终重跑 → commit/push → CI → tag v1.8.0 触发 Release workflow → 本地最终导包 → 清理自动化 key/.dev；VM 已运行 v1.8.0（events 3,644/open 0/六服务 active；系用户侧重置/触发后的当前真实状态）。仍 P0 live-VM CI/scenarios 拆分，P1/P2 边界不变；下一步建议做真实新生 5 人任务观察而非继续加功能。
+
+### 2026-12-24 07:56–08:05 CST — v1.8.0 收尾（次日晨）：CI 全绿、自动 Release v1.8.0、VM 离线说明与清理
+- 隔夜恢复检查：commit **82c7abb**（v1.8 反过度设计收敛）的 CI run **51376108902 completed/success**：offline-checks（91 tests/mypy 零豁免/R3 replay/coverage gate/含字体 wheel）success；ui-e2e（Chromium + Firefox 各 60/60，含新收敛/中文候选/动作回归断言）success；bpf success。
+- tag **v1.8.0** → Release run **51468281604 completed/success**；https://github.com/kakalalaww/LinuxTrace/releases/tag/v1.8.0 7 资产 uploaded：wheel 260,688B、sdist 299,716B、PDF 2,586,162B（30 页）、DOCX 2,469,294B、CI submission zip 33,232,325B / tar.gz 32,899,031B（20261223-235730）、SHA256SUMS 762B。
+- 本地最终导包 **LinuxTrace_submission_20261224-000223.zip**（v1.7 之后已生成；含 v1.8 新 UI/中文字段/字体/ui-v1.8 截图/UPGRADE9/30 页报告/quality 证据）。
+- **实验室 VM 过夜后离线**：Windows SSH 隧道进程在会话暂停时被结束/连接拒绝；WSL 探测 192.168.41.159:22 超时（lab VM 可能已关机/休眠）。v1.8.0 在离线前已同步并实测（version=1.8.0、六服务 active、截图与真 VM bug 复验完成）。当前网页 18765 打不开是 VM/隧道不在线，不是 v1.8 回退。待 VM 重新开机后重开隧道即可；远端自动化 key 未能在线删除，需 VM 上线后清理；本地 ~/.lt_vm_pass、~/.ssh/lt_ed25519*、~/lt_vm_exec.py 与 D:/LinuxFinal/.dev 已删除。
+- 记录更新：UPGRADE9 §7 交付/CI/Release/VM 离线说明；本 PROGRESS；最终 docs commit 后重新导出（最终时间戳以 artifacts/exports 最新目录为准）；CI 对 docs commit 再跑一次确认绿。
