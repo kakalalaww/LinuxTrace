@@ -5,7 +5,7 @@ import json
 import os
 
 from ..storage import Store
-from ..timeutil import boot_id, mono_ns, now_us, short_hash, stable_event_id
+from ..timeutil import boot_id, mono_ns, now_us, stable_event_id
 
 
 class BpfEventTail:

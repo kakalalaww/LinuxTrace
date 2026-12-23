@@ -5,10 +5,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.helpers import (BOOT, T0, action_reload, cfg_for, config_changed, probe, state_nginx_reload)
 from linuxtrace.collectors.collector import _handle_boot_change
 from linuxtrace.correlation.engine import analyze, persist_analysis
 from linuxtrace.storage import Store
+from tests.helpers import BOOT, T0, action_reload, cfg_for, config_changed, probe, state_nginx_reload
 
 
 class BootChangeTests(unittest.TestCase):

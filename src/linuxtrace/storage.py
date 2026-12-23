@@ -13,7 +13,7 @@ import json
 import os
 import sqlite3
 from contextlib import contextmanager
-from typing import Any, Iterable
+from typing import Any
 
 from .timeutil import json_dumps, stable_event_id
 
@@ -458,6 +458,71 @@ class Store:
             )
 
     # --------------------------------------------------------------- maintenance
+    def _db_bytes(self) -> int:
+        total = 0
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                total += os.path.getsize(self.db_path + suffix)
+            except OSError:
+                pass
+        return total
+
+    def prune_probe_history(self, cutoff_us: int, dry_run: bool = False, vacuum: bool = False) -> dict:
+        """Delete old probe.result events not referenced by any incident evidence.
+
+        Keeps all incident evidence (FK-protected), candidates, incidents, snapshots,
+        actions, audit/bpf/log/state events; only high-volume probe rows are pruned.
+        This is the bounded-retention path for long-running deployments.  Callers that
+        need a rollback copy should call backup_to() before running with dry_run=False.
+        """
+        if self.readonly:
+            raise RuntimeError("prune requires a writable Store")
+        cutoff_us = int(cutoff_us)
+        candidate_sql = ("SELECT e.event_id FROM events e WHERE e.kind='probe.result' AND e.ts_us < ? "
+                         "AND NOT EXISTS (SELECT 1 FROM incident_evidence ie WHERE ie.event_id = e.event_id)")
+        protected_sql = ("SELECT COUNT(*) FROM events e WHERE e.kind='probe.result' AND e.ts_us < ? "
+                         "AND EXISTS (SELECT 1 FROM incident_evidence ie WHERE ie.event_id = e.event_id)")
+        old_total = int(self.conn.execute("SELECT COUNT(*) FROM events WHERE kind='probe.result' AND ts_us < ?", (cutoff_us,)).fetchone()[0])
+        protected = int(self.conn.execute(protected_sql, (cutoff_us,)).fetchone()[0])
+        deletable = int(self.conn.execute("SELECT COUNT(*) FROM (" + candidate_sql + ")", (cutoff_us,)).fetchone()[0])
+        non_probe_old = int(self.conn.execute("SELECT COUNT(*) FROM events WHERE kind<>'probe.result' AND ts_us < ?", (cutoff_us,)).fetchone()[0])
+        stats = {
+            "cutoff_us": cutoff_us, "dry_run": bool(dry_run), "vacuum": bool(vacuum),
+            "old_probe_events": old_total, "protected_evidence_probe_events": protected,
+            "deletable_probe_events": deletable, "old_non_probe_events_kept": non_probe_old,
+            "events_before": int(self.conn.execute("SELECT COUNT(*) FROM events").fetchone()[0]),
+            "probes_before": int(self.conn.execute("SELECT COUNT(*) FROM probes").fetchone()[0]),
+            "incidents_before": int(self.conn.execute("SELECT COUNT(*) FROM incidents").fetchone()[0]),
+            "db_bytes_before": self._db_bytes(),
+            "deleted_probe_events": 0, "deleted_probe_rows": 0, "events_after": None, "probes_after": None,
+            "incidents_after": None, "db_bytes_after": None,
+        }
+        if dry_run or deletable == 0:
+            stats["events_after"] = stats["events_before"]; stats["probes_after"] = stats["probes_before"]
+            stats["incidents_after"] = stats["incidents_before"]; stats["db_bytes_after"] = stats["db_bytes_before"]
+            return stats
+        with self.conn:
+            # delete child rows first, then parent events; evidence-referenced events are excluded above
+            cur = self.conn.execute("DELETE FROM probes WHERE event_id IN (" + candidate_sql + ")", (cutoff_us,))
+            stats["deleted_probe_rows"] = int(cur.rowcount or 0)
+            cur = self.conn.execute("DELETE FROM events WHERE event_id IN (" + candidate_sql + ")", (cutoff_us,))
+            stats["deleted_probe_events"] = int(cur.rowcount or 0)
+        stats["events_after"] = int(self.conn.execute("SELECT COUNT(*) FROM events").fetchone()[0])
+        stats["probes_after"] = int(self.conn.execute("SELECT COUNT(*) FROM probes").fetchone()[0])
+        stats["incidents_after"] = int(self.conn.execute("SELECT COUNT(*) FROM incidents").fetchone()[0])
+        try:
+            self.conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        except sqlite3.Error:
+            pass
+        if vacuum:
+            try:
+                self.conn.execute("VACUUM")
+                self.conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            except sqlite3.Error as exc:
+                stats["vacuum_error"] = str(exc)
+        stats["db_bytes_after"] = self._db_bytes()
+        return stats
+
     def backup_to(self, dest_path: str) -> None:
         """Consistent SQLite backup (WAL-safe), not a file copy."""
         os.makedirs(os.path.dirname(dest_path) or ".", exist_ok=True)

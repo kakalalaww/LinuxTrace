@@ -9,7 +9,6 @@ from __future__ import annotations
 import ctypes
 import os
 import struct
-from typing import Any
 
 IN_MODIFY = 0x00000002
 IN_ATTRIB = 0x00000004

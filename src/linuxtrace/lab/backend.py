@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 import signal
-import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BODY = b"linuxtrace-ok\n"

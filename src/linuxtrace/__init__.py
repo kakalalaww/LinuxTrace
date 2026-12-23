@@ -1,2 +1,2 @@
 """LinuxTrace: evidence-based Linux config change tracking and fault correlation."""
-__version__ = "1.2.0"
+__version__ = "1.3.0"

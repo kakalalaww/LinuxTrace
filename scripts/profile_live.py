@@ -18,11 +18,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from linuxtrace.config import load_config, DEFAULT_CONFIG_PATH  # noqa: E402
+from linuxtrace.config import DEFAULT_CONFIG_PATH, load_config  # noqa: E402
+from linuxtrace.correlation.engine import analyze  # noqa: E402
+from linuxtrace.correlation.service import load_live_events  # noqa: E402
 from linuxtrace.storage import Store  # noqa: E402
 from linuxtrace.timeutil import boot_id, now_us  # noqa: E402
-from linuxtrace.correlation.engine import analyze  # noqa: E402
-from linuxtrace.correlation.service import analyze_live, load_live_events, live_window_bounds  # noqa: E402
 
 
 def rss_kib():

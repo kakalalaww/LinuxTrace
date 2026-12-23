@@ -20,14 +20,13 @@ from __future__ import annotations
 import difflib
 import hashlib
 import os
-import shutil
 import time
 from typing import Any
 
-from .actions import record_restore_event, reload_nginx, sha256_file, new_action_id
+from .actions import new_action_id, record_restore_event, reload_nginx, sha256_file
 from .collectors.state import collect_service_state, generation_of
 from .storage import Store
-from .timeutil import boot_id, json_dumps, mono_ns, now_us, rand_suffix, stable_event_id
+from .timeutil import now_us, rand_suffix
 
 
 class RestoreError(RuntimeError):
@@ -124,7 +123,6 @@ def plan_restore(store: Store, cfg: dict, snapshot_id: str, expected_current_sha
         if current["sha256"] != expected_current_sha:
             raise RestoreError("current_mismatch", "当前磁盘 sha256 与 --expected-current-sha 不一致（可能发生并发修改）")
     elif latest is not None:
-        latest_matches = (current["state"] if False else None)
         ok_state = ((latest.get("state") == "present" and current["exists"] and current["is_regular"] and current["sha256"] == latest.get("sha256")
                      and current["mode"] == latest.get("mode") and current["uid"] == latest.get("uid") and current["gid"] == latest.get("gid"))
                     or (latest.get("state") == "deleted" and not current["exists"]))

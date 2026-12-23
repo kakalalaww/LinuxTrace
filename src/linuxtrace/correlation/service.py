@@ -10,10 +10,10 @@ full artifacts/events.jsonl and replay for arbitrary offline re-analysis.
 """
 from __future__ import annotations
 
-from .engine import analyze
 from ..storage import Store
 from ..timeutil import boot_id as current_boot_id
 from ..timeutil import now_us
+from .engine import analyze
 
 
 def live_window_bounds(store: Store, cfg: dict, now: int | None = None) -> tuple[int, int]:

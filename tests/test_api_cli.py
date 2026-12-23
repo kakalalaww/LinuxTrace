@@ -18,14 +18,14 @@ import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
-from tests.helpers import (BOOT, action_reload, cfg_for, config_changed, probe, state_nginx_reload)
 from linuxtrace import cli
 from linuxtrace.correlation.engine import analyze, persist_analysis
 from linuxtrace.lab.nginx_config import render_nginx_config
 from linuxtrace.snapshots import SnapshotManager
 from linuxtrace.storage import Store
 from linuxtrace.timeutil import boot_id, now_us
-from linuxtrace.web.server import Handler, STATIC_DIR
+from linuxtrace.web.server import STATIC_DIR, Handler
+from tests.helpers import action_reload, cfg_for, config_changed, probe, state_nginx_reload
 
 
 class ApiCliContractTests(unittest.TestCase):

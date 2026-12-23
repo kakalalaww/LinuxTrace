@@ -14,7 +14,6 @@ import csv
 import hashlib
 import json
 import os
-import platform
 import random
 import shutil
 import signal
@@ -27,18 +26,16 @@ import time
 import traceback
 from datetime import datetime, timezone
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 from linuxtrace import __version__
 from linuxtrace.actions import check_nginx, reload_nginx, sha256_file
 from linuxtrace.collectors.probes import probe_once, target_specs
 from linuxtrace.collectors.state import collect_ports, collect_service_state, generation_of
-from linuxtrace.config import load_config, DEFAULT_CONFIG_PATH
-from linuxtrace.correlation.engine import analyze
+from linuxtrace.config import DEFAULT_CONFIG_PATH, load_config
 from linuxtrace.lab.nginx_config import render_nginx_config
 from linuxtrace.overview import derive_overview
 from linuxtrace.replay import load_events_jsonl, replay_events
-from linuxtrace.restore import RestoreError, restore
+from linuxtrace.restore import restore
 from linuxtrace.snapshots import snapshot_text
 from linuxtrace.storage import Store
 from linuxtrace.timeutil import boot_id, iso_utc, json_dumps, local_time, now_us, rand_suffix, sha256_text
@@ -882,7 +879,7 @@ def scenario_S03(ctx: ScenarioContext):
     v2 = ctx.config_listen_port(listen_port=ctx.cfg["service"]["candidate_port"])
     ctx.write_config(v2, atomic=True)
     new_snap = ctx.wait_new_snapshot(prev_snap["snapshot_id"], timeout=6.0)
-    ev = _config_changed_event(ctx, since_us=ctx.t_start)
+    _config_changed_event(ctx, since_us=ctx.t_start)
     _assert_audit_identity(ctx, ctx.t_start)
     ck = ctx.action_check()
     ctx.add_assert("check_passed_before_reload", ck["action"]["ok"] and ck["action"]["rc"] == 0, {"rc": 0}, {"rc": ck["action"]["rc"], "stderr": ck["action"]["stderr_tail"][:120]})
@@ -950,7 +947,7 @@ def scenario_S04(ctx: ScenarioContext):
     ctx.add_assert("candidate_not_listening", ctx.direct("candidate")["result"] != "ok", "not ok", ctx.direct("candidate")["result"])
     pub = ctx.wait_incident(lambda i: i["domain"] == "publish" and i["kind"] == "config_check_failed", since_us=ctx.t_start, timeout=8.0)
     ctx.wait("check incident candidates", lambda: bool(ctx.get_incident_detail(pub["incident_id"]).get("candidates")), timeout=5.0, interval=0.15)
-    d = _assert_top(ctx, pub["incident_id"], "invalid_configuration", 100)
+    _assert_top(ctx, pub["incident_id"], "invalid_configuration", 100)
     ctx.add_assert("check_failure_is_publish_domain", pub["domain"] == "publish" and pub["status"] == "open", "publish/open", {"domain": pub["domain"], "status": pub["status"]})
     incs = ctx.incidents_since()
     ctx.add_assert("no_business_incident_for_check_failure", not [i for i in incs if i["domain"] == "business"], [], [i["incident_id"] for i in incs])
@@ -1135,7 +1132,7 @@ def scenario_S08(ctx: ScenarioContext):
     ctx.add_assert("config_snapshot_unchanged", ctx.store.latest_snapshot(role="config")["snapshot_id"] == cfg_before["snapshot_id"], cfg_before["snapshot_id"], ctx.store.latest_snapshot(role="config")["snapshot_id"])
     log_ev = ctx.wait_events(lambda e: e["kind"] == "nginx.error" and "permission_denied" in (e["payload"] or {}).get("tags", []), since_us=ctx.t_start, timeout=10.0)
     ctx.add_assert("permission_denied_log_captured", "check.txt" in (log_ev["payload"].get("path") or "") or "check.txt" in (log_ev["payload"].get("message") or ""), "check.txt", {"path": log_ev["payload"].get("path"), "message": (log_ev["payload"].get("message") or "")[:180]})
-    audit_ev = _assert_audit_identity(ctx, ctx.t_start, path_substr="check.txt")
+    _assert_audit_identity(ctx, ctx.t_start, path_substr="check.txt")
     inc = _business_incident_for(ctx, "static", timeout=12.0)
     d = _wait_diagnosis(ctx, inc["incident_id"], "static_permission_changed", 100, ["service_match", "field_match", "activation", "independent_evidence", "time_proximity"])
     d = _assert_top(ctx, inc["incident_id"], "static_permission_changed", 100)
@@ -1183,7 +1180,7 @@ def scenario_S09(ctx: ScenarioContext):
     # now stop backend: both a recent unrelated config change and a real runtime cause exist
     stop_marker = now_us()
     ctx.stop_backend()
-    stop_ev = ctx.wait_events(lambda e: e["kind"] == "service.state" and e["service"] == ctx.cfg["service"]["backend_id"] and (e["payload"] or {}).get("active_state") in ("inactive", "failed"), since_us=stop_marker, timeout=8.0)
+    ctx.wait_events(lambda e: e["kind"] == "service.state" and e["service"] == ctx.cfg["service"]["backend_id"] and (e["payload"] or {}).get("active_state") in ("inactive", "failed"), since_us=stop_marker, timeout=8.0)
     inc = _business_incident_for(ctx, "entry", timeout=12.0)
     d = _wait_diagnosis(ctx, inc["incident_id"], "backend_stopped", 100, ["service_match", "field_match", "activation", "independent_evidence", "time_proximity"])
     d = _assert_top(ctx, inc["incident_id"], "backend_stopped", 100)
@@ -1266,7 +1263,6 @@ def scenario_S11(ctx: ScenarioContext):
     ctx.systemctl("start", ctx.cfg["service"]["collector_unit"])
     gap_ev = ctx.wait_events(lambda e: e["kind"] == "collector.gap", since_us=stop_us, timeout=10.0)
     ctx.add_assert("collector_gap_event_recorded", gap_ev["payload"].get("gap_ms", 0) >= ctx.cfg["collection"]["heartbeat_gap_ms"], f">= {ctx.cfg['collection']['heartbeat_gap_ms']}ms", gap_ev["payload"])
-    snap = ctx.wait_new_snapshot(hb0 and ctx.store.latest_snapshot(role="config")["snapshot_id"], timeout=10.0) if False else None
     # wait for the post-restart snapshot (latest may already be new one); fetch from events instead
     changed = ctx.wait_events(lambda e: e["kind"] == "config.changed" and e["ts_us"] >= start_us and (e["payload"] or {}).get("gap") is True, since_us=start_us, timeout=10.0)
     p = changed["payload"] or {}
@@ -1482,7 +1478,7 @@ def scenario_S16(ctx: ScenarioContext):
     ctx.add_assert("content_changed_flag", (ev["payload"] or {}).get("content_changed") is True, True, (ev["payload"] or {}).get("content_changed"))
     ctx.add_assert("metadata_mode_unchanged", not [m for m in ((ev["payload"] or {}).get("metadata_changes") or []) if m in ("mode", "uid", "gid")], [], (ev["payload"] or {}).get("metadata_changes"))
     ctx.add_assert("config_snapshot_unchanged", ctx.store.latest_snapshot(role="config")["snapshot_id"] == cfg_before["snapshot_id"], cfg_before["snapshot_id"], ctx.store.latest_snapshot(role="config")["snapshot_id"])
-    audit_ev = _assert_audit_identity(ctx, ctx.t_start, path_substr="check.txt")
+    _assert_audit_identity(ctx, ctx.t_start, path_substr="check.txt")
     inc = _business_incident_for(ctx, "static", timeout=14.0)
     d = _wait_diagnosis(ctx, inc["incident_id"], "static_content_changed", 100, ["service_match", "field_match", "activation", "independent_evidence", "time_proximity"])
     d = _assert_top(ctx, inc["incident_id"], "static_content_changed", 100)
@@ -1702,7 +1698,6 @@ def main(argv=None) -> int:
         if c not in SCENARIOS:
             print(f"unknown case {c}", file=sys.stderr); return 2
     summaries = []
-    rc = 0
     for c in cases:
         for r in range(1, args.repeat + 1):
             rid = args.run_id if (args.run_id and len(cases) == 1 and args.repeat == 1) else None

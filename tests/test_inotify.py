@@ -6,8 +6,8 @@ import time
 import unittest
 from pathlib import Path
 
-from tests.helpers import cfg_for
 from linuxtrace.collectors.inotify import InotifyWatcher
+from tests.helpers import cfg_for
 
 
 class InotifyTests(unittest.TestCase):

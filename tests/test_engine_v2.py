@@ -5,9 +5,18 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.helpers import (BOOT, T0, audit_write, cfg_for, make_event, port_closed, probe, static_changed,
-                           static_content_changed, state_backend_stopped, state_nginx_stopped)
 from linuxtrace.correlation.engine import analyze
+from tests.helpers import (
+    T0,
+    audit_write,
+    cfg_for,
+    port_closed,
+    probe,
+    state_backend_stopped,
+    state_nginx_stopped,
+    static_changed,
+    static_content_changed,
+)
 
 RULE5 = {"service_match", "field_match", "activation", "independent_evidence", "time_proximity"}
 
@@ -84,10 +93,10 @@ class StaticContentTests(unittest.TestCase):
     def _events(self, deleted=False):
         t = self.t
         spath = self.cfg["paths"]["static_file"]
-        if deleted:
-            fail = lambda ts: probe(ts, "static", "http_error", 404, False, "http_404")
-        else:
-            fail = lambda ts: probe(ts, "static", "body_mismatch", 200, False, "body_mismatch")
+        def fail(ts):
+            if deleted:
+                return probe(ts, "static", "http_error", 404, False, "http_404")
+            return probe(ts, "static", "body_mismatch", 200, False, "body_mismatch")
         return [
             static_content_changed(t, deleted=deleted, path=spath),
             audit_write(t + 50_000, path=spath, euid=0),

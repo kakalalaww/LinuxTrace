@@ -24,3 +24,9 @@ artifacts/runs/*/db.sqlite3
 artifacts/runs/*/restore-backups/
 artifacts/exports/
 artifacts/bpf/*.jsonl
+
+# local CI/coverage and harness runtime
+.coverage
+htmlcov/
+.coverage.*
+.github/modernize/

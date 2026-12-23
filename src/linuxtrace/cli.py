@@ -4,14 +4,11 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import shutil
 import sys
-import textwrap
 from datetime import datetime, timezone
-from pathlib import Path
 
 from . import __version__
-from .config import ConfigError, load_config, DEFAULT_CONFIG_PATH
+from .config import DEFAULT_CONFIG_PATH, ConfigError, load_config
 from .storage import Store
 from .timeutil import iso_utc, local_time, now_us
 
@@ -199,7 +196,6 @@ def cmd_replay(args) -> int:
     res = replay_events(events, cfg)
     if args.json:
         print(json.dumps({k: v for k, v in res.items() if k != "incidents_full"}, ensure_ascii=False, indent=2)); return 0
-    tz = cfg["display"]["timezone"]
     print(f"回放: {args.input}  事件={res['event_count']}  故障={res['incident_count']}  rule_version={res['rule_version']}")
     for inc in res["incidents"]:
         top = f"{inc['top_candidate']} ({inc['top_score']}, {inc['classification']})" if inc.get("top_candidate") else "(无候选)"
@@ -215,7 +211,7 @@ def cmd_replay(args) -> int:
 
 def cmd_restore(args) -> int:
     cfg = _cfg(args)
-    from .restore import restore, RestoreError
+    from .restore import RestoreError, restore
     store = _open_store(cfg, readonly=False)
     try:
         res = restore(store, cfg, args.snapshot, dry_run=args.dry_run, confirm=args.confirm,
@@ -315,6 +311,51 @@ def cmd_doctor(args) -> int:
     return 0 if ok else 1
 
 
+def cmd_prune(args) -> int:
+    """Plan/perform retention pruning of old probe.result events only.
+
+    Old probe events referenced by incident evidence are never deleted (FK and
+    explicit NOT EXISTS guard).  --confirm writes a consistent backup first,
+    then prunes; --vacuum optionally compacts the SQLite file.
+    """
+    cfg = _cfg(args)
+    days = float(args.older_than_days)
+    if days < 0:
+        print("--older-than-days 必须 >= 0", file=sys.stderr); return 2
+    if args.dry_run and args.confirm:
+        print("--dry-run 与 --confirm 不能同时使用", file=sys.stderr); return 2
+    if not args.dry_run and not args.confirm:
+        print("[prune] 需要显式 --dry-run 预览或 --confirm 执行（默认预览、确认后删除）", file=sys.stderr); return 2
+    if args.confirm and os.geteuid() != 0:
+        print("[prune] --confirm 需要 root 权限（sudo）；Web 无权执行", file=sys.stderr); return 3
+    cutoff = now_us() - int(days * 86400 * 1_000_000)
+    store = _open_store(cfg, readonly=False)
+    backup_path = None
+    try:
+        if args.confirm:
+            bdir = os.path.join(cfg["paths"]["exports_dir"], "prune-backups")
+            os.makedirs(bdir, exist_ok=True)
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+            backup_path = os.path.join(bdir, f"linuxtrace-pre-prune-{stamp}.sqlite3")
+            store.backup_to(backup_path)
+        res = store.prune_probe_history(cutoff, dry_run=bool(args.dry_run), vacuum=bool(args.vacuum and args.confirm))
+    finally:
+        store.close()
+    res["backup_path"] = backup_path
+    res["older_than_days"] = days
+    if args.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2)); return 0
+    print(f"[prune] {'预览（未修改）' if args.dry_run else '已执行'}"
+          f"  older_than={days:g}d  cutoff={local_time(cutoff, cfg['display']['timezone'])}")
+    print(f"  旧 probe 事件={res['old_probe_events']}；受证据保护={res['protected_evidence_probe_events']}；可删除={res['deletable_probe_events']}")
+    if not args.dry_run:
+        print(f"  已删除 probe 事件={res['deleted_probe_events']}、probe 行={res['deleted_probe_rows']}；事件 total {res['events_before']}→{res['events_after']}；incidents {res['incidents_before']}→{res['incidents_after']}")
+        print(f"  DB 字节 {res['db_bytes_before']}→{res['db_bytes_after']}（vacuum={res['vacuum']}）；备份={backup_path}")
+    else:
+        print("  使用 --confirm 才会写备份并删除；可加 --vacuum 回收空间。")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="linuxtrace", description="LinuxTrace — 配置变更追踪与故障关联分析")
     ap.add_argument("--config", default=None, help="配置文件路径（默认 /etc/linuxtrace/config.json 或 LINUXTRACE_CONFIG）")
@@ -328,6 +369,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("action", help="记录式 check/reload"); p.add_argument("kind", choices=["check", "reload"]); p.add_argument("--actor", default=None); p.set_defaults(func=cmd_action)
     p = sub.add_parser("web", help="只读 Web 服务"); p.add_argument("--quiet", action="store_true"); p.set_defaults(func=cmd_web)
     p = sub.add_parser("collector", help="采集"); sp = p.add_subparsers(dest="collector_cmd", required=True); cp = sp.add_parser("run"); cp.add_argument("--once", action="store_true"); cp.add_argument("--max-seconds", type=float, default=None); cp.set_defaults(func=cmd_collector)
+    p = sub.add_parser("prune", help="清理超过保留期的 probe 历史（保护 incident 证据；默认预览需 --confirm）"); p.add_argument("--older-than-days", type=float, default=7.0); p.add_argument("--dry-run", action="store_true"); p.add_argument("--confirm", action="store_true"); p.add_argument("--vacuum", action="store_true"); p.add_argument("--json", action="store_true"); p.set_defaults(func=cmd_prune)
     p = sub.add_parser("doctor", help="环境自检"); p.set_defaults(func=cmd_doctor)
     return ap
 

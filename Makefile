@@ -4,28 +4,53 @@ ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 PY := $(ROOT)/.venv/bin/python
 CLI := $(ROOT)/.venv/bin/linuxtrace
 CONFIG ?= /etc/linuxtrace/config.json
+RUFF ?= ruff
+COVERAGE ?= coverage
 REPEAT ?= 3
 CASE ?= S03
 LIMIT ?= 30
+RETAIN_DAYS ?= 7
 SCENARIO_ARGS ?=
 
-.PHONY: help doctor setup test smoke scenario acceptance lab-up start lab-down bpf-build bpf-test profile-live benchmark report export status events incidents reset
+.PHONY: help doctor setup test smoke scenario acceptance lab-up start lab-down bpf-build bpf-test profile-live benchmark report export status events incidents prune-dryrun reset lint syntax repo-check coverage check ci
 
 help:
 	@echo 'LinuxTrace targets:'
 	@echo '  sudo make setup                安装/重置实验环境（用户、目录、配置、audit 规则、systemd、eBPF 构建、启动）'
 	@echo '  make doctor                    环境自检（必需/可选/权限/服务/端口/BTF）'
 	@echo '  make test                      离线单元测试（不需要 root/真实服务）'
+	@echo '  make lint | syntax | repo-check | coverage | check   开发质量门禁（ruff/语法/完整性/覆盖率；需 dev 工具）'
 	@echo '  make smoke                     服务/HTTP/API/CLI 冒烟检查'
 	@echo '  make lab-up | start | lab-down 启动实验服务 / 启动追踪栈 / 停止（保留证据）'
 	@echo '  sudo make scenario CASE=S03    运行单个真实场景（默认每 run 独立重置运行态）'
-	@echo '  sudo make acceptance REPEAT=3  运行 S01–S14 × REPEAT 正式验收，写 artifacts/runs.csv'
+	@echo '  sudo make acceptance REPEAT=3  运行 S01–S16 × REPEAT 正式验收，写 artifacts/runs.csv'
 	@echo '  make bpf-build | sudo make bpf-test 构建/实测 eBPF bind 采集对照'
 	@echo '  make profile-live              当前 DB 上对比全量/回看窗口分析延迟与 RSS（scripts/profile_live.py）'
 	@echo '  sudo make benchmark            采集开销/吞吐基准（见 docs/EXPERIMENTS.md）'
+	@echo '  make prune-dryrun             预览清理超过 RETAIN_DAYS(默认7) 的旧 probe 事件（保护 incident 证据）'
 	@echo '  make report                    从 artifacts 生成本地汇总报告（Markdown）'
 	@echo '  make export                    生成脱敏交付/回放包到 artifacts/exports/'
 	@echo '  make status | events | incidents   查看运行状态/事件/故障'
+
+lint:
+	$(RUFF) check $(ROOT)/src $(ROOT)/tests $(ROOT)/scripts
+
+syntax:
+	python3 -m compileall -q $(ROOT)/src/linuxtrace $(ROOT)/scripts && echo 'compileall OK'
+	bash -n $(ROOT)/deploy/*.sh $(ROOT)/scripts/*.sh && echo 'bash -n OK'
+	@if command -v node >/dev/null 2>&1; then node --check $(ROOT)/src/linuxtrace/web/static/app.js && echo 'node --check OK'; else echo 'SKIP node --check (node not installed)'; fi
+
+repo-check:
+	PYTHONPATH=$(ROOT)/src python3 $(ROOT)/scripts/check_repo.py
+
+coverage:
+	rm -f $(ROOT)/.coverage
+	PYTHONPATH=$(ROOT)/src $(COVERAGE) run --source=linuxtrace -m unittest discover -s $(ROOT)/tests
+	$(COVERAGE) report -m
+
+check: lint syntax test repo-check
+
+ci: check
 
 doctor:
 	bash scripts/doctor.sh
@@ -60,6 +85,9 @@ bpf-build:
 
 bpf-test:
 	sudo env PYTHONPATH=$(ROOT)/src $(PY) scripts/bpf_test.py
+
+prune-dryrun:
+	sudo env PYTHONPATH=$(ROOT)/src LINUXTRACE_CONFIG=$(CONFIG) $(PY) -m linuxtrace --config $(CONFIG) prune --older-than-days $(RETAIN_DAYS) --dry-run
 
 profile-live:
 	sudo env PYTHONPATH=$(ROOT)/src LINUXTRACE_CONFIG=$(CONFIG) $(PY) scripts/profile_live.py

@@ -2,13 +2,24 @@ from __future__ import annotations
 
 import tempfile
 import unittest
-from pathlib import Path
 
-from tests.helpers import (BOOT, T0, action_check, action_reload, all_ok, audit_write, cfg_for, config_changed,
-                           log_error, make_event, port_opened, probe, state_backend_stopped, state_nginx_reload, static_changed)
 from linuxtrace.config import make_test_config
-from linuxtrace.correlation.engine import analyze, incident_fingerprint, persist_analysis
+from linuxtrace.correlation.engine import analyze, persist_analysis
 from linuxtrace.storage import Store
+from tests.helpers import (
+    BOOT,
+    T0,
+    action_check,
+    action_reload,
+    audit_write,
+    config_changed,
+    log_error,
+    port_opened,
+    probe,
+    state_backend_stopped,
+    state_nginx_reload,
+    static_changed,
+)
 
 
 def _one(incs, predicate=lambda i: True):
@@ -69,7 +80,6 @@ class EngineS03(unittest.TestCase):
             persist_analysis(st, incs, cfg)
             inc = st.list_incidents()[0]
             self.assertEqual(inc["revision"], 1)
-            first_ev = st.get_incident_evidence(inc["incident_id"])
             persist_analysis(st, analyze(st.fetch_events(), cfg), cfg)
             self.assertEqual(st.get_incident(inc["incident_id"])["revision"], 1)
             # late audit arrives -> revision 2 while revision 1 evidence stays retained

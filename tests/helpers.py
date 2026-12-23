@@ -1,7 +1,6 @@
 """Shared test helpers: temp configs, event constructors, fake lab timeline."""
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
 

@@ -6,7 +6,6 @@ Writes artifacts/bpf/summary.json and prints a compact table. Verifies:
 - S05: >=1 (observed 5) nginx bind 127.0.0.1:18081 ret=-98 errno=98 EADDRINUSE captured;
         publish incident bind_conflict score 100; missing_sources empty.
 """
-import glob
 import json
 import os
 import sys

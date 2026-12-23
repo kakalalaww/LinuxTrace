@@ -11,7 +11,6 @@ import json
 import os
 import pwd
 import signal
-import socket
 import sys
 import threading
 import traceback
@@ -171,6 +170,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
         for k, v in (extra or {}).items():
             self.send_header(k, v)
@@ -197,6 +198,8 @@ class Handler(BaseHTTPRequestHandler):
         self.do_POST()
     def do_PATCH(self):
         self.do_POST()
+    def do_OPTIONS(self):
+        self._error(405, "method_not_allowed", "LinuxTrace Web 为只读界面，仅支持 GET/HEAD；恢复请使用本地 CLI")
 
     def _store(self) -> Store:
         try:
@@ -206,6 +209,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         try:
+            if len(self.path) > 4096:
+                raise ApiError(414, "uri_too_long", "请求路径过长")
             u = urlsplit(self.path)
             path = unquote(u.path)
             qs = parse_qs(u.query, keep_blank_values=True)

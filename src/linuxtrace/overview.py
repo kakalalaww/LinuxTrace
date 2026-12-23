@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import json
-import os
-from typing import Any
 
 from .correlation.service import analyze_live
 from .storage import Store
@@ -116,7 +114,6 @@ def derive_overview(store: Store, cfg: dict, incidents: list[dict] | None = None
                        "outcome": outcome, "config_sha256": a["payload"].get("config_sha256")}
         reload_outcomes.append(last_reload)
     active_publish = [i for i in incidents if i.get("domain") == "publish" and i.get("status") == "open"]
-    active_check = [i for i in active_publish if i.get("kind") == "config_check_failed" or i["incident_id"].startswith("pub-check-")]
     running_sha = None
     running_src = "unknown"
     if last_applied is not None:

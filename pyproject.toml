@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "linuxtrace"
+version = "1.3.0"
+description = "Evidence-based Linux configuration-change tracking and fault correlation (Audit + snapshots + Nginx probes + optional eBPF + guarded restore)."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { file = "LICENSE" }
+authors = [{ name = "刘欢 (Liu Huan)" }]
+keywords = ["linux", "auditd", "ebpf", "nginx", "observability", "configuration-management", "fault-localization", "sre"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: System Administrators",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: System :: Systems Administration",
+  "Topic :: System :: Monitoring",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["ruff>=0.6", "coverage>=7.6"]
+
+[project.scripts]
+linuxtrace = "linuxtrace.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"linuxtrace.web" = ["static/*"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py312"
+extend-exclude = ["artifacts", "references", "report", "docs", "bpf", "deploy", "configs", "tests/fixtures"]
+
+[tool.ruff.lint]
+# Pragmatic CI baseline: syntax errors, pyflakes and import order.  Compact one-line
+# assertions in tests (E701/E702) are intentionally allowed in this codebase.
+select = ["E4", "E7", "E9", "F", "I"]
+ignore = ["E701", "E702"]
+
+[tool.coverage.run]
+source = ["linuxtrace"]
+branch = false
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false

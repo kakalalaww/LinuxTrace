@@ -5,7 +5,6 @@ This is a DRAFT layout; the official 学生实验报告格式 - 期末大作业.
 provided. Re-run:  <bundled python with python-docx> scripts/build_report_docx.py
 """
 import re
-import sys
 from pathlib import Path
 
 from docx import Document

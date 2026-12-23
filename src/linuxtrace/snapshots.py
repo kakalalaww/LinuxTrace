@@ -5,12 +5,10 @@ import difflib
 import hashlib
 import os
 import stat
-import time
-from typing import Any
 
 from .nginx_semantics import extract_semantics, semantic_diff
 from .storage import Store
-from .timeutil import boot_id, json_dumps, now_us, stable_event_id
+from .timeutil import boot_id, now_us, stable_event_id
 
 ROLE_FILES = {
     "config": ("config_file", "lt-nginx"),
@@ -78,7 +76,7 @@ def _read_path(path: str, max_bytes: int) -> dict:
         st0 = os.lstat(path)
     except FileNotFoundError:
         base["state"] = "deleted"; return base
-    except PermissionError as exc:
+    except PermissionError:
         base["state"] = "unreadable"; base["error"] = "permission_denied"; return base
     except OSError as exc:
         base["state"] = "unreadable"; base["error"] = type(exc).__name__; return base

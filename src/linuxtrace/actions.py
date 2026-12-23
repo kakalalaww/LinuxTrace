@@ -3,12 +3,10 @@ from __future__ import annotations
 
 import hashlib
 import os
-import shutil
 import subprocess
 import time
-import uuid
 
-from .timeutil import boot_id, json_dumps, mono_ns, now_us, rand_suffix, stable_event_id
+from .timeutil import boot_id, mono_ns, now_us, rand_suffix, stable_event_id
 
 
 def _tail(text: str | None, limit: int = 4000) -> str:

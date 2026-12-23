@@ -10,17 +10,16 @@ lines (and without spawning journalctl).
 from __future__ import annotations
 
 import json
-import os
 import tempfile
 import unittest
 from pathlib import Path
 
-from tests.helpers import cfg_for
-from tests.test_parsers import SAMPLE_CWD, SAMPLE_PATH, SAMPLE_PROCTITLE, SAMPLE_SYSCALL
 from linuxtrace.collectors.audit import AuditTail
 from linuxtrace.collectors.bpf_tail import BpfEventTail
 from linuxtrace.collectors.logs import NginxErrorTail
 from linuxtrace.storage import Store
+from tests.helpers import cfg_for
+from tests.test_parsers import SAMPLE_CWD, SAMPLE_PATH, SAMPLE_PROCTITLE, SAMPLE_SYSCALL
 
 
 def _audit_group(sec: str, serial: int) -> str:

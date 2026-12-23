@@ -22,11 +22,8 @@ Design principles
 from __future__ import annotations
 
 import hashlib
-from collections import defaultdict
 from typing import Any, Iterable
 from urllib.parse import urlsplit
-
-from ..timeutil import boot_id as current_boot_id
 
 BUSINESS_TARGETS = {"entry": "entry_unavailable", "static": "static_unavailable"}
 BUSINESS_TARGET_LABEL = {"entry": "固定入口 /health", "static": "静态页 /static/check.txt"}
@@ -443,7 +440,6 @@ def _candidate_unrelated_config(evs: list[dict], inc: dict, cfg: dict, specific_
     delta = inc["opened_us"] - int(change["ts_us"])
     if 0 <= delta <= recent:
         reasons.append(_reason("time_proximity", 10, change, f"配置变更早于首次失败 {delta / 1_000_000:.2f}s（仅时间接近，不构成字段/运行证据）"))
-    sem = (change.get("payload") or {}).get("semantic_diff", {})
     counter = [{"rule_id": "non_semantic_change", "event_id": change["event_id"],
                 "reason": "listen/upstream 语义字段未变化（或未改运行相关字段），无运行证据支持其为故障原因；仅时间接近"}]
     return _build_candidate("config_changed_unrelated", reasons, False,
@@ -545,7 +541,6 @@ def _evaluate_business_incident(inc: dict, evs: list[dict], cfg: dict) -> dict:
                                 and e["boot_id"] == boot and lo <= int(e["ts_us"]) <= hi])
     missing_sources = _missing_sources_for(evs, boot, lo, hi, has_config_evidence)
     for cand in cands:
-        ce = list(cand.get("counter_evidence") or [])
         me = list(cand.get("missing_evidence") or [])
         if missing_sources:
             me.append("未采集来源：" + ", ".join(missing_sources))

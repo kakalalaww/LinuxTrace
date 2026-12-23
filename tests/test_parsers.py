@@ -1,20 +1,14 @@
 from __future__ import annotations
 
-import json
-import os
 import socket
-import tempfile
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from threading import Thread
 
-from tests.helpers import cfg_for
 from linuxtrace.collectors.audit import _normalise_group, parse_audit_lines
 from linuxtrace.collectors.logs import parse_error_line
 from linuxtrace.collectors.probes import probe_once
 from linuxtrace.collectors.state import parse_ss, ports_payload, state_payload
-from linuxtrace.config import make_test_config
 
 SAMPLE_SYSCALL = 'type=SYSCALL msg=audit(1798004314.909:101): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd0000 a2=0 a3=1b6 items=0 ppid=5000 pid=5555 auid=1000 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=pts0 ses=1 comm="python3" exe="/usr/bin/python3" subj=unconfined key="linuxtrace_lab"'
 SAMPLE_CWD = 'type=CWD msg=audit(1798004314.909:101): cwd="/home/lh034"'

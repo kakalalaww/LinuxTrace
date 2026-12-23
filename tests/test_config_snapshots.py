@@ -2,17 +2,16 @@ from __future__ import annotations
 
 import json
 import os
-import stat
 import tempfile
 import unittest
 from pathlib import Path
 
-from tests.helpers import cfg_for
 from linuxtrace.config import ConfigError, load_config, validate_config
 from linuxtrace.lab.nginx_config import render_nginx_config
 from linuxtrace.nginx_semantics import extract_semantics, semantic_diff
 from linuxtrace.snapshots import SnapshotManager, diff_snapshots, read_object, snapshot_text
 from linuxtrace.storage import Store
+from tests.helpers import cfg_for
 
 
 class ConfigTests(unittest.TestCase):
@@ -119,7 +118,7 @@ class SnapshotTests(unittest.TestCase):
         self.assertTrue(payload["semantic_diff"]["listen_changed"])
         self.assertEqual(payload["semantic_diff"]["listen_after"], [18081])
         diff = diff_snapshots(self.cfg, self.store.get_snapshot("config-0001"), self.store.get_snapshot("config-0002"))
-        self.assertTrue(any(l.startswith("+") and "18081" in l for l in diff["text_diff"]))
+        self.assertTrue(any(line.startswith("+") and "18081" in line for line in diff["text_diff"]))
         self.assertIn("listen", diff["semantic_diff"]["changed_fields"])
         # object content-addressed & readable
         snap = self.store.get_snapshot("config-0002")

@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-checks:
+    name: lint + 72 offline tests + integrity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dev tools (ruff, coverage)
+        run: python3 -m pip install --upgrade pip ruff coverage
+      - name: Ruff lint (E/F/I baseline)
+        run: ruff check src tests scripts
+      - name: Syntax checks (compileall, bash -n, node --check)
+        run: |
+          python3 -m compileall -q src/linuxtrace scripts
+          bash -n deploy/*.sh scripts/*.sh
+          node --check src/linuxtrace/web/static/app.js
+      - name: Offline unit tests with coverage
+        env:
+          PYTHONPATH: src
+        run: |
+          python3 -W ignore::ResourceWarning -m coverage run --source=linuxtrace -m unittest discover -s tests -v
+          python3 -m coverage report -m
+          python3 -m coverage xml -o coverage.xml
+      - name: Repository integrity check
+        run: python3 scripts/check_repo.py
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: coverage.xml
+          if-no-files-found: ignore
+          retention-days: 14
+
+  bpf-object-build:
+    name: eBPF bind object compiles (clang, compile-only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install clang + libbpf headers
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang libbpf-dev libelf-dev
+      - name: Compile sys_enter/exit_bind BPF object
+        run: |
+          make -C bpf bind_trace.bpf.o
+          file bpf/bind_trace.bpf.o || true
+          ls -lh bpf/bind_trace.bpf.o

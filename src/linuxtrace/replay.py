@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from .correlation.engine import analyze
-from .timeutil import json_dumps, stable_event_id
+from .timeutil import stable_event_id
 
 _REQUIRED = ("boot_id", "ts_us", "source", "source_id", "service", "kind", "payload")
 

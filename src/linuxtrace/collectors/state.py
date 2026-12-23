@@ -5,7 +5,6 @@ import os
 import re
 import shutil
 import subprocess
-from typing import Any
 
 
 def _proc_table() -> dict[int, dict]:

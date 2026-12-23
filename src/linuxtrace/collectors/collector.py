@@ -12,7 +12,6 @@ from __future__ import annotations
 import argparse
 import os
 import signal
-import sys
 import time
 import traceback
 
@@ -269,8 +268,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--once", action="store_true", help="run one sample cycle then exit (tests)")
     ap.add_argument("--max-seconds", type=float, default=None)
     args = ap.parse_args(argv)
-    from ..config import DEFAULT_CONFIG_PATH
     import os as _os
+
+    from ..config import DEFAULT_CONFIG_PATH
     cfg = load_config(args.config or _os.environ.get("LINUXTRACE_CONFIG") or DEFAULT_CONFIG_PATH)
     return run_collector(cfg, once=args.once, max_seconds=args.max_seconds)
 

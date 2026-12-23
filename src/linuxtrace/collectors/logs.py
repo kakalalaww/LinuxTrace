@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import os
 import re
-from typing import Any
 
 from ..storage import Store
 from ..timeutil import boot_id, mono_ns, now_us, parse_nginx_time, stable_event_id

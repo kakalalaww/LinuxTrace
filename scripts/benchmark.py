@@ -21,9 +21,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from linuxtrace.config import load_config, DEFAULT_CONFIG_PATH  # noqa: E402
-from linuxtrace.timeutil import rand_suffix, now_us  # noqa: E402
+from linuxtrace.config import DEFAULT_CONFIG_PATH, load_config  # noqa: E402
 from linuxtrace.lab.scenarios import reset_operational_state  # noqa: E402
+from linuxtrace.timeutil import rand_suffix  # noqa: E402
 
 ART = ROOT / "artifacts" / "bench"
 TZ = datetime.now(timezone.utc).astimezone().tzinfo

@@ -5,11 +5,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.helpers import cfg_for
 from linuxtrace.lab.nginx_config import render_nginx_config
 from linuxtrace.restore import RestoreError, plan_restore, restore
 from linuxtrace.snapshots import SnapshotManager
 from linuxtrace.storage import Store
+from tests.helpers import cfg_for
 
 
 class RestoreGuardTests(unittest.TestCase):
@@ -42,7 +42,7 @@ class RestoreGuardTests(unittest.TestCase):
         self.assertEqual(res["stage"], "preview"); self.assertTrue(res["ok"])
         self.assertEqual(res["plan"]["target_sha256"], self.store.get_snapshot("config-0001")["sha256"])
         self.assertEqual(res["plan"]["current_sha256"], self.store.get_snapshot("config-0002")["sha256"])
-        self.assertTrue(any("-" in l and "18081" in l for l in res["plan"]["diff"]))
+        self.assertTrue(any("-" in line and "18081" in line for line in res["plan"]["diff"]))
         self.assertEqual(Path(self.cfg_path).read_bytes(), before)
 
     def test_confirm_requires_explicit_flag(self):
