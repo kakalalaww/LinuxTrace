@@ -21,6 +21,7 @@ cp -a "$ROOT/artifacts/screenshots" "$OUT/4.其他/artifacts/screenshots"
 cp -a "$ROOT/artifacts/bpf" "$OUT/4.其他/artifacts/bpf" 2>/dev/null || true
 cp -a "$ROOT/artifacts/bench" "$OUT/4.其他/artifacts/bench" 2>/dev/null || true
 cp -a "$ROOT/artifacts/perf" "$OUT/4.其他/artifacts/perf" 2>/dev/null || true
+cp -a "$ROOT/artifacts/upgrade3" "$OUT/4.其他/artifacts/upgrade3" 2>/dev/null || true
 for f in runs.csv SUMMARY.md; do [ -f "$ROOT/artifacts/$f" ] && cp -a "$ROOT/artifacts/$f" "$OUT/4.其他/artifacts/$f"; done
 # 5. manifest + credential sanity
 {
