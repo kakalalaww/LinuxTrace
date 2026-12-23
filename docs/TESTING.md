@@ -71,6 +71,13 @@ PYTHONPATH=src python3 scripts/ui_e2e.py    # or make e2e with a dev venv
 3. **bpf-object-build** — clang + libbpf-dev compile bind_trace.bpf.o (compile-only;
    full libbpf/ringbuf execution is verified on the VM by S03/S05).
 
+Observed: first push (68cb7aa) failed before starting any job because an unquoted
+colon in a step name made the workflow YAML invalid (run 51351988652).  Fixed in
+1499372 by quoting/removing it and by adding workflow/dependabot YAML parsing to
+scripts/check_repo.py.  The next run **51352404895** passed all three jobs,
+including the first real Playwright Chromium run in GitHub Actions
+(https://github.com/kakalalaww/LinuxTrace/actions/runs/51352404895).
+
 CI deliberately does not claim to run the root/VM acceptance suite; see
 docs/UPGRADE6.md for the honest gap list and roadmap (self-hosted VM runner).
 

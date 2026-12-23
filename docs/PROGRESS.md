@@ -153,3 +153,10 @@
 - **文档/证据**：artifacts/quality/{coverage,ruff,mypy,tests,repo-check}.txt（待最终再生成一次）；artifacts/ui-e2e/e2e-report.txt + 本地截图（ignore png）；report 28 页；check_repo required 增 UPGRADE6/TESTING/TYPECHECK/CoC/模板/dependabot/ui_e2e；export.sh 加 artifacts/ui-e2e。
 - **待收尾**：commit/push → 观察 3 job CI（含新 ui-e2e 首次在 Actions 跑）→ 记录 run 并修复若失败 → tag v1.5.0 + Release（新导包/28页 PDF）→ 发 topic 补 playwright/e2e → 清理自动化 key/.dev；VM 保持 v1.5.0。仍未解决（UPGRADE6 §5）：live VM 验收不在 CI（P0，自托管 runner）、scenarios.py 1.7k 行/104 mypy 豁免（P0，Protocol+拆分+R4）、覆盖 45% 待升、E2E 单 Chromium/无 axe/像素基线、类型非 strict、发布手工、仓库 private/课程外部信息。
 
+### 2026-12-23 22:07–22:16 CST（14:07–14:16 UTC）— v1.5.0 CI 排障、三 job 全绿、Release 与最终导包
+- 初推 68cb7aa 的 CI run **51351988652** 在启动前失败（0 jobs）：新增 mypy step 名含未加引号冒号 → workflow YAML 非法。真实记录在 UPGRADE6 §6；修复 commit **1499372**（step 名去冒号/加引号；check_repo 新增 workflow/dependabot YAML 解析检查；pyproject dev 加 pyyaml；CI 安装 pyyaml）。
+- 修复后 run **51352404895** completed/success（1499372）：offline-checks（ruff/mypy/79 tests/coverage gate/repo-check/wheel+sdist+install check）success；**ui-e2e（Playwright Chromium + fonts-noto-cjk，51/51）首次在 GitHub Actions success**；bpf-object-build success。Dependabot 动态 run：pip 成功、github_actions 拉镜像失败（非项目 CI；已在 UPGRADE6 注明，后续可重试/关闭该 ecosystem）。
+- tag **v1.5.0** + GitHub Release（新版导包 zip/tar + 28 页 PDF）；最终导包 artifacts/exports/LinuxTrace_submission_<最新时间戳>（含 artifacts/ui-e2e/e2e-report.txt、UPGRADE6/TESTING/TYPECHECK、CODE_OF_CONDUCT/模板/dependabot、28 页报告、R3/upgrade3/quality/bench/perf）。
+- VM：v1.5.0 运行中（79 tests OK、smoke 11/11、六服务 active、API version=1.5.0、live q 实测 audit/connection_refused/nginx/无结果），规则 v2 未变，R3 48 runs/873 断言仍最新规则验收记录。
+- 收尾：仓库 topics 补 playwright/e2e/ci-cd/mypy 等；自动化 WSL key 与 VM authorized_keys 移除、.dev 清理（UI 隧道仍运行，用户刷新浏览器即 v1.5.0 界面，新搜索/导出/深链生效）；仍待用户：仓库 private（含个人信息）公开/邀请老师、正式模板/通知/截止、原计划书凭据；路线图 P0/P1/P2 见 UPGRADE6 §5（live VM 验收进 CI、scenarios 拆分+104 mypy、覆盖提升等）。
+

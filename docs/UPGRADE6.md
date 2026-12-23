@@ -92,8 +92,13 @@
 
 **结论**：本轮把“开源专家最可能一眼质疑”的可验证性缺口补上真材实料——浏览器 E2E 进 CI、全库搜索、深链、导出、打包、类型门禁、覆盖率门禁、社区健康；同时把不能一次解决的 live-VM CI 与 scenarios 架构债明确排在 P0，而不是用“CI 全绿”掩盖。
 
-## 6. CI、Release 与交付（推送后回填）
+## 6. CI、Release 与交付（实测记录）
 
-- CI：待回填（推送后记录 run id、三个 job 结论与失败修复）。
-- Release：v1.5.0 tag + GitHub Release（最新导包 zip/tar + 报告 PDF）。
-- 导包：artifacts/exports/LinuxTrace_submission_<时间戳>.zip（含 v1.5 新源码、E2E 报告、UPGRADE6/TESTING/TYPECHECK、社区文件、**28 页报告**、R3 验收、quality 等）。
+- **CI 首次运行失败（真实记录，不抹掉）**：push 68cb7aa → run **51351988652** 在启动阶段失败、0 jobs；原因是我新增的 mypy step 名中未加引号的冒号（"mypy (gradual: all core modules...)"）让 workflow YAML 非法，Actions 直接拒绝。修复：1499372 给 step 名加引号/去冒号；并给 scripts/check_repo.py 增加 **workflow/dependabot YAML 解析检查**（pyyaml dev 依赖，CI 与本地 repo-check 执行，防止再次推送 0-job 的坏 workflow；本次修复后 repo-check 输出 "workflow/dependabot YAML parses (2 files, jobs checked)"）。
+- **CI 修复后全绿**：run **51352404895** — completed/success（commit 1499372；https://github.com/kakalalaww/LinuxTrace/actions/runs/51352404895）：
+  - Job **158651148301 lint + mypy + 79 offline tests + integrity + packaging — success**（ruff、mypy 31 files、compileall/bash/node、79 测试 + coverage gate 44%、repo-check、wheel/sdist 构建 + wheel 静态资源断言 + 安装 wheel/linuxtrace --version、上传 coverage.xml/dist）
+  - Job **158651147619 Playwright browser E2E (fixture DB, five views) — success**（**首次真实在 GitHub Actions 上跑 Playwright Chromium**：安装 Chromium + fonts-noto-cjk，51/51 检查通过，上传 ui-e2e-screenshots 工件）
+  - Job **158651148603 eBPF bind object compiles — success**
+- **Release**：annotated tag **v1.5.0** + GitHub Release：https://github.com/kakalalaww/LinuxTrace/releases/tag/v1.5.0 （附最新脱敏导包 zip/tar.gz 与 28 页报告 PDF）。
+- **导包**：artifacts/exports/LinuxTrace_submission_<最新时间戳>.zip（含 v1.5 新源码、artifacts/ui-e2e/e2e-report.txt、UPGRADE6/TESTING/TYPECHECK、CODE_OF_CONDUCT/issue/PR 模板/Dependabot、**28 页报告**、R3 48 runs、upgrade3、quality、bench/perf 等）；README/CHANGELOG/WORKLOAD/COVERAGE/API 同步。
+- 备注：Dependabot 自动动态 run 中 pip 更新 job 成功，github_actions 更新 job 在本网络环境拉取镜像失败（与项目 CI 无关，Actions 页可能出现红色动态检查；不伪造成功，后续可重试或视需要关闭该 ecosystem）。
