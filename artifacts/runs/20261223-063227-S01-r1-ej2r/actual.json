@@ -1,0 +1,347 @@
+{
+  "captured_at_us": 1798007552219627,
+  "elapsed_s": 3.721,
+  "observations": {
+    "config_snapshots_before": 1,
+    "config_snapshots_after": 1
+  },
+  "incidents": [],
+  "direct_checks": [
+    {
+      "ts_us": 1798007548505312,
+      "target": "backend",
+      "url": "http://127.0.0.1:19090/health",
+      "business": false,
+      "status_code": 200,
+      "elapsed_ms": 1.704,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798007548518488,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.746,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798007548518685,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.186,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798007548519409,
+      "target": "backend",
+      "url": "http://127.0.0.1:19090/health",
+      "business": false,
+      "status_code": 200,
+      "elapsed_ms": 0.713,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798007549567454,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 2.109,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798007549567981,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.506,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798007549569005,
+      "target": "backend",
+      "url": "http://127.0.0.1:19090/health",
+      "business": false,
+      "status_code": 200,
+      "elapsed_ms": 1.005,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798007552177740,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 4.949,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798007552181675,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 3.868,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798007552215569,
+      "target": "backend",
+      "url": "http://127.0.0.1:19090/health",
+      "business": false,
+      "status_code": 200,
+      "elapsed_ms": 1.138,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798007552216284,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.61,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798007552217814,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 1.225,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798007552218395,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.561,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798007552219238,
+      "target": "backend",
+      "url": "http://127.0.0.1:19090/health",
+      "business": false,
+      "status_code": 200,
+      "elapsed_ms": 0.824,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    }
+  ],
+  "config_state": "baseline",
+  "config_state_label": "基线配置运行中",
+  "disk": {
+    "snapshot_id": "config-0001",
+    "sha256": "6510872ca9c018bed6888bf2d27fdd9a27b62d7d9983573b505987240abe019b",
+    "short_sha": "6510872ca9c0",
+    "ts_us": 1798007548338969,
+    "ts_local": "2026-12-23 14:32:28",
+    "state": "present",
+    "mode": 420,
+    "uid": 0,
+    "gid": 0,
+    "size_bytes": 1157
+  },
+  "running": {
+    "sha256": "6510872ca9c018bed6888bf2d27fdd9a27b62d7d9983573b505987240abe019b",
+    "short_sha": "6510872ca9c0",
+    "snapshot_id": "config-0001",
+    "source": "baseline",
+    "reload": null
+  },
+  "business": {
+    "entry_ok": true,
+    "static_ok": true,
+    "backend_ok": true,
+    "candidate_ok": false
+  },
+  "latest_probes": {
+    "entry": {
+      "ts_us": 1798007551370957,
+      "service": "lt-nginx",
+      "target": "entry",
+      "status_code": 200,
+      "elapsed_ms": 1.312,
+      "result": "ok",
+      "body_match": 1,
+      "error_kind": null,
+      "detail": "",
+      "ts_iso": "2026-12-23T06:32:31.370Z",
+      "ts_local": "2026-12-23 14:32:31"
+    },
+    "static": {
+      "ts_us": 1798007551370957,
+      "service": "lt-nginx",
+      "target": "static",
+      "status_code": 200,
+      "elapsed_ms": 0.944,
+      "result": "ok",
+      "body_match": 1,
+      "error_kind": null,
+      "detail": "",
+      "ts_iso": "2026-12-23T06:32:31.370Z",
+      "ts_local": "2026-12-23 14:32:31"
+    },
+    "candidate": {
+      "ts_us": 1798007551370957,
+      "service": "lt-nginx",
+      "target": "candidate",
+      "status_code": null,
+      "elapsed_ms": 0.203,
+      "result": "conn_refused",
+      "body_match": 0,
+      "error_kind": "connection_refused",
+      "detail": "[Errno 111] Connection refused",
+      "ts_iso": "2026-12-23T06:32:31.370Z",
+      "ts_local": "2026-12-23 14:32:31"
+    },
+    "backend": {
+      "ts_us": 1798007551370957,
+      "service": "lt-backend",
+      "target": "backend",
+      "status_code": 200,
+      "elapsed_ms": 1.034,
+      "result": "ok",
+      "body_match": 1,
+      "error_kind": null,
+      "detail": "",
+      "ts_iso": "2026-12-23T06:32:31.370Z",
+      "ts_local": "2026-12-23 14:32:31"
+    }
+  },
+  "collector": {
+    "heartbeat": {
+      "present": true,
+      "age_ms": 14.0,
+      "stale": false,
+      "stale_after_ms": 3000,
+      "pid": 27630,
+      "cycles": 4,
+      "last_cycle_us": 1798007551370957,
+      "boot_id": "f052cded-28c4-4e2c-b910-ee7ebfce9c7d",
+      "inotify": true
+    },
+    "sources": {
+      "audit": {
+        "configured": true,
+        "cursor_present": true,
+        "last_poll_us": 1798007552221279,
+        "last_poll_age_ms": 14.6
+      },
+      "nginx_error": {
+        "configured": true,
+        "cursor_present": true,
+        "last_poll_us": 1798007548341749,
+        "last_poll_age_ms": 3894.1
+      },
+      "journal": {
+        "configured": true,
+        "cursor_present": true,
+        "last_poll_us": 1798007551370957,
+        "last_poll_age_ms": 864.9
+      },
+      "bpf": {
+        "configured": true,
+        "cursor_present": true,
+        "last_poll_us": 1798007548341840,
+        "last_poll_age_ms": 3894.0
+      },
+      "inotify": {
+        "configured": true,
+        "active": true
+      }
+    },
+    "gaps": {
+      "count": 0,
+      "last_gap_us": null,
+      "last_gap": null
+    }
+  },
+  "cleanup": {
+    "ok": true,
+    "steps": [
+      "killed port holder if owned",
+      "backend healthy",
+      "static 0644 healthy",
+      "config already baseline",
+      "healthy + incidents resolved"
+    ],
+    "errors": []
+  }
+}

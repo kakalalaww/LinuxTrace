@@ -1,0 +1,174 @@
+[
+  {
+    "name": "baseline_before_action",
+    "ok": true,
+    "expected": true,
+    "actual": true,
+    "detail": ""
+  },
+  {
+    "name": "new_static_snapshot_mode_600",
+    "ok": true,
+    "expected": {
+      "mode": "0600",
+      "same_content": true
+    },
+    "actual": {
+      "mode": "0600",
+      "same_content": true
+    },
+    "detail": ""
+  },
+  {
+    "name": "metadata_changes_mode_recorded",
+    "ok": true,
+    "expected": [
+      "mode"
+    ],
+    "actual": [
+      "mode"
+    ],
+    "detail": ""
+  },
+  {
+    "name": "content_unchanged_flag",
+    "ok": true,
+    "expected": false,
+    "actual": false,
+    "detail": ""
+  },
+  {
+    "name": "config_snapshot_unchanged",
+    "ok": true,
+    "expected": "config-0001",
+    "actual": "config-0001",
+    "detail": ""
+  },
+  {
+    "name": "permission_denied_log_captured",
+    "ok": true,
+    "expected": "check.txt",
+    "actual": {
+      "path": "/var/lib/linuxtrace-lab/www/static/check.txt",
+      "message": "*575 open() \"/var/lib/linuxtrace-lab/www/static/check.txt\" failed (13: Permission denied), client: 127.0.0.1, server: _, request: \"GET /static/check.txt HTTP/1.1\", host: \"127.0.0.1"
+    },
+    "detail": ""
+  },
+  {
+    "name": "audit_identity_auid_known",
+    "ok": true,
+    "expected": "auid non-null",
+    "actual": 1000,
+    "detail": ""
+  },
+  {
+    "name": "audit_identity_euid_root",
+    "ok": true,
+    "expected": 0,
+    "actual": 0,
+    "detail": ""
+  },
+  {
+    "name": "audit_identity_exe_python",
+    "ok": true,
+    "expected": "python*",
+    "actual": "/usr/bin/python3.12",
+    "detail": ""
+  },
+  {
+    "name": "top_candidate_is_static_permission_changed",
+    "ok": true,
+    "expected": "static_permission_changed",
+    "actual": "static_permission_changed",
+    "detail": "score=100"
+  },
+  {
+    "name": "top_score_exact",
+    "ok": true,
+    "expected": 100,
+    "actual": 100,
+    "detail": ""
+  },
+  {
+    "name": "top_is_strong_with_runtime_evidence",
+    "ok": true,
+    "expected": "strong + runtime_evidence",
+    "actual": "strong runtime=True",
+    "detail": ""
+  },
+  {
+    "name": "top_has_no_counter_evidence",
+    "ok": true,
+    "expected": [],
+    "actual": [],
+    "detail": ""
+  },
+  {
+    "name": "no_entry_or_config_candidate",
+    "ok": true,
+    "expected": "only static permission",
+    "actual": [
+      "static_permission_changed"
+    ],
+    "detail": ""
+  },
+  {
+    "name": "entry_still_healthy",
+    "ok": true,
+    "expected": "ok",
+    "actual": "ok",
+    "detail": ""
+  },
+  {
+    "name": "static_direct_403",
+    "ok": true,
+    "expected": {
+      "result": "http_error",
+      "status": 403
+    },
+    "actual": {
+      "result": "http_error",
+      "status": 403,
+      "error_kind": "http_403"
+    },
+    "detail": ""
+  },
+  {
+    "name": "nginx_worker_unchanged_no_reload_required",
+    "ok": true,
+    "expected": "workers:28262:505692",
+    "actual": "workers:28262:505692",
+    "detail": ""
+  },
+  {
+    "name": "no_entry_incident",
+    "ok": true,
+    "expected": [],
+    "actual": [],
+    "detail": ""
+  },
+  {
+    "name": "no_publish_incident",
+    "ok": true,
+    "expected": [],
+    "actual": [],
+    "detail": ""
+  },
+  {
+    "name": "permission_restored_resolves_incident",
+    "ok": true,
+    "expected": "resolved+ok",
+    "actual": {
+      "status": "resolved",
+      "static": "ok"
+    },
+    "detail": ""
+  },
+  {
+    "name": "cleanup_ok",
+    "ok": true,
+    "expected": true,
+    "actual": true,
+    "detail": ""
+  }
+]

@@ -1,0 +1,4 @@
+[2026-12-23T06:33:52.483Z] === ensure baseline for S12 ===
+[2026-12-23T06:33:52.495Z] CMD ensure backend active rc=0 argv=['systemctl', 'start', 'lt-backend.service']
+[2026-12-23T06:33:53.536Z] baseline ready: snapshot=config-0001 sha=6510872ca9c0 worker_gen=workers:28834:509992 t_start=1798007633536773
+[2026-12-23T06:33:53.552Z] cleanup result ok=True errors=[]

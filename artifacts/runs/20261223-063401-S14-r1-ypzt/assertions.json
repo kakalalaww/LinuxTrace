@@ -1,0 +1,114 @@
+[
+  {
+    "name": "baseline_before_action",
+    "ok": true,
+    "expected": true,
+    "actual": true,
+    "detail": ""
+  },
+  {
+    "name": "jitter_produced_exactly_one_failed_probe",
+    "ok": true,
+    "expected": 1,
+    "actual": 1,
+    "detail": ""
+  },
+  {
+    "name": "single_failure_did_not_open_incident",
+    "ok": true,
+    "expected": [],
+    "actual": [],
+    "detail": ""
+  },
+  {
+    "name": "entry_healthy_after_jitter",
+    "ok": true,
+    "expected": "ok",
+    "actual": {
+      "entry": "ok",
+      "backend": "ok"
+    },
+    "detail": ""
+  },
+  {
+    "name": "top_candidate_is_backend_stopped",
+    "ok": true,
+    "expected": "backend_stopped",
+    "actual": "backend_stopped",
+    "detail": "score=100"
+  },
+  {
+    "name": "top_score_exact",
+    "ok": true,
+    "expected": 100,
+    "actual": 100,
+    "detail": ""
+  },
+  {
+    "name": "top_is_strong_with_runtime_evidence",
+    "ok": true,
+    "expected": "strong + runtime_evidence",
+    "actual": "strong runtime=True",
+    "detail": ""
+  },
+  {
+    "name": "top_has_no_counter_evidence",
+    "ok": true,
+    "expected": [],
+    "actual": [],
+    "detail": ""
+  },
+  {
+    "name": "sustained_failure_opened_exactly_one_incident",
+    "ok": true,
+    "expected": 1,
+    "actual": [
+      [
+        "inc-entry-1798007648471696",
+        "entry"
+      ]
+    ],
+    "detail": ""
+  },
+  {
+    "name": "stays_one_open_incident_while_failing",
+    "ok": true,
+    "expected": 1,
+    "actual": 1,
+    "detail": ""
+  },
+  {
+    "name": "multiple_consecutive_failures_observed",
+    "ok": true,
+    "expected": ">=3",
+    "actual": 4,
+    "detail": ""
+  },
+  {
+    "name": "sustained_incident_resolved_once",
+    "ok": true,
+    "expected": "resolved",
+    "actual": "resolved",
+    "detail": ""
+  },
+  {
+    "name": "no_extra_incidents_after_recovery",
+    "ok": true,
+    "expected": 1,
+    "actual": [
+      [
+        "inc-entry-1798007648471696",
+        "entry",
+        "resolved"
+      ]
+    ],
+    "detail": ""
+  },
+  {
+    "name": "cleanup_ok",
+    "ok": true,
+    "expected": true,
+    "actual": true,
+    "detail": ""
+  }
+]

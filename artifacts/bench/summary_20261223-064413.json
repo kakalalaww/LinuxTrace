@@ -1,0 +1,48 @@
+{
+  "run_id": "bench-20261223-064413-6xpb",
+  "warmup_s": 3.0,
+  "measure_s": 12.0,
+  "repeat": 3,
+  "concurrency": 8,
+  "groups": {
+    "off": {
+      "rps_median": 3409.18,
+      "p95_ms_median": 2.57,
+      "host_cpu_pct_median": 152.41,
+      "collector_cpu_pct_median": 0.0,
+      "bpf_cpu_pct_median": 0.0,
+      "collector_rss_mib_median": 0.0,
+      "bpf_rss_mib_median": 0.0,
+      "db_delta_bytes_median": 32768,
+      "errors_total": 70
+    },
+    "collector": {
+      "rps_median": 3234.22,
+      "p95_ms_median": 2.68,
+      "host_cpu_pct_median": 127.08,
+      "collector_cpu_pct_median": 2.75,
+      "bpf_cpu_pct_median": 0.0,
+      "collector_rss_mib_median": 28.96,
+      "bpf_rss_mib_median": 0.0,
+      "db_delta_bytes_median": 1597936,
+      "errors_total": 89
+    },
+    "collector_bpf": {
+      "rps_median": 3201.3,
+      "p95_ms_median": 2.75,
+      "host_cpu_pct_median": 124.99,
+      "collector_cpu_pct_median": 2.67,
+      "bpf_cpu_pct_median": 0.0,
+      "collector_rss_mib_median": 27.88,
+      "bpf_rss_mib_median": 2.89,
+      "db_delta_bytes_median": 2982136,
+      "errors_total": 91
+    }
+  },
+  "scope_note": "reduced from plan 30s+120s due course time; real VM measurements only",
+  "host": {
+    "cpu_count": 2,
+    "kernel": "6.8.0-163-generic",
+    "os": "Ubuntu 24.04.5 LTS"
+  }
+}

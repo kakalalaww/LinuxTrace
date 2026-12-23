@@ -675,7 +675,9 @@ class ScenarioContext:
                 for f in rb.iterdir():
                     try:
                         if f.is_file() and f.stat().st_mtime >= cutoff:
-                            shutil.copy2(f, outdir / f.name)
+                            dst = outdir / f.name
+                            shutil.copy2(f, dst)
+                            os.chmod(dst, 0o644)  # backups are config copies (no secrets); readable for artifact export
                     except OSError:
                         pass
         except Exception:

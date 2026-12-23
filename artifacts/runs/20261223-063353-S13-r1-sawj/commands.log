@@ -1,0 +1,10 @@
+[2026-12-23T06:33:54.419Z] === ensure baseline for S13 ===
+[2026-12-23T06:33:54.429Z] CMD ensure backend active rc=0 argv=['systemctl', 'start', 'lt-backend.service']
+[2026-12-23T06:33:55.478Z] baseline ready: snapshot=config-0001 sha=6510872ca9c0 worker_gen=workers:28834:509992 t_start=1798007635478275
+[2026-12-23T06:33:55.492Z] wrote config content sha=64c96233c73d mode=0644 atomic replace
+[2026-12-23T06:33:55.909Z] action check rc=0 ok=True action_id=act-20261223-063355-jcdq
+[2026-12-23T06:33:55.926Z] action reload rc=0 ok=True action_id=act-20261223-063355-b99y
+[2026-12-23T06:34:00.673Z] wrote config content sha=785cd28886d4 mode=0644 atomic replace
+[2026-12-23T06:34:01.126Z] S13 invalid restore result stage=blocked ok=False action=restore-20261223-063401-wtdh
+[2026-12-23T06:34:01.204Z] cleanup restore stage=applied ok=True action=restore-20261223-063401-hwfj
+[2026-12-23T06:34:01.536Z] cleanup result ok=True errors=[]
