@@ -70,3 +70,12 @@
 - 当前 VM 状态：手工演示后基线 config-0007/运行一致，0 open incidents，4 resolved（演示 DB；非正式 42 runs 数据）。正式 42 runs 保留在 artifacts/runs。
 - 下一步（收尾）：报告草稿/Word/PDF 尝试、export 打包、本地/VM worktree 清理临时文件、最终复核提交与交付说明。
 
+### 2026-12-23 15:05–15:15 CST（07:05–07:15 UTC）— 报告草稿、导出、最终提交
+- 报告：report/LinuxTrace_实验报告_草稿.md（约 31.9k 字符，含 9 张真实截图）；用 python-docx 构建 DOCX（scripts/build_report_docx.py）并转 PDF 18 页（<30 页，但字体/模板为草稿版；缺 Courier 仅等宽字体提示，不影响中文正文）。PDF/DOCX 已加入 report/。
+- artifacts：本地 artifacts/runs 已清为正式 42 dirs（非正式 r1/开发 run 在 artifacts/dev-runs/local-archive；VM 在 artifacts/dev-runs）；artifacts/runs.csv 42 行（commit 114516c），SUMMARY.md/bpf/summary.json/bench 均为正式/实测；screenshots 15 张正式图（test-overview 弃用）；references/mhtml 8 份。
+- 代码/文档最终提交 c8093cf（含报告、截图、正式 artifacts、UI evidence normalization、EXPERIMENTS/WORKLOAD/README 更新）；114516c 为正式验收时 commit，之后只有展示层归一化/文档/产物变动（不改变引擎/实测数据）。
+- 本地最终检查：compileall OK、node --check OK、unittest 46（45 pass + 1 skip on WSL non-root；VM root 46 OK 早前）；.gitignore 排除 .venv/bpf build/DB备份/restore-backups/exports/dev-runs，正式 events/assertions/截图/报告可复算。
+- 导出：scripts/export.sh 生成 artifacts/exports/LinuxTrace_submission_<timestamp>/（1.实验报告、2.参考资料 MHTML、3.项目文件、4.其他 artifacts 42 runs+截图+bench+bpf+runs.csv+SUMMARY）以及同名 .zip/.tar.gz（约 14MB）；导出不含原始计划书/凭据/.venv/.git/build产物/临时身份密钥。最终包以 artifacts/exports/ 最新时间戳为准。
+- 结束状态：VM 运行态为手工演示 S02→S03→S05→S09 后的基线（config-0007 内容=基线 sha 6510872…、运行一致、0 open、4 resolved 演示历史；非正式 42 runs 数据），五服务 active；WSL/Windows .dev 临时管理文件待最终清理（含私钥副本，不属于交付）。
+- 待向老师/学委确认：当前 24 级/26-27-1 正式通知、学生实验报告格式 - 期末大作业.doc、截止/命名/班级打包、AI 辅助与开源引用政策；本报告草稿/导出包仅为技术交付与待套模板版本，不代表已完成正式报名式提交。
+
