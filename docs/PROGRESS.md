@@ -91,6 +91,6 @@
 
 ### 2026-12-23 17:26–17:32 CST（09:26–09:32 UTC）— R2 收尾与最终交付（v1.1.0）
 - R2 正式验收 42/42、744 断言、commit c3d86c9 完成后：make bpf-test/report 重生成（S03 20261223-092117-S03-r3-xdqc；S05 20261223-092205-S05-r3-s6n9）；artifacts 全部拉回本地，本地 artifacts/runs 清为 R2 42 dirs（旧 local formal-r3 移至 dev-runs/formal-r3-prev）；bench v1/v2、bpf upgrade_cgroup_refresh、perf profile 归档；docs/UPGRADE2.md 新增；DESIGN/README/EXPERIMENTS/WORKLOAD/report 更新；报告重建 **20 页 PDF**（含第九章；<30 页；草稿未套官方模板，缺 Courier 仅等宽字体提示）；单测 57（VM root 57 OK；WSL 55+2skip）；VM 最终 smoke 11/11、五服务 active、collector RSS 29,324KiB（R2 后约6min）、0 open。
-- Git：c3d86c9（upgrade2 code/tests） → 2a5b388（R2 artifacts/docs/report）；导出 artifacts/exports/LinuxTrace_submission_20261223-172918.zip/.tar.gz（约15/14MB，旧 15:10 导出已移除）；导出不含 .git/.github/.venv/原计划书/临时密钥。
+- Git：c3d86c9（upgrade2 code/tests） → 2a5b388（R2 artifacts/docs/report）；导出 artifacts/exports/LinuxTrace_submission_<时间戳>.zip/.tar.gz（以 artifacts/exports/ 最新时间戳为准；约15MB，含 perf 证据；旧导出已移除）；导出不含 .git/.github/.venv/原计划书/临时密钥。
 - 最终状态：本地工作区 commit 2a5b388（+本收尾文档提交）；VM 运行态为 R2 后基线；旧 formal 42 与失败样本保留 dev-runs；待仍只有外部正式模板/当前通知/截止/命名/AI 政策确认。
 
