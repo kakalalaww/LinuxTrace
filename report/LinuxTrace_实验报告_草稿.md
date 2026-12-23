@@ -10,7 +10,7 @@
 | 实验环境 | 实验 VM 192.168.41.159：Ubuntu 24.04.5 LTS / Linux 6.8.0-163-generic x86_64 / 2 vCPU / 7894 MiB / 根盘 19G |
 | 完成日期 | 2026-12-23 |
 | 正式验收（最终 R3，v1.2.0，rule v2） | **S01–S16 × 3：48/48 run 通过，873/873 断言通过，48/48 cleanup ok；commit a3f1500**（artifacts/runs.csv、docs/EXPERIMENTS.md 第11节；R2 42/744、R1 42/741 历史见 docs 与 dev-runs） |
-| 升级迭代 | 首轮 v1.0.0（15:11 CST）；第二轮 v1.1.0（17:01–17:35，docs/UPGRADE2.md）；第三轮 **v1.2.0 / rule_version v2**（20:02–20:25，docs/UPGRADE3.md）：新候选 nginx_stopped/static_content_changed + 真实场景 S15/S16、eBPF 心跳健康、boot_id 变化旧 open 未确认关闭、cleanup 自愈、整机 reboot 实测、65 单测 |
+| 升级迭代 | 首轮 v1.0.0（15:11 CST）；第二轮 v1.1.0（17:01–17:35，docs/UPGRADE2.md）；第三轮 **v1.2.0 / rule_version v2**（20:02–20:25，docs/UPGRADE3.md）：新候选 nginx_stopped/static_content_changed + 真实场景 S15/S16、eBPF 心跳健康、boot_id 变化旧 open 未确认关闭、cleanup 自愈、整机 reboot 实测、65 单测；第四轮 **v1.3.0 工程化发布**（20:40 后）：GitHub 私有仓库 + Actions CI 全绿、MIT/贡献/安全/变更文档、pyproject、ruff 基线与死代码清理、72 单测、实测覆盖率、安全 probe 保留清理 prune、Web 安全头/契约测试、API/运维文档与真截图 README（见第 10.5 节/UPGRADE4） |
 
 > **模板声明：** 本稿为按实验事实整理的完整草稿，**尚未套用** 学生实验报告格式 - 期末大作业.doc（文件夹未提供；25-26-1 往届 PDF 的模板/日期不当作 24 级正式要求）。正式提交前请套用最新模板、核对封面/页码/命名/截止/参考归档/AI 与开源披露。文中所有成绩型数字来自 artifacts 实测，不把计划数当实测。
 
@@ -349,6 +349,19 @@ v2 实跑 17:16:21–17:18:59 CST，口径同 v1（warmup 3s、measure 12s、rep
 - 总结：第三轮补齐了“Web 服务本身宕机”和“静态内容损坏/删除”两个核心诊断盲区，统一 static 证据完整性语义，修复失败清理与 bpf 健康真相，并以真实 reboot 验证重启持久化与旧 open 的谨慎处理。仍未覆盖 Nginx 卡死但 active、上游慢超时、磁盘满、多日/多次重启/断电、跨发行版/内核、正式模板/当前通知；详见 UPGRADE3/EXPERIMENTS。
 
 
+### 10.5 v1.3.0 工程化发布与 GitHub 开源质量（20:40 后）
+
+- **触发/研判**：按 GitHub 社区专家标准复审，前三轮存在远程托管缺失、无 CI、无 LICENSE/贡献/安全/变更文档、无 pyproject/API/运维文档、无 lint/覆盖率证据、无数据保留策略、Web 安全契约无测试、README 无截图/badge 等工程短板；逐项补齐并如实记录剩余架构债（docs/UPGRADE4.md）。
+- **GitHub**：仓库 **https://github.com/kakalalaww/LinuxTrace**（账号 kakalalaww；因含姓名/学号/内网实验地址，当前设为 **private**，可改 public 或邀请老师；公开前请确认隐私）；已配置描述与 topics（linux/auditd/ebpf/nginx/observability/configuration-management/fault-localization/sre/python）；历史提交已推送，v1.3.0 以 tag/release 发布（含 zip 与报告 PDF 资产）。
+- **CI（.github/workflows/ci.yml）**：GitHub Actions run **51337304408 — completed/success**（2026-12-23 20:54 CST 首推一次通过）：Job lint + 72 offline tests + integrity（ruff E/F/I、compileall、bash -n、node --check、72 测试 + coverage、repo-check）12 步全 success；Job eBPF bind object compiles（clang/libbpf-dev 编译 bind_trace.bpf.o，compile-only）全 success。CI 不假装跑真实 VM 验收（那需 root/nginx/auditd/eBPF 专用 runner；48-run 实测记录独立保留）。
+- **静态质量**：pyproject.toml（版本 1.3.0、Python≥3.12、MIT、dev 依赖、console script、web package data、ruff/coverage 配置）；ruff E/F/I 基线从 609 项→0（自动修 import/未用 import 77 项 + 手动修未用变量/死代码/lambda 赋值等 17 项，含 if False 死代码）；ruff check 全部通过。scripts/check_repo.py 校验必需文件、版本/JSON/rule v2、48 run 目录与 873 断言完整性、40 个相对 Markdown 链接、bash/node 语法、明显凭据字面量；通过。
+- **测试/覆盖率**：单测 65→**72**（新增 tests/test_prune 3、tests/test_web_security 4；VM root **72 OK**，WSL 70 pass+2 skip）；实测离线覆盖率 **44% 总体**（4,922 stmts/2,736 missed）：规则引擎 **92%**、storage 85%、snapshots 87%、audit parser 85%、logs 88%、inotify 87%、server 74%、overview 79%；restore 32%（root 路径由 VM 验收覆盖）；scenarios/collector/journal 为 live-only（48 真实运行覆盖，不做虚假 mock 覆盖率），详见 docs/COVERAGE.md 与 artifacts/quality/coverage.txt。
+- **数据生命周期（新能力）**：Store.prune_probe_history + linuxtrace prune --older-than-days N --dry-run|--confirm [--vacuum] [--json]：只删“旧于阈值且未被 incident_evidence 引用”的 probe.result 事件及 probes 行，incident/候选/证据/快照/动作/audit/bpf/nginx/日志/state 全保留，FK+NOT EXISTS 双保护；confirm 需 root 且先备份到 exports/prune-backups/；幂等、可 VACUUM。VM 生产 DB 7 天 dry-run：旧 probe 0、可删 0（数据均在窗口内，未改生产）；**真实规模副本验证**：events 8,491→46、删除 8,445 旧 probe，3 个证据引用 probe 保留，incidents 2/evidence 20/snapshots 4/actions 1 全保留、证据缺失 0；无 vacuum 时 DB 仍 7.86MB，加 vacuum 后 7,925,760→208,896 bytes（约 −97.4%）。证据 artifacts/quality/prune_live_copy.txt。
+- **Web 安全**：新增 Permissions-Policy、Cross-Origin-Resource-Policy；OPTIONS→405；URI>4096→414；静态 allowlist/traversal 保持 404；新增 4 项安全契约测试；VM 实测响应头/OPTIONS/API health（1.3.0/rule v2/events 8403）通过，smoke 11/11。
+- **文档/展示**：MIT LICENSE、CONTRIBUTING、SECURITY（威胁模型/报告渠道/边界）、CHANGELOG（1.0.0–1.3.0）、docs/API.md、docs/OPERATIONS.md、docs/COVERAGE.md、docs/UPGRADE4.md；README badges（CI/License/Python/Version/Tests）+ docs/images 真实截图（总览、S03 证据链、S09 反证、实时总览）+ Quality gates/运维入口。版本 1.3.0；规则/场景/正式 artifacts 未变（rule v2，R3 48 runs/873 断言/commit a3f1500 仍为最新规则实测记录）。
+- **仍未解决（不假装解决）**：仓库 private/个人信息待用户决定；scenarios.py 1,724 行单文件、无 mypy/pyright/属性测试、无 shellcheck 全量；CI 无法自动启动真实 VM 验收；覆盖率总体 44%；prune 只清旧 probe、未启用定时任务；外部正式模板/通知/截止仍待确认。
+
+
 ## 参考资料
 
 （网页均由 Chrome 保存为 MHTML，位于 references/mhtml/；编号与正文一致，访问日期 2026-12-23）
@@ -370,8 +383,9 @@ v2 实跑 17:16:21–17:18:59 CST，口径同 v1（warmup 3s、measure 12s、rep
 |---|---|
 | 源码 | /home/lh034/LinuxTrace（Windows D:\LinuxFinal\LinuxTrace）；src、bpf、configs、deploy、tests、scripts、Makefile、README |
 | 正式验收（R3） | artifacts/runs.csv（48行，commit a3f1500，rule v2，873 断言）；artifacts/runs/<run_id>/（48 dirs；events.jsonl、assertions、expected/actual、commands、metrics、probes、db.sqlite3、restore-backups）；artifacts/upgrade3/（整机 reboot 前后证据与 DB 备份） |
-| 汇总/对照 | artifacts/SUMMARY.md（R3）；artifacts/bpf/summary.json（R3）；artifacts/bench/bench_20261223-064413.csv（v1）+ bench_20261223-091621.csv/summary（v2）；artifacts/perf/lookback_profile_*.json；artifacts/bpf/upgrade_cgroup_refresh/；artifacts/upgrade3/ |
+| 汇总/对照 | artifacts/SUMMARY.md（R3）；artifacts/bpf/summary.json（R3）；artifacts/bench/bench_20261223-064413.csv（v1）+ bench_20261223-091621.csv/summary（v2）；artifacts/perf/lookback_profile_*.json；artifacts/bpf/upgrade_cgroup_refresh/；artifacts/upgrade3/；artifacts/quality/{coverage,ruff,repo-check,tests,prune_live_copy}.txt；GitHub Actions run 51337304408 |
 | 截图 | artifacts/screenshots/ 15张；参考 references/mhtml/ 8份 |
-| 文档 | README、AGENTS、docs/{WORKLOAD,EXPERIMENTS,DESIGN,UPGRADE2,UPGRADE3,UPSTREAM,DEMO,REFERENCES,PROGRESS}；UPGRADE2/3 为第二/三轮审查优化细节 |
-| 复现 | sudo make setup；make doctor/smoke/test（65 单测）；sudo make scenario CASE=...；sudo make acceptance REPEAT=3（S01–S16×3=48 runs）；make bpf-test/profile-live/benchmark/report/export |
+| 文档 | README、AGENTS、LICENSE、CONTRIBUTING、SECURITY、CHANGELOG、pyproject.toml、docs/{API,OPERATIONS,COVERAGE,UPGRADE4,WORKLOAD,EXPERIMENTS,DESIGN,UPGRADE2,UPGRADE3,UPSTREAM,DEMO,REFERENCES,PROGRESS}；UPGRADE2/3/4 为迭代审查记录 |
+| 复现 | sudo make setup；make doctor/smoke/test（72 单测）；make lint/syntax/repo-check/coverage/check；sudo make acceptance REPEAT=3（S01–S16×3=48 runs）；make bpf-test/profile-live/benchmark/report/export；linuxtrace prune --older-than-days 7 --dry-run |
+| GitHub | https://github.com/kakalalaww/LinuxTrace （private）；CI 51337304408 两 job success；topics/描述/tag v1.3.0/release 已配置 |
 | 待办 | 正式 .doc 模板套用、当前通知/截止确认、.rar 打包、报告页数复核 |

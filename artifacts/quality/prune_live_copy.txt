@@ -1,0 +1,9 @@
+copy before: events=8491 probes=8448 incidents=2 evidence_rows=20 db_bytes=7864320
+prune result: {'old_probe_events': 8448, 'protected_evidence_probe_events': 3, 'deletable_probe_events': 8445, 'deleted_probe_events': 8445, 'deleted_probe_rows': 8445, 'events_before': 8491, 'events_after': 46, 'probes_after': 3, 'incidents_after': 2, 'db_bytes_before': 7864320, 'db_bytes_after': 7864320}
+after: incidents=2 evidence_rows=20 snapshots=4 actions=1
+evidence probe events missing after prune: 0
+
+# second run on a fresh copy (VACUUM); captured from VM stdout (tee append permission denied, values transcribed from terminal output):
+vacuum copy before: events=8555 db_bytes=7925760
+vacuum prune result: {'deleted_probe_events': 8509, 'events_after': 46, 'probes_after': 3, 'db_bytes_before': 7925760, 'db_bytes_after': 208896} vacuum_error= None
+after vacuum: incidents=2 evidence_rows=20 snapshots=4 actions=1

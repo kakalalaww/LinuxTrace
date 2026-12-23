@@ -15,6 +15,8 @@ if [ -d "$ROOT/references" ]; then cp -a "$ROOT/references"/. "$OUT/2.参考资�
 cp -a "$ROOT/docs/REFERENCES.md" "$OUT/2.参考资料/REFERENCES.md" 2>/dev/null || true
 # 3. source project (no .git/.venv/build outputs/env; keep tests/fixtures/docs/configs/deploy)
 rsync -a   --exclude '.git' --exclude '.github' --exclude '.venv' --exclude '__pycache__' --exclude '*.pyc' --exclude '.pytest_cache'   --exclude 'artifacts' --exclude '.dev' --exclude 'bpf/lt-bpf-bind' --exclude 'bpf/*.o' --exclude 'bpf/*.skel.h'   "$ROOT/" "$OUT/3.项目文件/"
+mkdir -p "$OUT/3.项目文件/.github/workflows"
+cp -a "$ROOT/.github/workflows/ci.yml" "$OUT/3.项目文件/.github/workflows/ci.yml" 2>/dev/null || true
 # 4. other evidence: all formal runs, screenshots, bpf, bench, csv/summary
 cp -a "$ROOT/artifacts/runs" "$OUT/4.其他/artifacts/runs"
 cp -a "$ROOT/artifacts/screenshots" "$OUT/4.其他/artifacts/screenshots"
@@ -22,6 +24,7 @@ cp -a "$ROOT/artifacts/bpf" "$OUT/4.其他/artifacts/bpf" 2>/dev/null || true
 cp -a "$ROOT/artifacts/bench" "$OUT/4.其他/artifacts/bench" 2>/dev/null || true
 cp -a "$ROOT/artifacts/perf" "$OUT/4.其他/artifacts/perf" 2>/dev/null || true
 cp -a "$ROOT/artifacts/upgrade3" "$OUT/4.其他/artifacts/upgrade3" 2>/dev/null || true
+cp -a "$ROOT/artifacts/quality" "$OUT/4.其他/artifacts/quality" 2>/dev/null || true
 for f in runs.csv SUMMARY.md; do [ -f "$ROOT/artifacts/$f" ] && cp -a "$ROOT/artifacts/$f" "$OUT/4.其他/artifacts/$f"; done
 # 5. manifest + credential sanity
 {

@@ -52,7 +52,8 @@
 - Store.prune_probe_history(cutoff_us, dry_run, vacuum)：只删除“旧于阈值且未被任何 incident_evidence 引用”的 probe.result 事件及对应 probes 行；incident/candidates/evidence/revisions/snapshots/actions/audit/bpf/nginx/日志/state 全保留；FK + NOT EXISTS 双保护；幂等；vacuum 可选。
 - CLI：linuxtrace prune --older-than-days N --dry-run | --confirm [--vacuum] [--json]；必须显式 dry-run 或 confirm；confirm 需 root，且先一致备份到 exports/prune-backups/linuxtrace-pre-prune-<UTC>.sqlite3；输出事件/probe 前后数、保护数、可删数、DB 字节变化。
 - Makefile prune-dryrun（RETAIN_DAYS 默认 7）；docs/OPERATIONS.md 含 cron 示例、边界与排除项；docs/API.md 明确无 prune HTTP 端点（仅 CLI）。
-- 实跑：单元 3 项通过；待 VM 上运行 make prune-dryrun 预览（不删）并记录（见 §3/UPGRADE4 更新）。当前生产 DB 数据均在新窗口内（保留 7 天），预计可删 0；不为了演示而删除真实证据。真实删除能力由临时库单测验证（含 evidence 保护与 idempotent）。
+- 实跑（VM，2026-12-23 20:56 CST）：生产 DB make prune-dryrun（7 天）：旧 probe 0、可删 0（数据均在 7 天内，不为了演示删真实证据）；生产数据未被修改。
+- 真实规模验证（**DB 副本**，不动生产）：副本 events 8,491/probes 8,448、incidents 2/evidence 20/snapshots 4/actions 1；cutoff=now+1s 下旧 probe 8,448，其中受证据保护 3、可删 8,445；删除后 events 46/probes 3，incidents 2、evidence 20、snapshots 4、actions 1 全部保留，evidence probe 事件缺失 0；不 VACUUM 时文件仍 7.86MB（空闲页），加 --vacuum 后 DB **7,925,760 → 208,896 bytes（约 −97.4%）**，vacuum_error 无。证据 artifacts/quality/prune_live_copy.txt 与 PROGRESS。
 - 边界：旧 solved incidents 在 900s lookback 外不会被迟到证据修订（已有的明确 trade-off）；prune 不会删除 evidence-referenced probe；不是通用日志轮转/归档系统。
 
 ### 2.6 Web 安全加固
@@ -69,13 +70,18 @@
 
 - 仓库：https://github.com/kakalalaww/LinuxTrace （private）
 - Topics / description：已配置（见 §2.1）。
-- CI：创建 CI workflow 后 push；运行状态、run URL/ID、修复记录见下方「CI 运行记录」。**待回填**。
-- Release：v1.3.0 tag + release（zip / report PDF assets）状态：待回填。
-- VM 验证：同步 v1.3.0 代码后 make test（72 OK）、make smoke、make prune-dryrun 预览、Web 新 headers/OPTIONS 检查：待回填。
+- CI：push 19f93a5 后自动运行 **CI run 51337304408（completed/success，两个 job 全绿）**；详见下方 CI 运行记录。
+- Release：v1.3.0 tag + GitHub Release（zip / report PDF assets）——见 §3.1（完成后回填）。
+- VM 验证（2026-12-23 20:56 CST，同步 v1.3.0 后重启 collector/web）：LinuxTrace 1.3.0；make test **72 OK**（root）；make smoke **11/11**；make prune-dryrun 生产 DB 预览 0 可删、未写；curl 检查响应头含 Permissions-Policy/Cross-Origin-Resource-Policy/CSP/no-store 等；OPTIONS /api/events → 405 JSON；/api/health 1.3.0/rule v2/events 8403/incidents 2；六服务 active。
 
 ### CI 运行记录
 
-（推送后回填：run id / 结论 / 失败原因 / 修复 commit。）
+- 触发：push 19f93a5 → main（2026-12-23T12:54:45Z，CST 20:54:45）。
+- **Run 51337304408 — CI — completed / success**：https://github.com/kakalalaww/LinuxTrace/actions/runs/51337304408
+  - Job 158599379771 **lint + 72 offline tests + integrity — success**（12 steps 全部 success）：ruff E/F/I 通过；compileall/bash -n/node --check；72 离线测试 + coverage（上传 coverage.xml artifact）；repo-check 通过。
+  - Job 158599380397 **eBPF bind object compiles (clang, compile-only) — success**（apt clang/libbpf-dev/libelf-dev；make -C bpf bind_trace.bpf.o 成功）。
+- 一次通过，无失败重跑/修复；workflow 状态 active，path .github/workflows/ci.yml。
+- 说明：CI 不运行真实 VM 场景（需要 root/nginx/auditd/eBPF 的专用 runner）；完整 48-run 验收记录见 EXPERIMENTS 第 11 节。
 
 ## 4. 仍未解决 / 不假装解决
 

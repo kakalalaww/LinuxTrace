@@ -17,7 +17,7 @@
 | Python 合计 |  | **约 6,456 行**（如脚本打印） |
 | 前端 | index.html 111、style.css 186、app.js ~469 | ~766 行 |
 | eBPF | bind_trace.bpf.c 124、bind_trace.c 143、bind_trace.h 39、bpf/Makefile 22 | 328 行 |
-| 测试 | tests/*.py（helpers + 10 test 文件：+test_engine_v2/test_boot_change，共 65 用例 v1.2.0） | 约 2,100+ 行，65 个用例 |
+| 测试 | tests/*.py（helpers + 12 test 文件：+test_engine_v2/test_boot_change/test_prune/test_web_security，共 72 用例 v1.3.0） | 约 2,500+ 行，72 个用例（WSL 70 pass+2 root/bpf skip；VM root 72 OK） |
 | 部署/运维 | deploy/setup.sh 145、uninstall.sh 22、lab_up.sh 12、lab_down.sh 22、lab scripts、scripts/*、Makefile 82 | ~1,000+ 行 |
 | 文档 | README + docs/* + report/* | 见 docs |
 
@@ -44,9 +44,10 @@
 | 保护式恢复（preview/confirm/backup/candidate t/stub/rollback；v1.1.0 + static role） | restore.py, cli.py | test_restore_guards 10 cases（含 static apply/root）+ S13 + S08 | R2 S03/S04/S05/S06/S10/S11/S13 config；R2 S08 3 次真实 static restore applied+verified | snapshot-diff/incidents |
 | eBPF bind（cgroup 过滤/ringbuf/时间/lost） | bpf/* | bpf_test.py + S03/S05 | S03 成功 bind；S05 5×-98；artifacts/bpf/summary.json | (终端/证据) |
 | 只读 Web API/UI | web/server.py, static/* | 手工 Playwright + curl；API 445/422/404 测试? | 本地 18765；screenshots | 所有截图 |
-| CLI/Makefile/doctor/smoke | cli.py, Makefile, scripts/* | make test/doctor/smoke 实测 | R3：make test 65 OK（VM root；WSL 63+2skip）；smoke 11/11；doctor REQUIRED OK | — |
+| CLI/Makefile/doctor/smoke | cli.py, Makefile, scripts/* | make test/doctor/smoke 实测 | v1.3.0：make test **72 OK**（VM root；WSL 70+2skip）；smoke 11/11；doctor REQUIRED OK；CI run 51337304408 两 job 全绿 | — |
 | S01–S16 验收框架/独立运行态/证据包 | lab/scenarios.py | R3 16×3（见 EXPERIMENTS 第11节） | artifacts/runs/<run_id>/；runs.csv（48 行，commit a3f1500，rule v2，873 断言）；S15/S16 见 UPGRADE3 | — |
 | v1.2.0：规则 v2 新候选 nginx_stopped/static_content_changed + S15/S16 + eBPF 心跳 + boot 变化关闭旧 open + cleanup 自愈 | engine.py、snapshots/collector、bind_trace.c、scenarios.py、storage.py、tests/test_engine_v2.py、test_boot_change.py | 65 tests；S15 20 断言、S16 23 断言各3次通过 | artifacts/runs/20261223-1219*-S15/1219*-S16；artifacts/upgrade3/（整机 reboot 实测）；docs/UPGRADE3.md | — |
+| v1.3.0：GitHub 开源工程化 — CI/license/contributing/security/changelog/API/ops/coverage/badges/screenshots；ruff 基线与死代码清理；**安全 probe 保留清理 prune**；Web 安全头/OPTIONS/URI 长度测试；repo 完整性检查 | pyproject.toml、LICENSE、CONTRIBUTING.md、SECURITY.md、CHANGELOG.md、docs/API.md、docs/OPERATIONS.md、docs/COVERAGE.md、.github/workflows/ci.yml、scripts/check_repo.py、storage.py、cli.py、web/server.py、tests/test_prune.py、test_web_security.py | 72 tests；ruff clean；CI 51337304408 两 job success | GitHub kakalalaww/LinuxTrace；artifacts/quality/{coverage,ruff,repo-check,tests,prune_live_copy}.txt；docs/UPGRADE4.md；Release v1.3.0 | README + docs/images/ |
 | v1.1.0 升级：有界实时窗口/健康指标/API 契约/静态恢复/eBPF cgroup跟随/keep-alive基准 | correlation/service.py、restore.py、overview.py、server.py、cli.py、bpf/*、benchmark.py、profile_live.py | 57 tests；UPGRADE2 证据 | artifacts/perf、artifacts/bpf/upgrade_cgroup_refresh、artifacts/bench/bench_20261223-091621.csv、docs/UPGRADE2.md | — |
 | 基准/总结/报告/参考归档 | scripts/benchmark.py, report.py, docs/*, references/mhtml/* | 运行实测 | artifacts/bench; SUMMARY; 8 MHTML | — |
 
@@ -67,11 +68,12 @@
 
 ## 5. 尚未完成/未验证（必须如实列出）
 
-- 正式作业通知/模板/当前截止日期未取得；未套 `学生实验报告格式 - 期末大作业.doc`；报告是草稿（见 report/）。
+- 正式作业通知/模板/当前截止日期未取得；未套官方模板；报告是草稿（见 report/）。
+- GitHub 仓库当前为 private（含姓名/学号/内网实验 IP）；是否 public/邀请老师需用户决定。无正式类型检查(mypy/pyright)、属性测试、shellcheck 全量；CI 只跑离线（真实 VM 48-run 验收不在 CI）；覆盖率总体 44%（核心 92%，live harness 离线 0%）；scenarios.py 单文件仍是架构债。
 - 未验证跨发行版/其他内核（含 eBPF tracepoint 布局差异）、未做多日/多次重启/断电/内核升级、未做大规模准确率、未验证多租户/远程管理；无 include/变量解析。
 - **整机重启已实测 1 次（v1.2.0，2026-12-23 20:21 CST）**：boot f052cded→7620e41c；六服务 enabled+active、audit 规则加载、bpf cgroup=2734 心跳、collector 自动启动；旧 open incident 标 resolved_by=boot_changed/unconfirmed（证据保留）；collector.boot_changed 与 gap(boot_changed=true)；历史/快照保留；API 五源 healthy、smoke 11/11；详见 UPGRADE3 第4节与 artifacts/upgrade3/。
 - 基准为缩短版（3s+12s×3×3 groups），且负载生成器与 2vCPU VM 同机竞争；无离线回放性能替代；误差/客户端错误需看原始 CSV，不可把结果泛化。
 - 恢复支持 config/static 两类；S16 已验证 static 内容恢复；后端进程/其他文件仍由场景受控 systemctl 完成；静态恢复无 reload 代际语义。
 - 有界实时窗口 lookback=900s；旧于窗口的已解决 incident 的迟到证据不再修订（离线 replay 全量）；基准 v2 错误率 ~0.04–0.05% 未根除、同机竞争仍在。
 - 旧 boot open incident 只能标 resolved_by=boot_changed/unconfirmed，不能算恢复确认；新候选仅覆盖 lt-nginx 停止、static 内容/删除，未覆盖 Nginx 卡死但 active、上游慢超时、磁盘满等；详见 UPGRADE3。
-- 报告已追加第二/三轮升级章节并重生成（页数以最终 PDF 为准）；当前 WORKLOAD 若有出入以最终 artifacts/report 为准。
+- 报告已追加第二/三/四轮升级与工程化章节并重生成（**26 页**；v1.3.0 内容见第 10.5 节/README/UPGRADE4/CHANGELOG）；当前 WORKLOAD 若有出入以最终 artifacts/report 为准。
