@@ -89,3 +89,8 @@
 - **正式验收 R2**：先 commit c3d86c9（code/tests/configs/scripts；同步 .git 到 VM；旧 run 归档 VM dev-runs/pre-upgrade2）；09:20:32–09:25:53 UTC 执行 S01–S14 × 3（独立 reset、eBPF enabled）。**42/42 run pass、0 fail、42/42 cleanup ok、744/744 断言通过**（S08 每 run 22，其余同 R1；总断言 741→744）；runs.csv 42 行 commit 均 c3d86c9；make bpf-test 过（S03 r3 20261223-092117-S03-r3-xdqc bpf=2；S05 r3 20261223-092205-S05-r3-s6n9 5×-98；missing=[]）；make report 重生成 SUMMARY.md；artifacts 已 rsync 到本地（旧本地 formal-r3 移 dev-runs/formal-r3-prev；local artifacts/runs 清为 R2 42 dirs；bench v1+v2、perf、bpf upgrade 均在）。
 - **文档更新**：新增 docs/UPGRADE2.md（F1–F10、逐项改动/证据/限制）；DESIGN/README/EXPERIMENTS（第10节 R2）/WORKLOAD 已更新；报告/导出下一步重生成（预计页数略增）；v1.1.0（rule_version 仍 v1）。
 
+### 2026-12-23 17:26–17:32 CST（09:26–09:32 UTC）— R2 收尾与最终交付（v1.1.0）
+- R2 正式验收 42/42、744 断言、commit c3d86c9 完成后：make bpf-test/report 重生成（S03 20261223-092117-S03-r3-xdqc；S05 20261223-092205-S05-r3-s6n9）；artifacts 全部拉回本地，本地 artifacts/runs 清为 R2 42 dirs（旧 local formal-r3 移至 dev-runs/formal-r3-prev）；bench v1/v2、bpf upgrade_cgroup_refresh、perf profile 归档；docs/UPGRADE2.md 新增；DESIGN/README/EXPERIMENTS/WORKLOAD/report 更新；报告重建 **20 页 PDF**（含第九章；<30 页；草稿未套官方模板，缺 Courier 仅等宽字体提示）；单测 57（VM root 57 OK；WSL 55+2skip）；VM 最终 smoke 11/11、五服务 active、collector RSS 29,324KiB（R2 后约6min）、0 open。
+- Git：c3d86c9（upgrade2 code/tests） → 2a5b388（R2 artifacts/docs/report）；导出 artifacts/exports/LinuxTrace_submission_20261223-172918.zip/.tar.gz（约15/14MB，旧 15:10 导出已移除）；导出不含 .git/.github/.venv/原计划书/临时密钥。
+- 最终状态：本地工作区 commit 2a5b388（+本收尾文档提交）；VM 运行态为 R2 后基线；旧 formal 42 与失败样本保留 dev-runs；待仍只有外部正式模板/当前通知/截止/命名/AI 政策确认。
+
