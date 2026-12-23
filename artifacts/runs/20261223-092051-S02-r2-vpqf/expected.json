@@ -1,0 +1,9 @@
+{
+  "case": "S02",
+  "repeat": 2,
+  "run_id": "20261223-092051-S02-r2-vpqf",
+  "name": "modify_without_reload",
+  "intent": "修改 listen，未重载",
+  "expected": "存在新磁盘版本，原入口健康，生效未确认",
+  "note": "standard answer — used only by acceptance assertions, never passed to analyzer"
+}

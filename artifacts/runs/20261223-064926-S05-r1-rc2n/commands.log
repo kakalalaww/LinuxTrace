@@ -1,9 +1,0 @@
-[2026-12-23T06:49:27.484Z] === ensure baseline for S05 ===
-[2026-12-23T06:49:27.489Z] CMD ensure backend active rc=0 argv=['systemctl', 'start', 'lt-backend.service']
-[2026-12-23T06:49:28.544Z] baseline ready: snapshot=config-0001 sha=6510872ca9c0 worker_gen=workers:481177:603504 t_start=1798008568544680
-[2026-12-23T06:49:28.562Z] started port holder pid=481247 on 127.0.0.1:18081 (stdout /home/lh034/LinuxTrace/artifacts/runs/20261223-064926-S05-r1-rc2n/port_holder.log)
-[2026-12-23T06:49:28.615Z] wrote config content sha=64c96233c73d mode=0644 atomic replace
-[2026-12-23T06:49:29.036Z] action check rc=0 ok=True action_id=act-20261223-064929-dd4q
-[2026-12-23T06:49:29.059Z] action reload rc=0 ok=True action_id=act-20261223-064929-8zfn
-[2026-12-23T06:49:36.855Z] killed port holder pid=481247 (identity verified; alive=False)
-[2026-12-23T06:49:39.017Z] cleanup result ok=True errors=[]

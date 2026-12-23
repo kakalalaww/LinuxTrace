@@ -17,7 +17,7 @@
 | Python 合计 |  | **约 6,456 行**（如脚本打印） |
 | 前端 | index.html 111、style.css 186、app.js ~469 | ~766 行 |
 | eBPF | bind_trace.bpf.c 124、bind_trace.c 143、bind_trace.h 39、bpf/Makefile 22 | 328 行 |
-| 测试 | tests/*.py（helpers + 5 test 文件） | 约 1,100+ 行，46 个用例 |
+| 测试 | tests/*.py（helpers + 8 test 文件：+test_api_cli/test_live_window/test_tail_resume） | 约 1,700+ 行，57 个用例（v1.1.0） |
 | 部署/运维 | deploy/setup.sh 145、uninstall.sh 22、lab_up.sh 12、lab_down.sh 22、lab scripts、scripts/*、Makefile 82 | ~1,000+ 行 |
 | 文档 | README + docs/* + report/* | 见 docs |
 
@@ -41,17 +41,18 @@
 | 业务故障状态机（fail2/recover3/单次抖动/单 incident） | correlation/engine.py | S03/S06/S07/S08/S09/S14 测试 | S14 抖动 1 失败不报；持续只 1 条；resolved | incident detail |
 | 规则评分/反证/缺失/修订/回放 | correlation/engine.py, replay.py | S03/S06/S07/S08/S09 + 边界/修订/确定性 | S03 100、S05 100、S06 100、S07 100、S08 100、S09 100 vs 30；revisions | incident detail/replay |
 | 发布状态（check/reload/失败单列） | engine.py, actions.py | S04/S05 测试 | S04 check_failed；S05 publish_failed 无业务故障 | overview/incident |
-| 保护式恢复（preview/confirm/backup/candidate t/stub/rollback） | restore.py, cli.py | test_restore_guards 9 cases + S13 | S03/S04/S05/S06/S10/S11/S13 实测；S13 blocked | snapshot-diff/incidents |
+| 保护式恢复（preview/confirm/backup/candidate t/stub/rollback；v1.1.0 + static role） | restore.py, cli.py | test_restore_guards 10 cases（含 static apply/root）+ S13 + S08 | R2 S03/S04/S05/S06/S10/S11/S13 config；R2 S08 3 次真实 static restore applied+verified | snapshot-diff/incidents |
 | eBPF bind（cgroup 过滤/ringbuf/时间/lost） | bpf/* | bpf_test.py + S03/S05 | S03 成功 bind；S05 5×-98；artifacts/bpf/summary.json | (终端/证据) |
 | 只读 Web API/UI | web/server.py, static/* | 手工 Playwright + curl；API 445/422/404 测试? | 本地 18765；screenshots | 所有截图 |
-| CLI/Makefile/doctor/smoke | cli.py, Makefile, scripts/* | make test/doctor/smoke 实测 | smoke 11/11；doctor REQUIRED OK；make test 46 OK | — |
-| S01–S14 验收框架/独立运行态/证据包 | lab/scenarios.py | 自测 14×3（见 EXPERIMENTS） | artifacts/runs/<run_id>/；runs.csv | — |
+| CLI/Makefile/doctor/smoke | cli.py, Makefile, scripts/* | make test/doctor/smoke 实测 | R2：make test 57 OK（VM root，WSL 55+2skip）；smoke 11/11；doctor REQUIRED OK | — |
+| S01–S14 验收框架/独立运行态/证据包 | lab/scenarios.py | R2 14×3（见 EXPERIMENTS 第10节） | artifacts/runs/<run_id>/；runs.csv（42 行，commit c3d86c9，744 断言） | — |
+| v1.1.0 升级：有界实时窗口/健康指标/API 契约/静态恢复/eBPF cgroup跟随/keep-alive基准 | correlation/service.py、restore.py、overview.py、server.py、cli.py、bpf/*、benchmark.py、profile_live.py | 57 tests；UPGRADE2 证据 | artifacts/perf、artifacts/bpf/upgrade_cgroup_refresh、artifacts/bench/bench_20261223-091621.csv、docs/UPGRADE2.md | — |
 | 基准/总结/报告/参考归档 | scripts/benchmark.py, report.py, docs/*, references/mhtml/* | 运行实测 | artifacts/bench; SUMMARY; 8 MHTML | — |
 
 ## 3. 真实工时与开发过程（如实）
 
 - 起点：2026-12-23 13:35 CST 接到任务并开始研判；13:35–13:45 研判/VM 只读体检；13:46 起开发纪律/SSH/依赖安装；14:09 首次部署成功；14:10 手工 S03+restore；14:15–14:27 场景框架与 S01–S14 逐个调试通过；14:27–14:50 eBPF、基准、文档/参考、UI、状态 bug 修复、提交；14:50 起正式 REPEAT=3 验收与截图/报告/打包。
-- 实际耗时以消息时间戳与 artifacts 时间戳为准，约 **1.5–3 小时级** 的 AI 代理墙钟；不等同于人工投入；报告/答辩不要把 AI 墙钟写成个人手写工时。计划书 40–64h 为预计人工投入，实际只记录可核对的时间戳（commands.log、run environment、git log）。
+- 实际耗时以消息时间戳与 artifacts 时间戳为准：首轮约 13:35–15:11 CST，第二轮深度优化 17:01–17:35 CST；约 **2 小时级** AI 代理墙钟（含自动化等待）；不等同于人工投入；报告/答辩不要把 AI 墙钟写成个人手写工时。计划书 40–64h 为预计人工投入，实际只记录可核对的时间戳（commands.log、run environment、git log）。
 - 开发过程保留了失败与修复（不是只呈现成功）：见 docs/PROGRESS.md，例如 setup 参数顺序失败、S05 首次占位提前释放导致迁移、S07 共享状态窗口污染、S09 bool断言、S14 测试谓词、Web stop 死锁、checkpoint 嵌套导致旧日志重放/journal TypeError、eBPF make 变量/头文件路径问题等；dev-runs 保留原始失败 run（VM 上 artifacts/dev-runs/）。
 - 外部协助：AI 编程助手（见 UPSTREAM 声明）；无第三方人工代码贡献。
 
@@ -67,5 +68,6 @@
 - 正式作业通知/模板/当前截止日期未取得；未套 `学生实验报告格式 - 期末大作业.doc`；报告是草稿（见 report/）。
 - 未验证跨发行版/其他内核（含 eBPF tracepoint 布局差异）、未验证整机重启后的自动续采（仅验证 collector 进程停止/重启 S11）、未做长时间稳定性/大样本准确率、未验证多租户/远程管理；无 include/变量解析。
 - 基准为缩短版（3s+12s×3×3 groups），且负载生成器与 2vCPU VM 同机竞争；无离线回放性能替代；误差/客户端错误需看原始 CSV，不可把结果泛化。
-- 恢复仅 config 角色；静态/后端恢复由场景脚本 chmod/systemctl 完成，不是 CLI restore 的通用范围。
-- 报告正式排版、截图补充、打包成 .rar 等交付收尾在 14:50 后完成，当前 WORKLOAD 初稿若有出入以最终 artifacts/report 为准。
+- 恢复支持 config/static 两类（v1.1.0 起 static 也可 CLI preview/confirm）；后端进程/其他文件仍由场景受控 systemctl 完成；静态恢复无 reload 代际语义。
+- 有界实时窗口 lookback=900s；旧于窗口的已解决 incident 的迟到证据不再修订（离线 replay 全量）；基准 v2 错误率 ~0.04–0.05% 未根除、同机竞争仍在；详见 UPGRADE2 与 EXPERIMENTS 第10/11节。
+- 报告正式排版、截图补充、打包成 .rar 等交付收尾在首轮完成；v1.1.0 后报告已追加升级章节并重生成（页数以最终 PDF 为准）；当前 WORKLOAD 若有出入以最终 artifacts/report 为准。

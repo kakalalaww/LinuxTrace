@@ -1,2 +1,0 @@
-run_id,case_id,repeat,mode,seed,commit,rule_version,expected,observed,top1,alert_ms,recover_ms,result,cleanup,assertions_pass,assertions_fail
-20261223-064818-S01-r1-zxts,S01,1,lab,749310,114516c,v1,不生成重复内容版本，不报业务故障,,,,,pass,ok,6,0

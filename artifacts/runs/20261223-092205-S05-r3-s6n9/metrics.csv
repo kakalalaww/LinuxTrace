@@ -1,0 +1,2 @@
+run_id,case_id,repeat,mode,seed,commit,rule_version,expected,observed,top1,alert_ms,recover_ms,result,cleanup,assertions_pass,assertions_fail
+20261223-092205-S05-r3-s6n9,S05,3,lab,833951,c3d86c9,v1,绑定失败证据，旧服务继续运行，发布失败单列,,,,,pass,ok,27,0

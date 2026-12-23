@@ -1,0 +1,49 @@
+{
+  "run_id": "bench-20261223-091621-47e2",
+  "warmup_s": 3.0,
+  "measure_s": 12.0,
+  "repeat": 3,
+  "concurrency": 8,
+  "connection_mode": "keepalive",
+  "groups": {
+    "off": {
+      "rps_median": 5409.34,
+      "p95_ms_median": 1.93,
+      "host_cpu_pct_median": 144.41,
+      "collector_cpu_pct_median": 0.0,
+      "bpf_cpu_pct_median": 0.0,
+      "collector_rss_mib_median": 0.0,
+      "bpf_rss_mib_median": 0.0,
+      "db_delta_bytes_median": 32768,
+      "errors_total": 71
+    },
+    "collector": {
+      "rps_median": 5172.58,
+      "p95_ms_median": 1.91,
+      "host_cpu_pct_median": 138.5,
+      "collector_cpu_pct_median": 2.75,
+      "bpf_cpu_pct_median": 0.0,
+      "collector_rss_mib_median": 27.61,
+      "bpf_rss_mib_median": 0.0,
+      "db_delta_bytes_median": 1639208,
+      "errors_total": 90
+    },
+    "collector_bpf": {
+      "rps_median": 4843.55,
+      "p95_ms_median": 1.98,
+      "host_cpu_pct_median": 164.08,
+      "collector_cpu_pct_median": 2.67,
+      "bpf_cpu_pct_median": 0.0,
+      "collector_rss_mib_median": 27.0,
+      "bpf_rss_mib_median": 2.89,
+      "db_delta_bytes_median": 2908216,
+      "errors_total": 95
+    }
+  },
+  "scope_note": "reduced from plan 30s+120s due course time; real VM measurements only; v2 uses persistent HTTP/1.1 keep-alive per worker to avoid ephemeral-port churn",
+  "host": {
+    "cpu_count": 2,
+    "kernel": "6.8.0-163-generic",
+    "os": "Ubuntu 24.04.5 LTS"
+  }
+}

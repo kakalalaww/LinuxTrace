@@ -1,0 +1,8 @@
+[2026-12-23T09:24:02.157Z] === ensure baseline for S10 ===
+[2026-12-23T09:24:02.167Z] CMD ensure backend active rc=0 argv=['systemctl', 'start', 'lt-backend.service']
+[2026-12-23T09:24:03.236Z] baseline ready: snapshot=config-0001 sha=6510872ca9c0 worker_gen=workers:1264736:1530959 t_start=1798017843236628
+[2026-12-23T09:24:03.254Z] wrote config content sha=64c96233c73d mode=0644 atomic replace
+[2026-12-23T09:24:03.663Z] unlinked config (delete phase)
+[2026-12-23T09:24:05.287Z] wrote config content sha=6510872ca9c0 mode=0644 atomic replace
+[2026-12-23T09:24:05.701Z] wrote config content sha=64c96233c73d mode=0644 atomic replace
+[2026-12-23T09:24:07.832Z] cleanup result ok=True errors=[]

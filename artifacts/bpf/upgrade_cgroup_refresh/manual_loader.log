@@ -1,0 +1,3 @@
+[lt-bpf] attached sys_enter_bind/sys_exit_bind; target_cgroup_id=26954 (cgroup-filtered) out=/tmp/lt_bpf_refresh_manual.jsonl
+[lt-bpf] cgroup target refreshed: 26954 -> 27304 (/sys/fs/cgroup/system.slice/lt-nginx.service)
+[lt-bpf] stopped; lost_events=0

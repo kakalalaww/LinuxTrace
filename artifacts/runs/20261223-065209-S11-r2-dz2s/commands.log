@@ -1,8 +1,0 @@
-[2026-12-23T06:52:10.541Z] === ensure baseline for S11 ===
-[2026-12-23T06:52:10.545Z] CMD ensure backend active rc=0 argv=['systemctl', 'start', 'lt-backend.service']
-[2026-12-23T06:52:11.574Z] baseline ready: snapshot=config-0001 sha=6510872ca9c0 worker_gen=workers:483775:619792 t_start=1798008731574916
-[2026-12-23T06:52:11.590Z] CMD systemctl stop linuxtrace-collector.service rc=0 argv=['systemctl', 'stop', 'linuxtrace-collector.service']
-[2026-12-23T06:52:12.593Z] wrote config content sha=64c96233c73d mode=0644 atomic replace
-[2026-12-23T06:52:12.593Z] config changed while collector stopped at 2026-12-23T06:52:12.591Z
-[2026-12-23T06:52:16.906Z] CMD systemctl start linuxtrace-collector.service rc=0 argv=['systemctl', 'start', 'linuxtrace-collector.service']
-[2026-12-23T06:52:19.254Z] cleanup result ok=True errors=[]

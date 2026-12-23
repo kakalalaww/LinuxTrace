@@ -24,7 +24,7 @@
   - recover_ms = (resolved_us − detected_us)/1000 = 达到第 3 次连续成功恢复的时间；受 1s 采样影响，约 4.0–5.2s（S13 恢复另加恢复流程等待约 3.1s）。
 - 正式结果（2026-12-23 14:53 CST 完成，commit 114516c）：**42/42 run pass，0 failed assertions，42/42 cleanup ok，共 741 条断言全部通过**。详见第 3 节表。
 
-## 3. 正式 REPEAT=3 结果
+## 3. 正式 REPEAT=3 结果（R1，commit 114516c；最终 R2 见第 10 节）
 
 原始：artifacts/runs.csv（42 行）。每场景 3 次独立运行；下列延迟为中位数（最小–最大），单位 ms。
 
@@ -122,3 +122,35 @@
 - eBPF 仅验证 x86_64/6.8.0-163；BTF/tracepoint/cgroup 依赖；未验证其他 arch/内核；未做 bpf 丢失注入测试。
 - 未验证整机重启、长时间运行、时钟漂移、更多 Nginx 语法；恢复只覆盖 config 快照；静态/后端恢复由场景脚本操作。
 - 报告模板/当前正式通知未拿到；最终提交前需换模板/核对命名/日期/参考归档/AI 披露。
+
+## 10. 升级迭代 R2 正式验收（v1.1.0，commit c3d86c9，2026-12-23 17:20–17:26 CST）
+
+> 第 3–5 节为 R1（commit 114516c，2026-12-23 14:48–14:53 CST，42/42、741 断言）历史结果；本节为第二轮优化后在同一 VM 上重跑的最终结果。R1 的 42 个 run 归档在 VM artifacts/dev-runs/pre-upgrade2 与本地 artifacts/dev-runs/formal-r3-prev（不混入当前 artifacts/runs）；当前 artifacts/runs.csv 为 R2 的 42 行。
+
+- 时间：2026-12-23 09:20:32–09:25:53 UTC（17:20:32–17:25:53 CST），约 5 分 20 秒；commit c3d86c9；eBPF enabled；每 run 独立 reset 运行态。
+- 结果：**42/42 run pass，0 failed assertions，42/42 cleanup ok，断言合计 744/744 通过**；runs.csv 42 行 commit 均 c3d86c9。
+- 相对 R1 的唯一断言数量变化：S08 由 21→22（新增 static_restore_via_cli_applied，cleanup 改为真实 guarded static restore）；总断言 741→744。规则 rule_version 仍 v1，未改评分权重。
+
+| 场景 | 通过/3 | 每 run 断言 | top1/关键结果 | alert_ms 中位(最小–最大) | recover_ms 中位(最小–最大) |
+|---|---:|---:|---|---|---|
+| S01 | 3/3 | 6 | 无重复版本/无故障 | — | — |
+| S02 | 3/3 | 17 | modified_unapplied；无故障；Audit 身份正确 | — | — |
+| S03 | 3/3 | 26 | listen_port_changed 100 strong；eBPF 捕获 bind 18081 | 1034.3 (1026.3–1036.5) | 4132.4 (4130.9–4140.1) |
+| S04 | 3/3 | 22 | config_check_failed 100；无业务故障 | — | — |
+| S05 | 3/3 | 27 | bind_conflict 100；无业务故障；eBPF 5×-98 | — | — |
+| S06 | 3/3 | 24 | upstream_changed 100 strong | 1033.2 (1018.4–1034.4) | 4121.6 (4102.1–4127.9) |
+| S07 | 3/3 | 18 | backend_stopped 100 strong | 1032.8 (1023.8–1037.4) | 4080.7 (4078.5–4122.8) |
+| S08 | 3/3 | 22 | static_permission_changed 100 strong；cleanup 经 guarded static restore applied+verified | — | — |
+| S09 | 3/3 | 20 | backend_stopped 100；unrelated 30 insufficient+反证 | 1037.9 (1024.1–1039.4) | 4122.5 (4118.1–4140.0) |
+| S10 | 3/3 | 16 | present→deleted→present；重建后继续监控 | — | — |
+| S11 | 3/3 | 12 | collector.gap + reconcile occurred_unknown；audit 真实时间 | — | — |
+| S12 | 3/3 | 11 | 缺 Audit 回放排序不变；missing=[audit,bpf] | — | — |
+| S13 | 3/3 | 13 | 正常恢复 applied+verified；bad 快照 blocked、环境不变 | 1032.5 (1028.8–1037.7) | 3096.6 (3092.1–3102.3) |
+| S14 | 3/3 | 14 | 单失败不报；持续只1条；3次成功 resolved | 1035.3 (1027.5–1037.5) | 5143.5 (5139.6–5161.6) |
+
+- eBPF R2（make bpf-test，artifacts/bpf/summary.json）：S03 r3 = 20261223-092117-S03-r3-xdqc，bpf_events=2，nginx bind 18081 ret=0 success=true（另有恢复 bind 18080）；missing=[]。S05 r3 = 20261223-092205-S05-r3-s6n9，bpf_events=5，5×ret=-98 errno=98（EADDRINUSE），publish bind_conflict 100、missing=[]。与 R1 结论一致：评分不变、证据完整性提升。
+- 新增/升级项均在正式 R2 中通过：S08 static restore（22 断言）；collector 心跳 tails/healthy 在 S03/S05/S08/S11 等运行期间正常（环境/状态由 API 与 events 记录）；lookback=900s 不改变短场景（窗口足以包含 S11 的 gap 事件）；eBPF refresh 的正式场景走 SIGHUP（cgroup 不变）；独立手工 cgroup 重建验证见 UPGRADE2 §2.6 与 artifacts/bpf/upgrade_cgroup_refresh/。
+- benchmark v2（keep-alive）为独立基准，不混入 S01–S14 断言；结果见 UPGRADE2 §2.7 与 artifacts/bench/bench_20261223-091621.csv。R1 基准 v1 原始文件保留并作为对照。
+- 升级后正式 run 目录示例：S03 20261223-092117-S03-r3-xdqc、S05 20261223-092205-S05-r3-s6n9、S08 20261223-092306-S08-r1-u3t9 / r2 20261223-092313-S08-r2-vthd / r3 20261223-092322-S08-r3-3dzm、S09 20261223-092346-S09-r3-5usa、S14 20261223-092539-S14-r3-kuy9。
+- 正式结果完成后服务回到基线（S14 cleanup），五服务 active；随后可再 reset 保持干净。
+

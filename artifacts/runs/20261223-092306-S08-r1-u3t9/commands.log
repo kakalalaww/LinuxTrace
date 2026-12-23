@@ -1,0 +1,5 @@
+[2026-12-23T09:23:06.881Z] === ensure baseline for S08 ===
+[2026-12-23T09:23:06.889Z] CMD ensure backend active rc=0 argv=['systemctl', 'start', 'lt-backend.service']
+[2026-12-23T09:23:07.928Z] baseline ready: snapshot=config-0001 sha=6510872ca9c0 worker_gen=workers:1263435:1522789 t_start=1798017787928852
+[2026-12-23T09:23:07.942Z] chmod static file to 0600
+[2026-12-23T09:23:13.968Z] cleanup result ok=True errors=[]

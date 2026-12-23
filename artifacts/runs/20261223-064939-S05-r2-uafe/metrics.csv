@@ -1,2 +1,0 @@
-run_id,case_id,repeat,mode,seed,commit,rule_version,expected,observed,top1,alert_ms,recover_ms,result,cleanup,assertions_pass,assertions_fail
-20261223-064939-S05-r2-uafe,S05,2,lab,663469,114516c,v1,绑定失败证据，旧服务继续运行，发布失败单列,,,,,pass,ok,27,0

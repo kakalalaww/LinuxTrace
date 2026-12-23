@@ -1,0 +1,2 @@
+run_id,case_id,repeat,mode,seed,commit,rule_version,expected,observed,top1,alert_ms,recover_ms,result,cleanup,assertions_pass,assertions_fail
+20261223-092330-S09-r1-vabf,S09,1,lab,244714,c3d86c9,v1,不把最近无关修改列为主因,backend_stopped,1,1039.36,4122.51,pass,ok,20,0

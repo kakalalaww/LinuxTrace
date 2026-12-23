@@ -1,0 +1,2 @@
+{"seq":1,"ts_ns":1798017316903964448,"pid":563569,"tid":563569,"comm":"nginx","cgroup_id":27304,"family":2,"addr":"127.0.0.1","port":18081,"fd":10,"ret":0,"errno":0,"success":true,"addrlen":16,"read_ok":true}
+{"seq":2,"ts_ns":1798017318985447584,"pid":563569,"tid":563569,"comm":"nginx","cgroup_id":27304,"family":2,"addr":"127.0.0.1","port":18080,"fd":7,"ret":0,"errno":0,"success":true,"addrlen":16,"read_ok":true}

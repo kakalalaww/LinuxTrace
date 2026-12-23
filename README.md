@@ -20,6 +20,8 @@
 | M5 eBPF 增强 | ✅ 已实测 | C+libbpf 自编程序跟踪 sys_enter_bind/sys_exit_bind，按 lt-nginx cgroup 过滤；S03 捕获成功 bind，S05 捕获 5 次 ret=-98 EADDRINUSE；不改变评分排序，提升证据完整性 |
 | M6 复现/文档/报告/交付 | 🟡 | README/设计/实验/演示/参考/报告草稿已产出；**正式提交模板、当前学期通知与截止需向老师确认**（见文末「重要待确认」） |
 
+> **v1.1.0 第二轮深度优化（2026-12-23 17:00 后）**：修复 CLI 故障详情 KeyError/JSON、健康与 metrics 分桶语义；新增 900s 有界实时分析窗口（29,513 事件长库同库 A/B：每轮分析 ~0.33–0.40s→~0.04–0.05s，RSS 108→41MiB）；恢复扩展 role=static（S08 cleanup 走真实 guarded restore）；eBPF loader 自动跟随 cgroup 重建并加 ABI 静态断言；基准 v2 keep-alive（off 3.4k→5.4k rps，但客户端错误率仍 ~0.04–0.05%，不宣称精确开销）；单测 46→57。详见 [docs/UPGRADE2.md](docs/UPGRADE2.md)（问题证据、改动、A/B 与限制）与 PROGRESS。
+>
 > 详细真实过程与失败记录：[docs/PROGRESS.md](docs/PROGRESS.md)，开发纪律：[AGENTS.md](AGENTS.md)。
 
 ## 1. 一键开始（实验 VM 内）
@@ -35,7 +37,8 @@ make status                             # 人类可读总览
 make scenario CASE=S03                  # 真实场景（会先在独立运行态重置后执行）
 sudo make acceptance REPEAT=3           # 正式 S01–S14 × 3，写 artifacts/runs.csv（约 5–7 分钟）
 make bpf-test                           # 从实测 artifacts 提取 eBPF 证据摘要
-make benchmark                          # 采集开销/吞吐基准（可选，见 EXPERIMENTS）
+make profile-live                       # 当前 DB 全量 vs 900s 回看分析延迟/RSS（scripts/profile_live.py）
+make benchmark                          # 采集开销/吞吐基准（默认 keep-alive；--no-keepalive 复现 v1；见 EXPERIMENTS）
 make export                             # 脱敏交付/回放包到 artifacts/exports/
 ~~~
 
@@ -128,7 +131,7 @@ src/linuxtrace/        config, storage, snapshots, nginx_semantics, actions, res
 configs/               config.json, nginx 基线渲染, audit rules, systemd units
 deploy/                setup.sh / uninstall.sh / lab_up.sh / lab_down.sh
 bpf/                   bind_trace.bpf.c, bind_trace.c（loader）, Makefile
-tests/                 46 个离线 unittest + 真实 S03 导出回放 fixtures
+tests/                 57 个离线 unittest + 真实 S03 导出回放 fixtures
 scripts/               doctor, smoke, bpf_test, benchmark, report, export
 docs/                  设计、实验、进度、工作纪律、演示、参考、工作量
 artifacts/runs/<run_id>/  environment/commands/events/expected/actual/assertions/metrics/probes + DB备份
@@ -145,7 +148,7 @@ artifacts/exports/     脱敏交付包（make export）
 - **业务故障：** 监控目标 entry（/health）与 static（/static/check.txt）；连续失败 ≥2 打开，连续成功 ≥3 恢复；单次抖动不触发；同目标持续失败合并为一条。
 - **发布失败（域 publish）单独处理：** nginx -t 非零 → config_check_failed；重载被绑定/应用阻塞 → publish_failed；与业务故障分开，S05 旧业务继续健康。
 - **证据计分（排序权重非概率）：** service_match +20、field_match +25、activation +20、independent_evidence +25、time_proximity +10；≥75 且有运行证据 = strong；50–74 待核实；缺运行证据不得强候选；明确反证/限定单独展示；并列保留规则稳定顺序。
-- **恢复保护：** 只允许 config 角色 + 精确路径；校验目标对象 sha、UTF-8、大小；拒绝符号链接/越界；当前磁盘必须匹配最新快照或显式期望 sha（并发保护）；候选先写同目录临时文件并 nginx -t；备份 → 原子替换 → reload → 新 worker 代际验证；失败立即回滚并再验证；二次失败保留现场；每次尝试写 action.restore。
+- **恢复保护：** 白名单精确路径的 config 与 static 两个角色；校验目标对象 sha、UTF-8、大小；拒绝符号链接/越界；当前磁盘必须匹配最新快照或显式期望 sha（并发保护）。config：候选先写同目录临时文件并 nginx -t → 备份 → 原子替换 → reload → 新 worker 代际验证 → 失败回滚再验证；static：无需 nginx -t/reload，备份内容+meta → 原子替换 → 校验 sha/mode/uid/gid → 失败回滚；每次尝试写 action.restore，二次失败保留现场。
 - **Web 只读/非 root：** lt-web 普通用户运行，仅 127.0.0.1 监听；无命令/恢复接口；CSP、无外部资源、全部动态文本用 textContent；只读 SQLite 连接。
 - **eBPF（可选、独立单元）：** tracepoint 上下文按本机 tracefs 实测 ABI；进入按线程 tid 存 sockaddr，退出按 tid 关联并清理；只记录 cgroup_filter 中 lt-nginx cgroup 的 bind；ringbuf 上报；loader 把 CLOCK_MONOTONIC 转为实时纳秒；报告 lost_events。无特权的普通运行不受影响。
 
@@ -153,7 +156,7 @@ artifacts/exports/     脱敏交付包（make export）
 
 ## 6. 实验与证据
 
-- 场景设计、原始指标、失败样本与统计口径：[docs/EXPERIMENTS.md](docs/EXPERIMENTS.md)
+- 场景设计、原始指标、失败样本与统计口径：[docs/EXPERIMENTS.md](docs/EXPERIMENTS.md)；第二轮深度审查/优化（v1.1.0）：[docs/UPGRADE2.md](docs/UPGRADE2.md)
 - 每个 run 的原始证据：artifacts/runs/<run_id>/（environment.json, commands.log, events.jsonl, expected.json, actual.json, assertions.json, metrics.csv, probes.csv, db.sqlite3, restore-backups/）。
 - 汇总表：artifacts/runs.csv；另有 artifacts/bench/、artifacts/bpf/、artifacts/screenshots/。
 - 工作量证据（功能→文件→测试→结果）：[docs/WORKLOAD.md](docs/WORKLOAD.md)。
@@ -161,7 +164,7 @@ artifacts/exports/     脱敏交付包（make export）
 
 ## 报告草稿与交付包
 
-- 实验报告草稿（**未套官方模板**，18 页 PDF）：[report/LinuxTrace_实验报告_草稿.pdf](report/LinuxTrace_实验报告_草稿.pdf)、[.docx](report/LinuxTrace_实验报告_草稿.docx)、[.md](report/LinuxTrace_实验报告_草稿.md)。正式提交前请套用老师提供的 学生实验报告格式 - 期末大作业.doc，核对当前通知/命名/页码/参考清单/AI 与开源披露。
+- 实验报告草稿（**未套官方模板**，20 页 PDF，含第二轮优化章节；续用旧模板前请复核页数≤30）：[report/LinuxTrace_实验报告_草稿.pdf](report/LinuxTrace_实验报告_草稿.pdf)、[.docx](report/LinuxTrace_实验报告_草稿.docx)、[.md](report/LinuxTrace_实验报告_草稿.md)。正式提交前请套用老师提供的 学生实验报告格式 - 期末大作业.doc，核对当前通知/命名/页码/参考清单/AI 与开源披露。
 - 脱敏交付/回放包：artifacts/exports/LinuxTrace_submission_<时间戳>.zip / .tar.gz（含 1.实验报告、2.参考资料(MHTML)、3.项目文件、4.其他(42 个正式 run 的 events/assertions/DB 备份/截图/bench 等)）。原始 项目开发计划书（含明文凭据）**不进入**导出包。
 - 交付前清单见 docs/WORKLOAD.md 第 5 节与根目录研判报告；正式通知仍需向老师/学委确认。
 
@@ -170,7 +173,8 @@ artifacts/exports/     脱敏交付包（make export）
 - **作业通知/模板未确认：** 文件夹里的是 25-26-1 往届 PDF（截止 2026-01-14）；本报告/文档不把它当 24 级正式要求。当前正式通知、学生实验报告格式 - 期末大作业.doc 模板、当前截止日期、班级打包命名、AI 辅助/开源政策仍需向老师/学委确认后才能最终提交。见 [docs/REFERENCES.md](docs/REFERENCES.md) 与根目录研判报告。
 - **单机、单实例、单后端、单静态页**；不支持任意 Nginx 语法树、include/变量展开、多租户、跨机同步、全系统自动恢复。
 - eBPF 仅 x86_64、需 BTF/tracefs/root；验证环境为 6.8.0-163-generic。未在所有发行版/内核验证。
-- 当前结果来自一台 2 vCPU 的 VMware Ubuntu 24.04.5 实验 VM；基准结果不代表生产性能，正式报告前不预设漂亮数字；若基准时长较计划缩短会在 EXPERIMENTS 中注明。
+- 当前结果来自一台 2 vCPU 的 VMware Ubuntu 24.04.5 实验 VM；基准 v1（新连接）与 v2（keep-alive）均为缩短口径（3s+12s×3×3）且与生成器同机竞争；v2 客户端错误仍约 0.04–0.05%，不宣称零错误或精确采集开销；不预设漂亮数字，详见 EXPERIMENTS/UPGRADE2。
+- 实时分析默认 900s lookback（`analysis.live_lookback_seconds`）；仍 open 的旧 incident 会被拉回窗口，旧已解决 incident 的迟到证据不再修订（离线 replay 可全量）。恢复仅 config+static 两角色；后端/其他文件仍由受控场景脚本处理。
 - Audit/日志/时间语义在文档中区分了事件发生时间、采集时间、检测时间；S11 对账发现的时间不假装等于真实修改时间。
 - 本项目由 AI 编程助手按用户授权与计划书辅助开发；真实环境操作/运行/验证均来自该实验 VM，详细过程见 PROGRESS；提交前请确认课程对 AI 辅助的规则并如实披露。
 - **凭据：** 原始计划书含明文 VM 口令；该口令未写入仓库/脚本/文档/导出。提交前请删除原计划书中的凭据，见研判报告。

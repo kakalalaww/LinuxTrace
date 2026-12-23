@@ -1,0 +1,90 @@
+{
+  "generated_at_us": 1798017597761685,
+  "boot_id": "f052cded-28c4-4e2c-b910-ee7ebfce9c7d",
+  "lookback_seconds": 900,
+  "total_events": 1005,
+  "modes": {
+    "full": [
+      {
+        "iteration": 0,
+        "events": 1005,
+        "incidents": 0,
+        "fetch_s": 0.0071,
+        "analyze_s": 0.0004,
+        "rss_kib": 24644
+      },
+      {
+        "iteration": 1,
+        "events": 1005,
+        "incidents": 0,
+        "fetch_s": 0.0049,
+        "analyze_s": 0.0003,
+        "rss_kib": 24728
+      },
+      {
+        "iteration": 2,
+        "events": 1005,
+        "incidents": 0,
+        "fetch_s": 0.004,
+        "analyze_s": 0.0004,
+        "rss_kib": 24760
+      },
+      {
+        "iteration": 3,
+        "events": 1005,
+        "incidents": 0,
+        "fetch_s": 0.0046,
+        "analyze_s": 0.0004,
+        "rss_kib": 25688
+      }
+    ],
+    "bounded": [
+      {
+        "iteration": 0,
+        "events": 1005,
+        "incidents": 0,
+        "fetch_s": 0.0041,
+        "analyze_s": 0.0003,
+        "rss_kib": 25712
+      },
+      {
+        "iteration": 1,
+        "events": 1005,
+        "incidents": 0,
+        "fetch_s": 0.0056,
+        "analyze_s": 0.0004,
+        "rss_kib": 25720
+      },
+      {
+        "iteration": 2,
+        "events": 1005,
+        "incidents": 0,
+        "fetch_s": 0.0041,
+        "analyze_s": 0.0003,
+        "rss_kib": 25720
+      },
+      {
+        "iteration": 3,
+        "events": 1005,
+        "incidents": 0,
+        "fetch_s": 0.0044,
+        "analyze_s": 0.0003,
+        "rss_kib": 25728
+      }
+    ]
+  },
+  "summary": {
+    "full": {
+      "events": 1005,
+      "fetch_s_median": 0.0049,
+      "analyze_s_median": 0.0004,
+      "rss_kib_max": 25688
+    },
+    "bounded": {
+      "events": 1005,
+      "fetch_s_median": 0.0044,
+      "analyze_s_median": 0.0003,
+      "rss_kib_max": 25728
+    }
+  }
+}

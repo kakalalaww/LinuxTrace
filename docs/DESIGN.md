@@ -159,7 +159,7 @@ event_id = sha1(boot_id|source|source_id) 截断的稳定 ID；UNIQUE(boot_id, s
 
 - **代码：** bpf/bind_trace.bpf.c（内核态）+ bpf/bind_trace.c（libbpf loader）+ bpf/bind_trace.h（共享事件结构）+ Makefile。**完全自编**，只依赖系统 libbpf/headers/clang/bpftool。
 - **跟踪点与上下文：** SEC("tracepoint/syscalls/sys_enter_bind") 与 sys_exit_bind；内核态上下文结构按本机 tracefs format（sys_enter_bind: common 8B, __syscall_nr 4+pad 4, fd 8, umyaddr 8, addrlen 8；sys_exit_bind: ret 8）定义并实测验证（非用 vmlinux.h 的 CO-RE 结构；未使用 vmlinux.h，故不宣称 CO-RE 改写；BTF 可用是环境前提）。若目标内核 tracepoint 布局不同需重编译/调整；仅 x86_64。
-- **过滤：** cgroup_filter[0] = bpf_get_current_cgroup_id() 目标值（0=--all 诊断）；loader 默认 stat /sys/fs/cgroup/system.slice/lt-nginx.service 的 inode 作为 cgroup id。实测注意：**若 systemctl restart lt-nginx，cgroup 目录可能被重建、inode 变化，需重启 linuxtrace-bpf 服务**；SIGHUP 重载不改变 cgroup id（S03/S05 实测匹配）。service 依赖 lt-nginx，采用 ExecStart 时当前 cgroup 的 inode；setup 重启 BPF 在 nginx 之后。
+- **过滤：** cgroup_filter[0] = bpf_get_current_cgroup_id() 目标值（0=--all 诊断）；loader 默认 stat /sys/fs/cgroup/system.slice/lt-nginx.service 的 inode 作为 cgroup id。实测：SIGHUP 重载不改变 cgroup id（S03/S05 匹配）；systemctl restart lt-nginx 可能重建 cgroup 目录/inode。v1.1.0 起 loader 默认每 ≥0.25s stat 该目录，inode 变化即更新 cgroup_filter map 并打印 [lt-bpf] cgroup target refreshed: old -> new（--all/显式 --cgroup-id 不自动跟随）；同时 service Requires=lt-nginx 会随 nginx 重启重启 bpf。真实手工验证：26954→27304 后捕获新 cgroup 的 bind 18081/18080，lost=0（artifacts/bpf/upgrade_cgroup_refresh）。tracefs offset 由 _Static_assert 编译期保护。
 - **入口/退出关联：** enters hash(tid) 保存 ktime_ns、fd、pid/tid、cgroup_id、addrlen、原始 sockaddr 32B、comm、read_ok；退出用 tid 查回、写 ringbuf event、删除 map；无入口不输出。bpf_probe_read_user 读失败→read_ok=false 仍可报告返值。
 - **事件字段：** ktime_ns、pid/tid/comm/cgroup_id/family/addr/port/fd/ret/errno/success/addrlen/read_ok；socket family 在 userspace 解析（AF_INET/AF_INET6；sockaddr_un 等 family 0），端口网络字节序转 host。loader 把 ktime 转实时纳秒（CLOCK_REALTIME−CLOCK_MONOTONIC offset），输出 JSONL；ringbuf 满时 per-CPU lost_events++，退出时 stderr 报告 lost_events；本次实测 lost=0。采集器 BpfEventTail 从 /run/linuxtrace-lab/bpf-events.jsonl 增量读，source=bpf。
 - **实测：**
@@ -176,15 +176,16 @@ event_id = sha1(boot_id|source|source_id) 截断的稳定 ID；UNIQUE(boot_id, s
 4. 候选通过：原子 os.replace 到 config，fsync 目录；校验安装后 hash；重载（记录 action.reload 含 config sha）；轮询 /proc/systemctl 最多 4s 确认新 worker 代际（generation 变化且有 workers）。成功 → action.restore applied/verified；备份保留。
 5. 失败分支：重载命令失败或 4s 无新代际 → 回滚：原子写回备份内容/原 mode/uid/gid → reload → 等新代际相对失败代际再变；成功 → result=rolled_back（rc=1）；回滚也失败 → result=rollback_failed，保留备份/现场并不再自动尝试。
 6. 与故障生命周期：恢复重载若是 applied，分析器会把更早 open publish incidents resolve；业务 incidents 需由真实探针连续 3 次 ok 才 resolve（不是 restore 命令成功就算恢复）。S03/S04/S05/S06/S10/S11/S13 均实测通过。
-7. 限制：当前仅恢复 config 角色快照；静态权限/后端状态恢复由场景 cleanup 的受控 chmod/systemctl 操作完成（不属于成熟 CLI 恢复范围）；无 Web 恢复按钮；备份保留在 state 目录并复制到 run artifacts。
+7. 静态页恢复（v1.1.0）：role=static 也允许恢复（精确白名单路径、父目录非 symlink、对象 sha/UTF-8/大小、当前需匹配最新 static 快照或 expected sha）；static 不需 nginx -t/重载，而是备份当前内容+meta → 同目录临时文件原子替换 → 校验安装后 sha256/mode/uid/gid → applied+verified，失败回滚并校验；同样写 action.restore（role=static、candidate_check.skipped、无 reload_action_id），由后续探针恢复 resolved。S08 cleanup 已改为真实 guarded static restore 并新增断言；config 恢复流程/回滚/代际验证不变。
+8. 仍有限制：仅 config 与 static 两类角色；后端进程/其他文件仍由场景受控 systemctl 操作；无 Web 恢复按钮；备份保留在 state 目录并复制到 run artifacts。
 
 ## 12. Web / API / CLI
 
 - **Web：** 标准库 ThreadingHTTPServer，仅 GET/HEAD；其他方法 405（无任何写操作路由）。所有动态内容由原生 JS 用 DOM textContent 写入；无第三方 CDN；CSP default-src 'self'、X-Content-Type-Options、X-Frame-Options DENY、Referrer-Policy no-referrer。每次请求新开只读 SQLite 连接（mode=ro）；lt-web 非 root；只读页面/API 仅 127.0.0.1:18765。
-- **端点：** GET /api/health、/api/overview、/api/events（service/source/kind/from/to/cursor/limit，键集分页 (ts_us,event_id)，默认 50 上限 200）、/api/snapshots（role,cursor,limit）、/api/snapshots/{id}/diff?base=、/api/incidents（status/domain/kind/service/limit）、/api/incidents/{id}?revision=、/api/actions、/api/metrics（range,step）。未知对象 404，参数/游标 422，DB 不可用 503；错误统一 {"error":{"code","message"}}。不接受任意路径；diff/log 只用 textContent 渲染。
+- **端点：** GET /api/health、/api/overview、/api/events（service/source/kind/from/to/cursor/limit，另 tail=1 供 UI 实时时间线取最新 N 条并按升序返回；默认 50 上限 200；键集分页 (ts_us,event_id)）、/api/snapshots（role,cursor,limit）、/api/snapshots/{id}/diff?base=、/api/incidents（status/domain/kind/service/limit）、/api/incidents/{id}?revision=、/api/actions、/api/metrics（range,step；v1.1.0 修正 incidents_opened 从 incidents 表、probe_ok/probe_errors 从 probes JOIN events、nginx_errors、probe_ok_rate）。未知对象 404，参数/游标 422，DB 不可用 503；错误统一 {"error":{"code","message"}}。不接受任意路径；diff/log 只用 textContent 渲染。
 - **前端：** 总览（probe 四卡、磁盘 vs 运行/状态、采集健康（sources chips/gaps）、未关闭故障）；时间线（来源过滤/limit、展开原始 payload、2s 刷新、暂停/回放时暂停）；快照（角色过滤、列表、详情：元数据/SHA/语义 chips/Audit 操作身份/统一 diff/基准切换）；故障（过滤、列表、详情：候选 rank/score/分类/运行证据、理由表、反证、缺失证据、恢复动作、进入回放）；只读回放（选故障+窗口，事件按原始时间顺序+冻结候选，不随实时刷新）。
-- **API 补充：** snapshot diff 返回 operator/operator_candidates/ambiguous（按匹配路径的 Audit 文件写事件，auid/euid→用户名 via pwd）；incident 详情返回 candidates/reasons（带 event 摘要）、recovery_actions（opened 之后 actions）、revisions。
-- **CLI：** status/events/incidents/replay/restore/action/collector/web/doctor；restore exit 0 applied、1 blocked/rolled_back、3 guard error；action root only。
+- **API 补充：** snapshot diff 返回 operator/operator_candidates/ambiguous（按匹配路径的 Audit 文件写事件，auid/euid→用户名 via pwd）；incident 详情返回 candidates/reasons（v1.1.0 起每条 reason 归一化 points==weight、ts_us==event_ts_us 且带 event 摘要）、recovery_actions、revisions；/api/health 与 /api/overview 的 collector.sources 含 configured/healthy/tail_active/last_poll_*，heartbeat.tails 为本轮审计/日志/BPF 轮询可达性（v1.1.0）。
+- **CLI：** status/events/incidents/replay/restore/action/collector/web/doctor；v1.1.0 修复 incidents <id> 证据 points/ts_us 归一化与崩溃，并支持 incidents <id> --json；restore exit 0 applied、1 blocked/rolled_back、3 guard error；action root only。
 - **权限：** collector root（需要 audit.log、systemctl、ss -p、写 state）；bpf root；web lt-web（组 lt-web 可读/写 WAL 需求，API 只读）；restore root（CLI）。
 
 ## 13. 与计划书的偏差/修订（诚实记录）
@@ -200,11 +201,20 @@ event_id = sha1(boot_id|source|source_id) 截断的稳定 ID；UNIQUE(boot_id, s
 9. **实测硬件：** 2 vCPU/19G 根盘 ≠ 计划建议 4 vCPU/40G；文档/基准按实测。
 10. **Nginx 重试行为：** 计划假设重载失败旧配置继续；实测补充：重试窗口内释放冲突会让迁移成功；S05 测试/恢复/文档已考虑并保留原始失败样本。
 11. **审计身份：** 实测 auid=1000/euid=0，exe=/usr/bin/python3.12（sudo 启动场景脚本）；系统无审计/auid 未设置时显示未知（S12 离线），不猜 root。
-12. **eBPF 目标 cgroup id：** stat cgroup 目录 inode 在服务未重启时与 bpf_get_current_cgroup_id 一致（12408 等实测）；restart 服务后 cgroup 目录可能重建，需重启 BPF 服务（README/DESIGN 已注明）。
+12. **eBPF 目标 cgroup id：** stat cgroup 目录 inode 与 bpf_get_current_cgroup_id 一致（实测）；restart nginx 后 cgroup 目录可能重建（inode 26954→27304 实测）。v1.1.0 loader 每 0.25s 自动跟随并更新 map（--all/显式 --cgroup-id 例外）；Requires=lt-nginx 亦会重启 bpf；SIGHUP 不改变 cgroup。
+13. **实时分析范围（v1.1.0）：** 计划未规定实时分析事件范围；为避免 2h 后全量扫描（29,513 events 每轮 0.33–0.40s/108MiB），collector/web/CLI/overview 默认只分析近 900s（analysis.live_lookback_seconds），但任何仍 open 的旧 incident 会将其 opened−window 纳入范围；离线 replay 仍全量。旧于窗口的已解决 incident 不再被迟到证据修订（trade-off）。
+14. **静态恢复（v1.1.0）：** 原限制“恢复仅 config”；现角色白名单扩展 config+static；S08 cleanup 由 chmod 改为真实 guarded static restore（新增 static_restore_via_cli_applied 断言）。后端状态恢复仍不在 CLI 范围。
+15. **基准方法（v1.1.0）：** v1 每请求新连接；v2 默认 keep-alive 持久连接，--no-keepalive 可复现旧法；两套原始 CSV 均保留。v2 吞吐提升约 51–60%，但 ~0.04–0.05% 客户端错误未根除，仍同机 2vCPU 竞争，不能作为精确开销定论。
+16. **健康/指标语义（v1.1.0）：** 修复 metrics 分桶 incidents_opened 恒 0、探针桶空、源 poll age 误报；新增契约测试。
 
 ## 14. 限制与将来工作
 
 - 仅覆盖单实例单后端单静态页；无 include/变量语义解析；规则仅 v1，样本 14 场景 × 3 repeat（单机），不能宣称通用准确率。
 - 业务故障只以 HTTP 契约为主观测量；未集成 Prometheus 等外部监控；未做跨主机时钟同步；未做数据库自动保留清理（长期运行需清理策略/容量管理）。
-- 安全：Web 只读但 SQLite WAL 需要 lt-web 对 state 目录有写权限（DB 层只读）；进一步可做只读副本/文件权限分离。恢复仅 config；静态权限恢复未 CLI 化。eBPF/root 服务代码需最小化审计。
+- 安全：Web 只读但 SQLite WAL 需要 lt-web 对 state 目录有写权限（DB 层只读）；进一步可做只读副本/文件权限分离。恢复支持 config 与 static（v1.1.0）；其他文件/进程恢复仍未 CLI 化。eBPF/root 服务代码需最小化审计。
+- 实时分析 lookback=900s：旧于窗口的已解决 incident 不会被迟到证据修订；开放中的旧 incident 已纳入；离线 replay 仍全量。若需全量长期审计，请用 replay。
 - 未验证：非 Ubuntu 发行版/其他内核、多核高并发压测、长时间稳定性、真实生产 Nginx 复杂配置、多租户、跨重启自动续采（重启后游标/状态表保留但主动测试仅 S11 采集中断，不是整机重启）、报告正式模板适配。
+
+## 15. 第二轮升级（v1.1.0，2026-12-23 17:00 后）
+
+完整问题清单、改动、真实 A/B profile、eBPF cgroup 自动跟随、静态恢复、keep-alive benchmark v2 与测试见 [UPGRADE2.md](UPGRADE2.md)；正式验收 R2 结果见 EXPERIMENTS 第 10 节。
