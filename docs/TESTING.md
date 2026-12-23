@@ -76,12 +76,16 @@ version -> build wheel/sdist -> scripts/export.sh -> stage ASCII-named report as
 SHA256SUMS.txt -> gh release create --generate-notes with zip/tar/wheel/sdist/pdf/docx/checksums.
 The first tag-triggered run is v1.6.0 (see docs/UPGRADE7.md §4).
 
-Observed: first push (68cb7aa) failed before starting any job because an unquoted
+Observed v1.5: first push (68cb7aa) failed before starting any job because an unquoted
 colon in a step name made the workflow YAML invalid (run 51351988652).  Fixed in
-1499372 by quoting/removing it and by adding workflow/dependabot YAML parsing to
-scripts/check_repo.py.  The next run **51352404895** passed all three jobs,
-including the first real Playwright Chromium run in GitHub Actions
-(https://github.com/kakalalaww/LinuxTrace/actions/runs/51352404895).
+1499372; check_repo.py now parses workflow/dependabot YAML.  Run 51352404895 passed
+all three jobs, including the first Playwright Chromium run in Actions.
+Observed v1.6: run 51358793898 passed offline/bpf and Chromium E2E but failed the
+Firefox E2E on `collector pill reports alive` — the fixture heartbeat had aged past
+the 3s staleness threshold during cold start.  Fixed in 4a17952 with a 0.5s heartbeat
+writer thread; run **51359720753** then passed all three jobs, with Chromium **and**
+Firefox both 57/57 in GitHub Actions (incl. a11y/contrast), plus mypy/91 tests/R3 replay/
+packaging.  v1.6.0 tags trigger the new release.yml workflow.
 
 CI deliberately does not claim to run the root/VM acceptance suite; see
 docs/UPGRADE6.md for the honest gap list and roadmap (self-hosted VM runner).

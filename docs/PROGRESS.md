@@ -170,3 +170,11 @@
 - **文档/报告**：UPGRADE7、TYPECHECK 重写（零豁免）、TESTING/COVERAGE/WORKLOAD/README/CHANGELOG；报告新增 10.8 并重建 **30 页**（恰在 ≤30 上限；套模板前需复核）；quality 证据 tests/coverage/ruff/mypy/replay_runs_r3/repo-check 重生成。
 - 待收尾：commit/push → CI 三 job（含 Chromium+Firefox ui-e2e、R3 replay、91 tests、mypy/packaging）→ tag v1.6.0 触发 Release workflow 实跑（失败则修再重试）→ 记录 run/release/资产 → 本地导包 → 清理自动化 key/.dev。未解决 P0：live VM 验收不在 CI（自托管 runner）、scenarios.py 1.7k 行未拆（已全包类型干净）；P1/P2 见 UPGRADE7 §5。
 
+### 2026-12-23 22:45–22:56 CST（14:45–14:56 UTC）— v1.6.0 CI 排障（Firefox 冷启动心跳）、全绿、Release workflow 首次实跑
+- 初推 908b326 → CI run **51358793898**：offline-checks（mypy 0 豁免/91 tests/R3 replay 48·33/coverage gate 47/packaging）success、bpf success；ui-e2e 的 Chromium 57/57 success，**Firefox 步骤 1 项失败**：seeded heartbeat 3s 过期阈值在 CI 冷启动/加载超过 3s 后变 stale，collector pill 显示心跳异常（E2E fixture 稳定性缺陷，非产品 bug）。
+- 修复 commit **4a17952**（fix(e2e)）：make_fixture 起 0.5s 心跳写线程（只刷新 checkpoints.collector_heartbeat updated_us；真实 events/snapshots/incidents 原样），finally 停止；本地 Chromium/Firefox 各 57/57；测试文档同步。**CI run 51359720753 completed/success**（4a17952）：offline-check（91 tests/mypy 零豁免/R3 replay/packaging）success；**ui-e2e Chromium + Firefox 两浏览器均在 Actions 实跑 57/57** success；bpf success。
+- 文档 commit 记录 CI 结果；打 **v1.6.0** tag → 触发新 **release.yml**（tag==version → build wheel/sdist → export.sh → PDF/DOCX ASCII staging + SHA256SUMS → gh release create --generate-notes 上传资产）；Release 页 https://github.com/kakalalaww/LinuxTrace/releases/tag/v1.6.0 ，资产为 zip/tar/wheel/sdist/PDF/DOCX/SHA256SUMS；CI 的 release workflow 结果与自动导包时间戳以 GitHub Actions/Release 为准。
+- VM v1.6.0 已实测：91 tests OK（root）、smoke 11/11、六服务 active、API 1.6.0/rule v2。R3 48 runs/873 断言仍最新规则验收；新增 replay gate 持续验证 48/48 与 33/33 候选对。规则/场景未改。
+- 收尾：本地最终导包 artifacts/exports/（export.sh）、报告 30 页、README/CHANGELOG/UPGRADE7/TYPECHECK/TESTING/COVERAGE/WORKLOAD/PROGRESS 同步；清理自动化 WSL/VM key 与 .dev；用户 Chrome 刷新即 v1.6.0。
+- 仍待/未解决：live VM 验收进 CI（自托管 runner，P0）；scenarios.py 1.7k 行拆分（已全包类型干净，P0）；覆盖率 48%、strict typing、axe 全量/WebKit/像素基线（P1）；PyPI/Docker/SBOM、CodeQL/OSV、搜索 total/分页/虚拟滚动（P2）；仓库 private/个人信息、正式模板/通知/截止、原计划书凭据（外部）。
+

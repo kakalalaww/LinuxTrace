@@ -50,7 +50,10 @@
 
 ## 4. CI / Release 实测记录（回填）
 
-- 待回填：CI run id、三个 job 结果、Release workflow 结果与资产、VM 91 OK 实测。
+- **CI 首次提交（908b326）run 51358793898 失败**：offline-checks、bpf 均 success；ui-e2e 的 Chromium 步骤 57/57 通过，但 **Firefox 步骤 1 项失败**：`collector pill reports alive (seeded heartbeat)` — fixture 的 heartbeat 只在启动时 seed 一次（3s 过期阈值），CI 冷启动/加载超过 3s 后 dashboard 正确显示“心跳异常”。这是 E2E fixture 的**真实冷启动稳定性缺陷**，不是产品 bug。修复 commit **4a17952**：make_fixture 增 0.5s 周期心跳写线程（仅刷新 collector_heartbeat updated_us，真实 events/snapshots/incidents 不变），并在 finally 停止；本地 Chromium+Firefox 复测仍 57/57。
+- **修复后 CI 全绿**：run **51359720753** — completed/success（commit 4a17952）：Job 158676499422 lint + mypy + 91 offline tests + R3 replay + integrity + packaging success；Job 158676499193 Playwright browser E2E — **Chromium + Firefox 两浏览器均在 GitHub Actions 实跑 57/57 通过**（含 a11y/对比度）success；Job 158676498568 bpf-object-build success。
+- **Release workflow v1.6.0**：tag v1.6.0（指向最终 docs commit）自动触发 .github/workflows/release.yml：tag==package version → build wheel/sdist → export.sh → PDF/DOCX + SHA256SUMS → gh release create；发布页 https://github.com/kakalalaww/LinuxTrace/releases/tag/v1.6.0 （资产为 LinuxTrace_submission_*.zip/.tar.gz、linuxtrace-1.6.0-*.whl/.tar.gz、report PDF/DOCX、SHA256SUMS.txt）。
+- 本地导包仍为 artifacts/exports/LinuxTrace_submission_<时间戳>.zip（与 CI 自动生成包内容同源，同一 export.sh；最终答复给出具体时间戳）。
 - 已知 Dependabot 动态 run 的 github_actions ecosystem 在本地网络拉镜像失败（v1.5 已记录，非项目 CI；pip ecosystem 成功），本轮不改写该事实；如继续失败可考虑只保留 pip 或等待重试。
 
 ## 5. 路线图更新（v1.6.0 后）
