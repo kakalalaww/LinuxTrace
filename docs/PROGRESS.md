@@ -37,6 +37,18 @@
 - 环境事实校准：auditctl -s 显示 enabled=1 failure=1（待复核 auditd 状态/规则配置）；当前监听仅 22/53。
 - 下一步：deploy 脚本建用户/目录/单元/独立实验实例；随后核心包。
 
+### 2026-12-23 14:09–14:27 CST（06:09–06:27 UTC）— M0/M1/M2/M3 首轮 VM 实测与 S01–S14 单次通过
+- **部署成功**：deploy/setup.sh（root）建用户 lt-nginx/lt-backend/lt-web、目录、venv、配置、audit rules（key linuxtrace_lab，已验证 auditctl -l）、4 个 systemd 单元；独立 nginx 1.24.0 实例（18080→19090）、backend、collector、只读 web 18765 均 active。首次 setup 因 CLI 全局 --config 位置失败，已修为 `linuxtrace --config ... collector run` 并记 20:09 的失败为真实调试记录。
+- **真实链路验证**：手工 S03 风格变更（listen 18081）→ inotify 快照 config-0002 + Audit 事件 auid=1000/euid=0/exe=/usr/bin/python3.12 + nginx -t 成功 + HUP 后新 worker/端口迁移 + 2 个业务故障 top=listen_port_changed 100 strong；CLI restore --dry-run/--confirm 经候选 nginx -t、原文件备份、原子替换、重载、新 worker 代际验证成功，两次业务故障 resolved，config-0003（内容=基线）恢复，状态 applied。
+- **重要实测修正**：Nginx 收到 HUP 后若新监听端口被占，会在约 2.5–3s 内重试 bind；若在重试窗口内释放占位进程，Nginx 仍可完成迁移（首次 S05 在清理时提前释放导致 2 个瞬时业务故障）。S05 已改为：占位保持超过 4.8s 重试窗口 → 确认旧代际/旧入口健康 → 释放后仍无业务故障 → 再 guarded restore；复跑 27/27 通过。该现象已写入 EXPERIMENTS/DESIGN 素材，是比计划书更细的真实发现。
+- **发现并修复**：Web SIGTERM 在 serve_forever 同线程调 shutdown() 死锁，导致 stop 很慢；改后台线程 shutdown 后 stop 约 300ms。collector stop 约 105ms。
+- **场景框架**：`src/linuxtrace/lab/scenarios.py`（root，setup→baseline→action→observe→assert→cleanup；artifacts/runs/<run_id>/ 含 environment/commands/events/expected/actual/assertions/metrics/probes/db备份/restore备份等）。验收模式每次 run 前 `reset_operational_state()` 清空运行态 DB/objects/backups/心跳（保留 artifacts 与系统 audit），用独立 run_id；`--no-reset` 留给连续演示。修了若干框架/引擎问题：最新探针查询方向、runtime_evidence bool 化、replay summary 缺 reasons、S14 等待谓词等。
+- **S01–S14 单次实测（各独立 reset）**：
+  - S01 6/6 pass；S02 17/17；S03 26/26；S04 22/22；S05 27/27（复跑）；S06 24/24；S07 18/18（隔离状态后）；S08 21/21；S09 20/20（bool 修复后）；S10 16/16；S11 12/12；S12 11/11（离线 replay，真实 S03 事件去掉 audit 的 fixture）；S13 13/13；S14 14/14（单次抖动1个失败探针不报故障；持续失败只开1条，恢复3次后 resolved）。
+  - 失败样本（均保留于 artifacts/dev-runs 并在本文件记录）：S05 首轮 top=70/100（旧服务存活证据尚未入库即断言，改等待完整证据）；S07 首轮共享 DB 旧场景 config 事件落入 120s 窗口导致多候选/反证（改每 run 独立状态并清理）；S09 首轮 runtime_evidence 0/False 断言、S14 两次框架等待谓词错误。均非数据造假，修复后复跑通过。
+- 当前运行态：最后一次 S12 后为基线 config-0001；formal 验收前会把 dev-runs 归档，重跑 ALL×3。
+- 下一步：eBPF bind 采集（M5）；正式 acceptance REPEAT=3；Web 截图；文档/报告/交付；Workload 与参考文献归档。
+
 ### 2026-12-23 13:55–14:12 CST（05:55–06:12 UTC）— M1 核心代码首版（离线）
 - 新建核心包（stdlib-only）：config/timeutil/nginx_semantics/storage/snapshots/actions/restore/correlation.engine/replay/overview/cli；采集器（inotify/audit/nginx error log/journal/probes/state/ports/bpf_tail/collector）；只读 Web API+UI；lab backend/port_holder/nginx 配置渲染；部署脚本与 systemd 单元模板；测试。
 - 编写 46 个离线单测：45 passed / 1 skipped（root 恢复被拦截测试在 WSL 非 root 跳过，留 VM 实测）；测试命令 `PYTHONPATH=src python3 -m unittest discover -s tests`。覆盖：配置拒未知字段/越权路径/重复端口；Nginx 语义抽取；快照基线/内容/权限/删除重建/symlink；S03/S04/S05/S06/S07/S08/S09/S14 合成事件；跨 boot/时间边界；Audit/日志/SS/探针解析；恢复保护（篡改对象、symlink、并发、删除、对象缺失、确认必需）；inotify 过滤。

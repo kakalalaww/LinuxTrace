@@ -9,7 +9,7 @@ Group=lt-web
 WorkingDirectory=/opt/linuxtrace
 Environment=PYTHONPATH=/opt/linuxtrace/src
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/opt/linuxtrace/.venv/bin/linuxtrace web --config /etc/linuxtrace/config.json
+ExecStart=/opt/linuxtrace/.venv/bin/linuxtrace --config /etc/linuxtrace/config.json web
 Restart=on-failure
 RestartSec=1
 NoNewPrivileges=true

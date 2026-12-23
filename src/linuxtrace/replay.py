@@ -49,7 +49,8 @@ def replay_events(events: list[dict], cfg: dict, boot: str | None = None) -> dic
             "candidates": [{"candidate": c["candidate"], "rank": c["rank"], "score": c["score"],
                             "classification": c["classification"], "runtime_evidence": c["runtime_evidence"],
                             "summary": c["summary"], "counter_evidence": c["counter_evidence"],
-                            "missing_evidence": c["missing_evidence"]} for c in inc.get("candidates", [])],
+                            "missing_evidence": c["missing_evidence"],
+                            "reasons": [{k: r.get(k) for k in ("rule_id", "points", "event_id", "reason")} for r in c.get("reasons", [])]} for c in inc.get("candidates", [])],
             "evidence": inc.get("evidence", []),
             "missing_sources": inc.get("missing_sources", []),
         })

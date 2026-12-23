@@ -378,6 +378,7 @@ class Store:
         out = []
         for r in rows:
             d = dict(r)
+            d["runtime_evidence"] = bool(d.get("runtime_evidence"))
             d["counter_evidence"] = json.loads(d.pop("counter_json") or "[]")
             d["missing_evidence"] = json.loads(d.pop("missing_json") or "[]")
             out.append(d)

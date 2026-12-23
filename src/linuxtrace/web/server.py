@@ -13,6 +13,7 @@ import pwd
 import signal
 import socket
 import sys
+import threading
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -433,8 +434,9 @@ def serve(cfg: dict, verbose: bool = True) -> int:
     print(f"[linuxtrace-web] listening on http://{host}:{port} (read-only, module static={STATIC_DIR})", flush=True)
 
     def _stop(signum, frame):
-        try: srv.shutdown()
-        except Exception: pass
+        # shutdown() must run from another thread; calling it inside the signal
+        # handler running on the serve_forever thread deadlocks the process.
+        threading.Thread(target=srv.shutdown, daemon=True).start()
     try:
         signal.signal(signal.SIGTERM, _stop); signal.signal(signal.SIGINT, _stop)
     except Exception:

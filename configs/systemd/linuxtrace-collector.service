@@ -11,7 +11,7 @@ UMask=0002
 WorkingDirectory=/opt/linuxtrace
 Environment=PYTHONPATH=/opt/linuxtrace/src
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/opt/linuxtrace/.venv/bin/linuxtrace collector run --config /etc/linuxtrace/config.json
+ExecStart=/opt/linuxtrace/.venv/bin/linuxtrace --config /etc/linuxtrace/config.json collector run
 Restart=no
 TimeoutStopSec=5
 
