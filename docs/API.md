@@ -41,8 +41,9 @@ curl -s http://127.0.0.1:18765/api/health | python3 -m json.tool
 ### GET /api/overview
 
 Full dashboard overview: same building blocks as /api/health plus last_reload,
-reload_outcomes, probes, collector health and source freshness.  The live
-overview uses the bounded analysis window (analysis.live_lookback_seconds).
+reload_outcomes, probes, collector health and source freshness, and version
+(added in v1.4.0 for the dashboard footer).  The live overview uses the bounded
+analysis window (analysis.live_lookback_seconds).
 
 ### GET /api/events
 
@@ -108,7 +109,9 @@ computed from the incidents table (not from a non-existent event kind).
 
 GET / and /static/{index.html,app.js,style.css} are served from the package
 static directory through an allowlist; any other path (including traversal
-attempts such as /static/../x) returns 404.
+attempts such as /static/../x) returns 404.  The v1.4 dashboard is a single
+self-contained HTML/CSS/JS app (no external fonts/scripts/CDNs) and renders
+dynamic values through text nodes/textContent.
 
 ## Not exposed
 

@@ -1,0 +1,46 @@
+LinuxTrace v1.4 UI/UX QA evidence — 2026-12-23 21:27–21:40 CST
+Target: real lab VM 192.168.41.159, linuxtrace-web v1.4.0, rule v2, accessed via SSH tunnel at http://127.0.0.1:18765/
+Tool: Playwright Chromium (MCP browser_run_code_unsafe / browser_evaluate); screenshots saved in artifacts/screenshots/ui-v1.4-*.png
+
+1) Console: 0 errors, 0 warnings across overview → timeline → snapshots → incidents → replay flows.
+2) Viewports (document scrollWidth <= innerWidth):
+   - 1920x1080: sw=1905, vw=1920; sidebar 252; 4 KPI; probes 2 columns; no overflow
+   - 1440x1050: sw=1425, vw=1440; sidebar 252; hero 1117x142; overview scrollHeight 1479 after pulse chart; cards aligned in 7/5, 4/8, 7/5 spans
+   - 1366x768: sw=1351, vw=1366; no overflow; screenshot ui-v1.4-overview-1366x768.png
+   - 1024x768: sw=1009, vw=1024; sidebar collapses to 60px top brand/nav; KPI 2 cols; split stacks; no overflow
+   - 768x1024: sw=753, vw=768; single-column cards; no overflow
+   - 390x844: sw=390, vw=390; mobile top nav; probe 1 col; all 5 views sw<=vw; screenshot mobile
+   - 320x700: all 5 views sw=305 <= vw=320; no horizontal overflow
+3) Overview data:
+   - hero driven by real overview: "业务运行平稳，配置与运行一致"; KPI 业务目标 2/2 正常; 配置 基线一致; 未关闭故障 0; 采集链路 存活
+   - 4 probes (entry/static/backend ok; candidate refused/idle expected baseline)
+   - pulse chart 60 slots from /api/metrics?range=3600&step=60: 13,779 events in 60min window, peak 239/min; 60 bars; legend; exact bucket mapping verified
+   - side sources 5 (inotify/audit/nginx.log/journal/eBPF); footer update time; version LinuxTrace v1.4.0
+4) Timeline:
+   - 120 rows loaded; newest-first; source chip audit -> 10 rows (latest event 20:22:01)
+   - search 'static' -> 30 matches; expanding first row shows payload (316 chars); order oldest -> first 21:32:59, last 21:33:29
+   - incremental silent refresh: DOM row identity stable; expanded row pauses auto refresh; meta "展开/搜索中，列表自动刷新暂缓"
+   - click first row succeeded after fixes (no detachment)
+5) Snapshots:
+   - 4 versions (1 config + 3 static); role=config filter -> 1 item; static-0003 detail: operator auid=1000 (lh034) -> euid=0 (root), chmod serial 10063, SHA diff, semantic chips, text diff; no clipping
+6) Incidents:
+   - list 2 (entry: resolved_by=boot_changed unconfirmed; static: resolved)
+   - entry detail: warning notice, red "重启后未确认关闭", timebar opened/detected/boot_changed, detection delay 1.0s, 5 reason rows, revision buttons r1 / r2·最新; clicking r1 shows r1 (reasons 5) and highlights r1; r2 restores latest; no clipping after rule column widened
+   - static detail: candidate static_content_changed 100 strong, 5 reason rows, 1 recovery action
+   - download JSON button yields inc-entry-1798028493228666.json; "在只读回放中打开" jumps replay with that incident selected
+   - list DOM node identity stable across 2.6s auto refresh; second incident click succeeded
+7) Replay:
+   - entry incident window 20:19:33→20:21:34: 368 events (pagination via cursor; old limit 200 would truncate); static incident 25 events
+   - initial focus event 1/368 payload; play advances (event 2 at 1.1s); pause stops and stays at same position after 2.2s; next moves +1; slider & select work; banner reports rule v2 frozen; auto-refresh shows "回放冻结" and pause button disabled
+8) Global controls:
+   - theme toggle: light body bg rgb(242,238,229) -> dark rgb(11,20,18); card dark rgb(20,32,29); ink dark rgb(237,244,239); persisted in localStorage
+   - pause -> "自动刷新已暂停"/"继续自动刷新"; resume -> "实时同步 · 2s"
+   - keyboard: '2' -> view-timeline, '1' -> view-overview; space/arrow handlers for replay implemented
+9) Bugs caught & fixed during this round:
+   - ev-src class 'probe' collided with .probe card CSS (4 vs 131 probe matches) -> src-probe prefix
+   - pulse chart bucket key was 1000x too big -> 0 events; fixed to step*1e6 bucket math -> 60 bars
+   - incident revision r1 showed "r1 · 最新" because API returns selected rev -> use sorted inc.revisions for latest
+   - auto-refresh re-rendered incident list/timeline every 2s -> clicks detached; fixed incident signature skip + incremental timeline prepend + hover/expand hold
+   - mobile sidebar min-content expanded page to 490px on 390 -> min-width:0 on side-nav/sidebar; fixed
+   - reason-rule and recent-time clipped -> widened columns, wrap rule ids
+ISO time: 2026-12-23T13:27–13:40Z; all observations from actual live VM data.

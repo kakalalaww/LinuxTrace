@@ -4,6 +4,29 @@ All notable changes to LinuxTrace are documented here.  Versions follow the
 experiment/acceptance record in docs/EXPERIMENTS.md; rule changes bump
 analysis.rule_version independently of the package version.
 
+## [1.4.0] — 2026-12-23 (UI/UX redesign)
+
+### Added
+- Warm editorial operations desk UI: 252px deep-forest sidebar, warm ivory canvas, teal accent with semantic green/amber/red/blue/violet, serif headings + monospace data; light/dark themes via CSS variables + localStorage.
+- Persistent five-view navigation (overview / timeline / snapshots / incidents / replay) with contextual topbar, live/sync/paused/replay indicator, theme toggle, keyboard shortcuts (1–5, P, R, T, Space/arrow keys in replay).
+- Overview: state-driven Hero narrative, four KPIs, four probes with role labels, disk-vs-running config cards + effectiveness criteria, collector health/sources/gaps, real 60-minute SVG pulse chart from /api/metrics (events bars + nginx error dots + incident markers), incident summary (open + resolved/unconfirmed-boot), latest 7 events.
+- Timeline: source chips, kind/order/limit controls, live client search over loaded events, expandable raw payload, incremental silent prepend refresh; auto-refresh held while hovering/expanded/searching.
+- Incident detail: candidate comparison pills, score rings, revision history buttons (r1/r2), boot_changed/unconfirmed notice, detection delay, action timeline, JSON evidence download, jump-to-replay; stable list DOM across auto refresh.
+- Replay: first/prev/play/next/last controls + range slider + 850ms auto-step + focused event payload; fetchEventsRange cursor pagination fixes old 200-event truncation (entry incident now replays all 368 events).
+- Snapshot detail: Audit operator identity, SHA/mode/uid/gid, semantic chips, text diff; actor-unknown and metadata-only states.
+- API: /api/overview now includes version (used by UI and tests).
+- Tests: tests/test_web_ui.py (5 frontend contract tests) + overview version test -> 78 offline tests; docs/UPGRADE5.md, docs/images/ui-v1.4/ (9 images), QA evidence artifacts/quality/ui_qa_v1.4.txt.
+
+### Fixed
+- CSS class collision ev-src "probe" vs .probe card styles.
+- Pulse chart bucket timestamp unit (bars were 0 despite data).
+- Revision "latest" badge wrong when viewing older revision (API returns selected revision).
+- Auto-refresh DOM churn detaching click targets; mobile 390px sidebar overflow; clipped rule ids/recent timestamps; uneven overview card row heights.
+
+### Changed
+- Version 1.3.0 -> 1.4.0; rule/scenario behavior unchanged (rule v2; R3 48 runs / 873 assertions remain the latest rule acceptance record).
+- README preview now uses v1.4 screenshots; CI job name updated to 78 tests.
+
 ## [1.3.0] — 2026-12-23 (engineering hardening)
 
 ### Added

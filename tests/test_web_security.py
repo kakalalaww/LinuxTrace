@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import http.client
+import json
 import tempfile
 import threading
 import unittest
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
+from linuxtrace import __version__
 from linuxtrace.storage import Store
 from linuxtrace.web.server import STATIC_DIR, Handler
 from tests.helpers import cfg_for
@@ -71,6 +73,13 @@ class WebSecurityTests(unittest.TestCase):
             low = {k.lower(): v for k, v in hdr.items()}
             self.assertIn("application/json", low.get("content-type", ""))
             self.assertIn(b"method_not_allowed", body)
+
+    def test_overview_exposes_package_version(self):
+        code, hdr, body = self._req("GET", "/api/overview")
+        self.assertEqual(code, 200)
+        data = json.loads(body)
+        self.assertEqual(data.get("version"), __version__)
+        self.assertIn("collector", data); self.assertIn("config_state", data)
 
     def test_long_uri_rejected(self):
         code, hdr, body = self._req("GET", "/api/events?limit=1&x=" + ("a" * 5000))

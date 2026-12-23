@@ -9,8 +9,9 @@ restores, so security reports are welcome.
 
 | Version | Status |
 |---|---|
-| 1.3.x | Current |
-| 1.2.x | Security fixes considered on best effort |
+| 1.4.x | Current |
+| 1.3.x | Security fixes considered on best effort |
+| 1.2.x | Historical artifacts only |
 | 1.0-1.1 | Historical artifacts only |
 
 ## Reporting a vulnerability

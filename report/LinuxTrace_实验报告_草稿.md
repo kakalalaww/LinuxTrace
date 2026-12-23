@@ -10,7 +10,7 @@
 | 实验环境 | 实验 VM 192.168.41.159：Ubuntu 24.04.5 LTS / Linux 6.8.0-163-generic x86_64 / 2 vCPU / 7894 MiB / 根盘 19G |
 | 完成日期 | 2026-12-23 |
 | 正式验收（最终 R3，v1.2.0，rule v2） | **S01–S16 × 3：48/48 run 通过，873/873 断言通过，48/48 cleanup ok；commit a3f1500**（artifacts/runs.csv、docs/EXPERIMENTS.md 第11节；R2 42/744、R1 42/741 历史见 docs 与 dev-runs） |
-| 升级迭代 | 首轮 v1.0.0（15:11 CST）；第二轮 v1.1.0（17:01–17:35，docs/UPGRADE2.md）；第三轮 **v1.2.0 / rule_version v2**（20:02–20:25，docs/UPGRADE3.md）：新候选 nginx_stopped/static_content_changed + 真实场景 S15/S16、eBPF 心跳健康、boot_id 变化旧 open 未确认关闭、cleanup 自愈、整机 reboot 实测、65 单测；第四轮 **v1.3.0 工程化发布**（20:40 后）：GitHub 私有仓库 + Actions CI 全绿、MIT/贡献/安全/变更文档、pyproject、ruff 基线与死代码清理、72 单测、实测覆盖率、安全 probe 保留清理 prune、Web 安全头/契约测试、API/运维文档与真截图 README（见第 10.5 节/UPGRADE4） |
+| 升级迭代 | 首轮 v1.0.0（15:11 CST）；第二轮 v1.1.0（17:01–17:35，docs/UPGRADE2.md）；第三轮 **v1.2.0 / rule_version v2**（20:02–20:25，docs/UPGRADE3.md）：新候选 nginx_stopped/static_content_changed + 真实场景 S15/S16、eBPF 心跳健康、boot_id 变化旧 open 未确认关闭、cleanup 自愈、整机 reboot 实测、65 单测；第四轮 **v1.3.0 工程化发布**（20:40 后）：GitHub 私有仓库 + Actions CI 全绿、MIT/贡献/安全/变更文档、pyproject、ruff 基线与死代码清理、72 单测、实测覆盖率、安全 probe 保留清理 prune、Web 安全头/契约测试、API/运维文档与真截图 README（见第 10.5 节/UPGRADE4）；第五轮 **v1.4.0 UI/UX 全面重构**（21:20 后）：暖色编辑台×深林侧栏五视图、双主题、Hero+KPI+真实 60 分钟脉搏图、故障修订历史/未确认关闭提示、回放逐步播放+游标分页、时间线搜索/增量刷新、JSON 下载、快捷键与无障碍，78 单测 + Playwright 实测（见第 10.6 节/UPGRADE5） |
 
 > **模板声明：** 本稿为按实验事实整理的完整草稿，**尚未套用** 学生实验报告格式 - 期末大作业.doc（文件夹未提供；25-26-1 往届 PDF 的模板/日期不当作 24 级正式要求）。正式提交前请套用最新模板、核对封面/页码/命名/截止/参考归档/AI 与开源披露。文中所有成绩型数字来自 artifacts 实测，不把计划数当实测。
 
@@ -362,6 +362,17 @@ v2 实跑 17:16:21–17:18:59 CST，口径同 v1（warmup 3s、measure 12s、rep
 - **仍未解决（不假装解决）**：仓库 private/个人信息待用户决定；scenarios.py 1,724 行单文件、无 mypy/pyright/属性测试、无 shellcheck 全量；CI 无法自动启动真实 VM 验收；覆盖率总体 44%；prune 只清旧 probe、未启用定时任务；外部正式模板/通知/截止仍待确认。
 
 
+### 10.6 v1.4.0 UI/UX 全面重构与真实浏览器验证（21:20 后）
+
+- **触发与设计复盘**：用户要求继续深度优化 UI 布局、颜色配比、展示内容与功能模块。v1.3 界面虽可用，但存在通用浅蓝灰模板感、无持久导航层级、总览缺乏“现在健康吗”的叙事、时间趋势缺失、修订历史/搜索/回放播放未暴露、每 2 秒整页重绘打断阅读与点击、移动端基础薄弱等真实问题（详见 docs/UPGRADE5.md 第 1 节）。本轮只改 UI/前端契约与 /api/overview 的 version 字段，不改规则/场景/正式验收。
+- **视觉与布局**：重设计为「暖色编辑台 × 深林侧栏」：252px 深海松林侧栏（#0c201c→#081512）配暖象牙纸面（#f2eee5）与米白卡片（#fffdf8），主青绿 #0b766c，语义绿/琥珀/绯红/蓝/紫；衬线标题 + 等宽数据；深/浅两套 CSS 变量主题（localStorage 持久化）。5 个持久视图：态势总览 / 事件时间线 / 配置版本 / 故障分析 / 只读回放；顶部上下文栏含面包屑、实时同步/暂停/回放冻结指示、模式/规则/采集器 pill、时钟、主题、暂停、刷新。
+- **总览新内容**：状态驱动 Hero（未关闭故障＞发布异常＞已改未生效＞业务目标异常＞采集异常＞平稳）+ 叙述性说明；4 KPI（业务目标 2/2、配置一致性、未关闭故障、采集链路）；12 栏卡片：四路探测（业务/诊断/生效验证角色区分，候选拒绝为中性预期）、磁盘 vs 运行双版本 + 生效判据 + 最近发布、采集健康（五源/心跳/PID/周期/缺口）、**近 60 分钟系统脉搏 SVG**（/api/metrics 真实分桶：60 槽事件柱 + nginx 错误红点 + 新开故障琥珀点；实测 13,779 事件/60 分钟、峰值 239/分）、故障态势（未关闭 + 最近已解决/重启未确认关闭）、最新 7 条动态。
+- **模块新能力**：时间线来源 chips/类型/顺序/60-120-300/实时搜索/展开 payload/增量 prepend 自动刷新（悬停、展开、搜索时暂缓）；配置快照版本卡 + Audit 操作身份 + SHA/mode/uid/gid + 语义 chips + 统一 diff；故障详情新增**证据修订历史 r1/r2**、**重启后未确认关闭**显式提示、检测延迟/候选对比/分数环/理由逐条绑定事件/反证/缺失证据/恢复动作时间线/**下载 JSON**/跳转回放，故障列表签名稳定不再每 2s 重绘；**回放逐步播放**（首/上/播/下/末 + 滑杆 + 850ms 步进 + 焦点 payload），并修复旧实现只拉 200 条——游标分页后 entry 事件 368 条完整回放、static 25 条；快捷键 1–5/P/R/T、回放空格/方向键；skip-link/focus-visible/prefers-reduced-motion、动态文本全部 textContent/文本节点。
+- **实测与质量**：VM v1.4.0；make test **78 OK**（root；WSL 76 pass+2 skip）；smoke 11/11；六服务 active；/api/overview version=1.4.0。单测 72→78（+tests/test_web_ui.py 5 项前端合同测试：五视图/模块钩子、无外部资源/无内联脚本、DOM 安全、功能函数、主题/响应式/无障碍 CSS；+overview version 断言）；ruff clean；覆盖率重测总体 44%（4,923 stmts，核心引擎 92% 等不变；UI 由 Playwright 单独验证，不混入 Python 覆盖率）。**真实浏览器 QA（Playwright Chromium 经隧道访问 VM）**：0 error/0 warning；1920×1080、1440×1050、1366×768、1024×768、768×1024、390×844、320×700 全部无页面横向溢出；五视图逐一操作：审计 chip 10 条、搜索 static 30 条、展开 payload、配置角色筛选、故障 r1/r2 切换、下载 inc-entry-1798028493228666.json、回放 368 条播放/暂停/步进、主题切换（浅色 rgb(242,238,229) ↔ 深色 rgb(11,20,18)）、暂停/恢复、键盘切视图。证据 artifacts/quality/ui_qa_v1.4.txt，截图 11 张 artifacts/screenshots/ui-v1.4-*.png，README 用图 docs/images/ui-v1.4/。
+- **本轮抓出并修复的真实缺陷**：ev-src 的 probe 类名与 .probe 探针卡 CSS 冲突（131 误匹配→4 个探针）；脉搏图桶时间戳换算多乘 1000 导致 0 柱（修复后 60 柱/真实数据）；查看旧 revision 时 API 返回所选版导致 r1 误标“最新”（改用排序后的 inc.revisions）；每 2s 重绘使故障列表/时间线点击被 DOM detach（故障签名稳定 + 时间线增量 prepend + 悬停/展开/搜索暂缓，复测 DOM 稳定可点击）；390px 侧栏 min-content 撑到 490px（min-width:0 修复，390/320 全视图无溢出）；规则 id/recent 时间截断与总览卡片行高留白修复。
+- **边界/未做**：Playwright 实测由开发侧脚本完成，未纳入 CI（CI 只跑离线合同测试/lint；完整浏览器 CI 需装 Chromium）；搜索仅限已加载最近 N 条，非全库检索；回放固定 850ms/步、wide 窗口上限 1600 条；无虚拟列表/多语言/打印样式/外部可用性测试；最终审美仍需人眼确认（截图已提供）。仓库 public/邀请老师、正式模板/通知/截止、原计划书凭据仍待用户确认。
+
+
 ## 参考资料
 
 （网页均由 Chrome 保存为 MHTML，位于 references/mhtml/；编号与正文一致，访问日期 2026-12-23）
@@ -385,7 +396,7 @@ v2 实跑 17:16:21–17:18:59 CST，口径同 v1（warmup 3s、measure 12s、rep
 | 正式验收（R3） | artifacts/runs.csv（48行，commit a3f1500，rule v2，873 断言）；artifacts/runs/<run_id>/（48 dirs；events.jsonl、assertions、expected/actual、commands、metrics、probes、db.sqlite3、restore-backups）；artifacts/upgrade3/（整机 reboot 前后证据与 DB 备份） |
 | 汇总/对照 | artifacts/SUMMARY.md（R3）；artifacts/bpf/summary.json（R3）；artifacts/bench/bench_20261223-064413.csv（v1）+ bench_20261223-091621.csv/summary（v2）；artifacts/perf/lookback_profile_*.json；artifacts/bpf/upgrade_cgroup_refresh/；artifacts/upgrade3/；artifacts/quality/{coverage,ruff,repo-check,tests,prune_live_copy}.txt；GitHub Actions run 51337304408 |
 | 截图 | artifacts/screenshots/ 15张；参考 references/mhtml/ 8份 |
-| 文档 | README、AGENTS、LICENSE、CONTRIBUTING、SECURITY、CHANGELOG、pyproject.toml、docs/{API,OPERATIONS,COVERAGE,UPGRADE4,WORKLOAD,EXPERIMENTS,DESIGN,UPGRADE2,UPGRADE3,UPSTREAM,DEMO,REFERENCES,PROGRESS}；UPGRADE2/3/4 为迭代审查记录 |
-| 复现 | sudo make setup；make doctor/smoke/test（72 单测）；make lint/syntax/repo-check/coverage/check；sudo make acceptance REPEAT=3（S01–S16×3=48 runs）；make bpf-test/profile-live/benchmark/report/export；linuxtrace prune --older-than-days 7 --dry-run |
+| 文档 | README、AGENTS、LICENSE、CONTRIBUTING、SECURITY、CHANGELOG、pyproject.toml、docs/{API,OPERATIONS,COVERAGE,UPGRADE4,UPGRADE5,WORKLOAD,EXPERIMENTS,DESIGN,UPGRADE2,UPGRADE3,UPSTREAM,DEMO,REFERENCES,PROGRESS}；UPGRADE2/3/4/5 为迭代审查记录；docs/images/ui-v1.4/ 9 张新界面截图 |
+| 复现 | sudo make setup；make doctor/smoke/test（78 单测）；make lint/syntax/repo-check/coverage/check；sudo make acceptance REPEAT=3（S01–S16×3=48 runs）；make bpf-test/profile-live/benchmark/report/export；linuxtrace prune --older-than-days 7 --dry-run；真实浏览器 QA 记录 artifacts/quality/ui_qa_v1.4.txt |
 | GitHub | https://github.com/kakalalaww/LinuxTrace （private）；CI 51337304408 两 job success；topics/描述/tag v1.3.0/release 已配置 |
 | 待办 | 正式 .doc 模板套用、当前通知/截止确认、.rar 打包、报告页数复核 |

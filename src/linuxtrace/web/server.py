@@ -265,6 +265,7 @@ class Handler(BaseHTTPRequestHandler):
                 boot = boot_id()
                 incs = analyze_live(st, cfg, boot=boot)
                 ov = derive_overview(st, cfg, incidents=incs)
+                ov["version"] = __version__
             finally:
                 st.close()
             return self._json(200, ov)

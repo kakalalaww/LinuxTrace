@@ -12,7 +12,7 @@ cd LinuxTrace
 python3 -m venv .venv
 . .venv/bin/activate
 pip install -e ".[dev]"          # optional tools: ruff, coverage
-make test                        # 72 offline tests (WSL/Linux: 2 root/bpf-dependent skips; VM root: all pass)
+make test                        # 78 offline tests (WSL/Linux: 2 root/bpf-dependent skips; VM root: all pass)
 make lint
 make check                       # lint + syntax + tests + repo integrity
 make coverage

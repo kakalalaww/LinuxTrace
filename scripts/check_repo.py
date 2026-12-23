@@ -31,7 +31,8 @@ def main() -> int:
     required = [
         "README.md", "LICENSE", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "AGENTS.md",
         "pyproject.toml", "Makefile", "docs/DESIGN.md", "docs/EXPERIMENTS.md", "docs/UPGRADE2.md",
-        "docs/UPGRADE3.md", "docs/REFERENCES.md", "docs/WORKLOAD.md", "docs/API.md", "docs/OPERATIONS.md",
+        "docs/UPGRADE3.md", "docs/UPGRADE4.md", "docs/UPGRADE5.md", "docs/REFERENCES.md", "docs/WORKLOAD.md", "docs/API.md", "docs/OPERATIONS.md",
+        "docs/COVERAGE.md", "tests/test_web_ui.py", "tests/test_prune.py",
         "src/linuxtrace/__init__.py", "src/linuxtrace/correlation/engine.py", "tests/test_engine.py",
         "configs/config.json", "configs/systemd/lt-nginx.service", "bpf/bind_trace.bpf.c",
         ".github/workflows/ci.yml",
