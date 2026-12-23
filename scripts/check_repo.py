@@ -134,6 +134,35 @@ def main() -> int:
     else:
         ok(f"relative Markdown links resolve ({link_count})")
 
+    # 5b) GitHub workflow/config YAML parses (guards against invalid workflow files that Actions rejects with 0 jobs)
+    try:
+        import yaml  # type: ignore[import-not-found]
+    except Exception:
+        notes.append("SKIP workflow YAML parse (pyyaml not installed)")
+    else:
+        wf_files = sorted((ROOT / ".github" / "workflows").glob("*.yml")) + [ROOT / ".github" / "dependabot.yml"]
+        wf_bad = []
+        for wf in wf_files:
+            if not wf.exists():
+                continue
+            try:
+                obj = yaml.safe_load(wf.read_text(encoding="utf-8"))
+                if wf.parent.name == "workflows":
+                    jobs = obj.get("jobs") if isinstance(obj, dict) else None
+                    if not isinstance(jobs, dict) or not jobs:
+                        wf_bad.append(f"{wf.name}: no jobs")
+                    # 'on' must stay a mapping/list (YAML 1.1 may parse unquoted on as True in PyYAML; GitHub uses YAML 1.2)
+                    elif not any(k in obj for k in ("on", True)):
+                        wf_bad.append(f"{wf.name}: missing trigger")
+                elif isinstance(obj, dict) and "updates" not in obj:
+                    wf_bad.append(f"{wf.name}: no updates")
+            except Exception as exc:  # noqa: BLE001
+                wf_bad.append(f"{wf.name}: {str(exc).splitlines()[0][:160]}")
+        if wf_bad:
+            err("workflow YAML invalid: " + "; ".join(wf_bad))
+        else:
+            ok(f"workflow/dependabot YAML parses ({len(wf_files)} files, jobs checked)")
+
     # 6) shell syntax + JS syntax when tools are available
     for sh in sorted(list((ROOT / "deploy").glob("*.sh")) + list((ROOT / "scripts").glob("*.sh"))):
         r = subprocess.run(["bash", "-n", str(sh)], capture_output=True, text=True)

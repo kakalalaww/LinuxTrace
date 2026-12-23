@@ -25,11 +25,11 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install dev tools (ruff, coverage, build, mypy)
-        run: python3 -m pip install --upgrade pip ruff coverage build mypy
+      - name: Install dev tools (ruff, coverage, build, mypy, pyyaml)
+        run: python3 -m pip install --upgrade pip ruff coverage build mypy pyyaml
       - name: Ruff lint (E/F/I baseline)
         run: ruff check src tests scripts
-      - name: mypy (gradual: all core modules; live scenario harness exempt)
+      - name: mypy (gradual gate — core modules clean, live harness exempt)
         run: mypy
       - name: Syntax checks (compileall, bash -n, node --check)
         run: |

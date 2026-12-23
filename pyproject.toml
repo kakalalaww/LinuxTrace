@@ -24,7 +24,7 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["ruff>=0.6", "coverage>=7.6", "mypy>=1.10", "playwright>=1.50", "build>=1.2"]
+dev = ["ruff>=0.6", "coverage>=7.6", "mypy>=1.10", "playwright>=1.50", "build>=1.2", "pyyaml>=6.0"]
 
 [project.scripts]
 linuxtrace = "linuxtrace.cli:main"
