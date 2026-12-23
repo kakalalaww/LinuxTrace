@@ -1,5 +1,11 @@
 # LinuxTrace
 
+[![CI](https://github.com/kakalalaww/LinuxTrace/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kakalalaww/LinuxTrace/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](pyproject.toml)
+[![Version](https://img.shields.io/badge/version-1.3.0-informational.svg)](CHANGELOG.md)
+[![Offline tests](https://img.shields.io/badge/offline%20tests-72%20(70%2B2%20root%20skips)-brightgreen.svg)](#quality-gates)
+
 **基于 Linux Audit 与状态快照的配置变更追踪及故障关联分析系统**
 
 《Linux 管理与应用》期末大作业项目（福建师范大学 · 2024 级网络空间安全一班 · 刘欢 · 121122024034）
@@ -7,6 +13,22 @@
 > 核心问题：**一次配置修改有没有真正生效？它能否解释用户看到的故障？**
 >
 > LinuxTrace 在一台独立 Ubuntu 24.04 实验虚拟机上，把「磁盘配置版本 → 发布/重载动作 → 运行侧生效证据 → 业务健康结果」分开观测，围绕独立 Nginx 实例（18080→18081 备选，反向代理到 19090 的后端）产生真实配置变更、服务/端口/进程、Audit 身份、Nginx 日志、HTTP 探针与可选 eBPF bind 证据，用可解释规则给出候选原因排序、反证、缺失证据和恢复动作。
+
+## 界面预览
+
+![LinuxTrace 实时总览](docs/images/overview-baseline.png)
+
+*实时总览：固定入口/静态页/后端/候选四探针、磁盘 vs 运行版本、采集健康、未关闭故障。*
+
+![S03 故障详情：可解释证据链](docs/images/incident-evidence.png)
+
+*故障详情：listen_port_changed 100 strong，五条证据分别绑定事件与时间；下方为恢复动作与反证。*
+
+![S09 反证：最近无关改动仅 30 分](docs/images/anti-evidence.png)
+
+*S09 反证：backend_stopped 100 vs config_changed_unrelated 30 insufficient（仅时间接近、无运行证据）。*
+
+> 更多截图见 artifacts/screenshots/（15 张 1366×768 / 1920×1080 真实浏览器截图，含 S02/S05/S08/S16 等）。以上均为真实 VM 运行界面，不是设计稿或 P 图。
 
 **当前完成状态（以 2026-12-23 实测为准）**
 
@@ -20,6 +42,8 @@
 | M5 eBPF 增强 | ✅ 已实测 | C+libbpf 自编程序跟踪 sys_enter_bind/sys_exit_bind，按 lt-nginx cgroup 过滤；S03 捕获成功 bind，S05 捕获 5 次 ret=-98 EADDRINUSE；不改变评分排序，提升证据完整性 |
 | M6 复现/文档/报告/交付 | 🟡 | README/设计/实验/演示/参考/报告草稿已产出；**正式提交模板、当前学期通知与截止需向老师确认**（见文末「重要待确认」） |
 
+> **v1.3.0 工程化加固（2026-12-23 20:40 后）**：补齐 GitHub 开源工程质量——GitHub Actions CI（ruff / 语法 / 72 离线测试 / 覆盖率 / 仓库完整性 + eBPF 对象编译）、MIT LICENSE、CONTRIBUTING、SECURITY、CHANGELOG、pyproject.toml、docs/API.md、docs/OPERATIONS.md、docs/COVERAGE.md；新增安全保留策略 linuxtrace prune --older-than-days N --dry-run/--confirm/--vacuum（只删未被 incident 证据引用的旧 probe 事件，先备份、FK/显式保护、幂等）；Web 增 Permissions-Policy/CORP/OPTIONS/URI 长度限制并加 4 项安全契约测试；单测 65→**72**（VM root 72 OK；WSL 70 pass + 2 root/bpf skips）；规则/场景未变，**R3 正式验收 48 runs / 873 断言（commit a3f1500）仍为最新验收记录**。详见 [docs/UPGRADE4.md](docs/UPGRADE4.md)。
+>
 > **v1.2.0 第三轮深度优化（2026-12-23 20:00 后，rule_version v2）**：新增两个真实故障候选与场景——**S15 lt-nginx 服务停止 → nginx_stopped 100**、**S16 静态页正文被篡改 → static_content_changed 100**（guarded static restore 恢复内容后 resolved）；static-only 变更不再误报缺 bpf；collector 检测 boot_id 变化把旧 boot 的 open incident 标为 resolved_by=boot_changed/unconfirmed 并发 collector.boot_changed（整机 reboot 实测见 UPGRADE3）；eBPF loader 增加心跳文件，bpf 健康不再把“文件还在但 loader 已死”当健康（实测 stop→healthy false→start→true）；cleanup_default 可在异常中止后重启 nginx/bpf 并恢复被篡改静态内容；单测 57→65；S01–S16×3 R3 验收 48 run 见 EXPERIMENTS 第 11 节。详见 [docs/UPGRADE3.md](docs/UPGRADE3.md)。
 >
 > **v1.1.0 第二轮深度优化（2026-12-23 17:00 后）**：修复 CLI 故障详情 KeyError/JSON、健康与 metrics 分桶语义；新增 900s 有界实时分析窗口（29,513 事件长库同库 A/B：每轮分析 ~0.33–0.40s→~0.04–0.05s，RSS 108→41MiB）；恢复扩展 role=static（S08 cleanup 走真实 guarded restore）；eBPF loader 自动跟随 cgroup 重建并加 ABI 静态断言；基准 v2 keep-alive（off 3.4k→5.4k rps，但客户端错误率仍 ~0.04–0.05%，不宣称精确开销）；单测 46→57。详见 [docs/UPGRADE2.md](docs/UPGRADE2.md)（问题证据、改动、A/B 与限制）与 PROGRESS。
@@ -135,7 +159,7 @@ src/linuxtrace/        config, storage, snapshots, nginx_semantics, actions, res
 configs/               config.json, nginx 基线渲染, audit rules, systemd units
 deploy/                setup.sh / uninstall.sh / lab_up.sh / lab_down.sh
 bpf/                   bind_trace.bpf.c, bind_trace.c（loader）, Makefile
-tests/                 65 个离线 unittest + 真实 S03 导出回放 fixtures（v1.2.0；v1.1 为 57）
+tests/                 72 个离线 unittest + 真实 S03 导出回放 fixtures（v1.3.0；WSL 70 pass + 2 root/bpf skips，VM root 全过）
 scripts/               doctor, smoke, bpf_test, benchmark, report, export
 docs/                  设计、实验、进度、工作纪律、演示、参考、工作量
 artifacts/runs/<run_id>/  environment/commands/events/expected/actual/assertions/metrics/probes + DB备份
@@ -171,6 +195,30 @@ artifacts/exports/     脱敏交付包（make export）
 - 实验报告草稿（**未套官方模板**，24 页 PDF，含第二/三轮优化章节；续用旧模板前请复核页数≤30）：[report/LinuxTrace_实验报告_草稿.pdf](report/LinuxTrace_实验报告_草稿.pdf)、[.docx](report/LinuxTrace_实验报告_草稿.docx)、[.md](report/LinuxTrace_实验报告_草稿.md)。正式提交前请套用老师提供的 学生实验报告格式 - 期末大作业.doc，核对当前通知/命名/页码/参考清单/AI 与开源披露。
 - 脱敏交付/回放包：artifacts/exports/LinuxTrace_submission_<时间戳>.zip / .tar.gz（含 1.实验报告、2.参考资料(MHTML)、3.项目文件、4.其他(42 个正式 run 的 events/assertions/DB 备份/截图/bench 等)）。原始 项目开发计划书（含明文凭据）**不进入**导出包。
 - 交付前清单见 docs/WORKLOAD.md 第 5 节与根目录研判报告；正式通知仍需向老师/学委确认。
+
+## Quality gates
+
+~~~bash
+pip install -e ".[dev]"     # ruff + coverage (optional dev tools)
+make lint                   # ruff E/F/I baseline, clean
+make syntax                 # compileall, bash -n, node --check
+make test                   # 72 offline unit tests
+make coverage               # actual coverage (see docs/COVERAGE.md)
+make repo-check             # metadata/JSON/links/formal-run integrity/no credential literals
+make check                  # all of the above
+~~~
+
+GitHub Actions (ubuntu-24.04) runs the same checks on every push/PR:
+offline-checks (ruff, compileall, bash/node syntax, 72 tests + coverage, repo
+integrity) and bpf-object-build (clang compiles bind_trace.bpf.o with libbpf
+headers; compile-only, full libbpf/ringbuf execution is verified on the VM).
+
+## 7b. 运维、保留策略与 API
+
+- HTTP API 参考：[docs/API.md](docs/API.md)（只读 GET/HEAD、端点、参数、错误码、游标）。
+- 运维手册：[docs/OPERATIONS.md](docs/OPERATIONS.md)（服务、备份、probe 历史保留/清理 linuxtrace prune、恢复、重启语义、故障排查）。
+- 安全策略：[SECURITY.md](SECURITY.md)；贡献指南：[CONTRIBUTING.md](CONTRIBUTING.md)；变更记录：[CHANGELOG.md](CHANGELOG.md)；离线测试覆盖率：[docs/COVERAGE.md](docs/COVERAGE.md)。
+- 保留清理示例：先 sudo make prune-dryrun 预览，再 sudo ./.venv/bin/linuxtrace prune --older-than-days 7 --confirm --vacuum；默认只清旧 probe，incident 证据/候选/快照/动作/审计/BPF 事件均保留并先写 SQLite 备份。
 
 ## 7. 限制与诚实声明
 
