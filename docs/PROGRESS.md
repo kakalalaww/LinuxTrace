@@ -122,3 +122,9 @@
 - **Release**：打 tag v1.3.0 + GitHub Release（zip 与报告 PDF 资产），见 GitHub Releases；最终导包 artifacts/exports 最新时间戳（含 R3 48 runs、quality、upgrade3、bench v1/v2、perf、UPGRADE4、26页报告）。
 - 待收尾：提交推送 26 页报告/UPGRADE4 更新 → 确认 CI 再次绿 → 建 release/上传 → 重建导包 → 最终清理 .dev/自动化 SSH key（用户 UI 隧道使用临时 key 在 Temp；不放入仓库）。外部仍待：正式课程通知/模板/截止；仓库是否公开/邀请老师由用户决定。
 
+### 2026-12-23 21:00–21:05 CST（13:00–13:05 UTC）— v1.3.0 Release、最终导包与收尾
+- 第二次 CI：run 51338494404（commit 28decfa）completed/success（两 job 全绿）；tag v1.3.0（annotated，指向 28decfa）已推送；GitHub Release id 494594907 创建：https://github.com/kakalalaww/LinuxTrace/releases/tag/v1.3.0；上传资产 submission zip 16,824,275B、tar.gz 16,434,029B、报告 PDF 2,484,416B。仓库 private + topics/description 已配置。
+- 最终脱敏导包 artifacts/exports/LinuxTrace_submission_20261223-210141.{zip,tar.gz}（zip 17MB）：含 R3 48 runs、26 页报告、UPGRADE2/3/4、quality 证据、upgrade3 reboot 证据、bench v1/v2、perf、eBPF refresh、screenshots、MHTML、LICENSE/README/CI workflow。
+- 最终校验：VM 1.3.0 72 tests OK、smoke 11/11、prune dry-run 0 可删（不改生产）、副本 prune 验证 8,491→46 events/证据 0 缺失、VACUUM 7.9MB→0.21MB；Web 新头/OPTIONS/API 健康实测；ruff/lint/repo-check 通过；报告 26 页（<30；未套官方模板）；GitHub CI 2 次 success、Release 3 资产 uploaded。
+- 清理：临时 .dev/WSL 自动化 SSH key 与 VM authorized_keys 记录再次移除（UI 查看用隧道仍运行，使用 Windows Temp 临时 key）；原计划书凭据仍待用户处理。仓库当前 private（含个人信息），公开/邀请老师由用户决定；外部正式通知/模板/截止仍待确认。
+

@@ -71,7 +71,7 @@
 - 仓库：https://github.com/kakalalaww/LinuxTrace （private）
 - Topics / description：已配置（见 §2.1）。
 - CI：push 19f93a5 后自动运行 **CI run 51337304408（completed/success，两个 job 全绿）**；详见下方 CI 运行记录。
-- Release：v1.3.0 tag + GitHub Release（zip / report PDF assets）——见 §3.1（完成后回填）。
+- Release：**v1.3.0** annotated tag（指向 28decfa）与 **GitHub Release 已创建**：https://github.com/kakalalaww/LinuxTrace/releases/tag/v1.3.0 （release id 494594907）；资产已上传：LinuxTrace_submission_20261223-210141.zip（16.8MB）、LinuxTrace_submission_20261223-210141.tar.gz（16.4MB）、LinuxTrace_report_draft_26pages.pdf（2.48MB）。后续 CI run **51338494404（28decfa）也 completed/success**。
 - VM 验证（2026-12-23 20:56 CST，同步 v1.3.0 后重启 collector/web）：LinuxTrace 1.3.0；make test **72 OK**（root）；make smoke **11/11**；make prune-dryrun 生产 DB 预览 0 可删、未写；curl 检查响应头含 Permissions-Policy/Cross-Origin-Resource-Policy/CSP/no-store 等；OPTIONS /api/events → 405 JSON；/api/health 1.3.0/rule v2/events 8403/incidents 2；六服务 active。
 
 ### CI 运行记录
@@ -80,7 +80,7 @@
 - **Run 51337304408 — CI — completed / success**：https://github.com/kakalalaww/LinuxTrace/actions/runs/51337304408
   - Job 158599379771 **lint + 72 offline tests + integrity — success**（12 steps 全部 success）：ruff E/F/I 通过；compileall/bash -n/node --check；72 离线测试 + coverage（上传 coverage.xml artifact）；repo-check 通过。
   - Job 158599380397 **eBPF bind object compiles (clang, compile-only) — success**（apt clang/libbpf-dev/libelf-dev；make -C bpf bind_trace.bpf.o 成功）。
-- 一次通过，无失败重跑/修复；workflow 状态 active，path .github/workflows/ci.yml。
+- 后续提交 28decfa（v1.3.0 报告/CI/证据/文档收尾）再次触发 **run 51338494404 — completed/success**（同样两 job 全绿）。两次 CI 均一次通过，无失败重跑/修复；workflow 状态 active，path .github/workflows/ci.yml。
 - 说明：CI 不运行真实 VM 场景（需要 root/nginx/auditd/eBPF 的专用 runner）；完整 48-run 验收记录见 EXPERIMENTS 第 11 节。
 
 ## 4. 仍未解决 / 不假装解决
