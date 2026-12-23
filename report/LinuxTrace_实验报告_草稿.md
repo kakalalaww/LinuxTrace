@@ -1,0 +1,277 @@
+# 《Linux 管理与应用》期末大作业实验报告（草稿）
+
+**基于 Linux Audit 与状态快照的配置变更追踪及故障关联分析系统 —— LinuxTrace 设计与实现**
+
+| 项目 | 内容 |
+|---|---|
+| 学校/学院 | 福建师范大学（按正式模板核对学院） |
+| 专业/班级/姓名/学号 | 2024 级网络空间安全一班 · 刘欢 · 121122024034 |
+| 课程 | 《Linux 管理与应用》 |
+| 实验环境 | 实验 VM 192.168.41.159：Ubuntu 24.04.5 LTS / Linux 6.8.0-163-generic x86_64 / 2 vCPU / 7894 MiB / 根盘 19G |
+| 完成日期 | 2026-12-23 |
+| 正式验收 | S01–S14 × 3：42/42 run 通过，741/741 断言通过，42/42 cleanup ok；commit 114516c（artifacts/runs.csv、docs/EXPERIMENTS.md） |
+
+> **模板声明：** 本稿为按实验事实整理的完整草稿，**尚未套用** 学生实验报告格式 - 期末大作业.doc（文件夹未提供；25-26-1 往届 PDF 的模板/日期不当作 24 级正式要求）。正式提交前请套用最新模板、核对封面/页码/命名/截止/参考归档/AI 与开源披露。文中所有成绩型数字来自 artifacts 实测，不把计划数当实测。
+
+## 摘要
+
+服务器“昨天正常、今天访问不了”时，信息散落在 Audit（谁动了文件）、inotify（文件变了）、Nginx error.log（连接被拒/权限拒绝）、systemctl（active）、端口（是否切换）等不同来源。LinuxTrace 在独立实验 Nginx 实例上，把「磁盘配置版本 → 发布重载动作 → 运行侧生效证据 → 业务健康结果」严格分层，融合快照/差异、Audit 身份、进程代际、端口、HTTP 契约探针、日志、journald 与可选 eBPF bind 跟踪，用可解释证据评分输出候选原因、反证、缺失证据与修订版本；恢复仅本地 CLI 预览后确认，经候选 nginx -t、备份、原子替换、重载、新 worker 代际验证与失败回滚。系统使用 Python 标准库实现采集/分析/SQLite/只读 Web，配套 14 个可重复真实场景的自动验收框架。
+
+在 Ubuntu 24.04.5、2 vCPU/7894 MiB 实验 VM 上，S01–S14 × 3 次独立运行全部通过（42/42 run、741/741 断言、42/42 cleanup）：S03 切换端口命中 listen_port_changed 100/100；S05 端口占用时业务误报为 0，单列 bind_conflict 发布失败并捕获 5 次 eBPF ret=-98；S09 最近注释改动仅 30 分（证据不足/带反证）被排除；S14 单个失败探针不告警、持续失败只开 1 条并在 3 次连续成功后恢复。eBPF 未改变本组排序分数，但使缺失来源 [bpf] 变空，并给出内核 ret=-98/EADDRINUSE 直接证据。
+
+**关键词：** Linux Audit；inotify；配置漂移；状态快照；故障关联；eBPF；Nginx；可解释规则；恢复验证
+
+---
+
+## 一、选题说明
+
+### 1.1 对应章节知识与应用领域
+
+本项目属于 Linux 系统管理 + 可观测性与安全运维交叉应用：
+
+- **第 9 章 常用网络服务**：独立 Nginx 反向代理 18080→19090、备选 18081；listen/proxy_pass、worker、平滑重载、错误日志、端口绑定；
+- **第 10 章 进程管理与系统监控**：systemd 单元、主/工作进程代际、端口、HTTP 探针与自建监控闭环；
+- **Shell/自动化、系统日志与审计、用户与权限**：Makefile/CLI 自动化、Audit/inotify/journald/error.log、auid/euid、mode/uid/gid 权限语义；
+- **前沿：** eBPF tracepoint 观测 bind 失败；Linux 可观测性、故障溯源、主机审计方向。
+
+### 1.2 为什么是当下有发展前景的 Linux 应用方向
+
+1. **eBPF 是可观测性与安全的主流技术之一。** 本实验用自编 C+libbpf 程序在 sys_enter_bind/sys_exit_bind 上按 Nginx cgroup 采集，5 次 ret=-98(EADDRINUSE) 直接解释“为什么没切过去”（libbpf 概览、BPF ring buffer 参考 R05/R06）。
+2. **配置漂移与故障溯源是运维/安全的长期刚需。** Audit 提供操作主体与系统事件（R04），inotify 事件不带进程/用户需与 Audit 关联（R03），Nginx 重载有“命令成功≠生效”的语义（R01/R02）。把这些分散机制整合为证据链，而非又一个孤立的日志面板，价值明确。
+3. **恢复是否真的恢复需要可验证：** 预览→确认→候选校验→备份→原子替换→重载→新 worker 代际→连续 3 次成功；发布失败和业务中断分域。
+4. **低依赖、离线可复现：** 后端/分析/Web/测试使用 Python 3.12 标准库 + 原生前端；单台 Ubuntu 24.04 LTS VM（R08）即可完整复现（非 Ubuntu 20.04 的理由：需在 6.8 内核/较新 clang/libbpf 上验证 BTF/tracepoint/cgroup v2 与 Audit；下载见 R08）。
+
+计划书中的 etckeeper/Wazuh/osquery/watchdog/Cockpit 仅作为方案调研参考；自编核心是受控快照、事件标准化、可解释规则+反证/修订、恢复验证与实验框架；开源组件只是运行时依赖（见 docs/UPSTREAM.md）。
+
+### 1.3 实际要回答的问题
+
+只改磁盘不重载（S02）应显示“已修改未生效”而非故障；成功重载（S03）旧入口失败、新入口正常且正文匹配、诊断首位 listen_port_changed；语法错检查（S04）被拦截；端口占用（S05）发布失败单列且旧服务仍健康；上游改错/停后端/静态权限（S06/S07/S08）各归其因；无关备注+停后端（S09）不能把最近改动列主因；采集中断（S11）不编造修改时间；恢复/无效版本（S13）可验证/被拦截；单抖动不告警、持续失败只一条（S14）。
+
+## 二、实验内容
+
+### 2.1 针对的章节知识与应用领域
+
+如 1.1：第 9 章网络服务配置、第 10 章进程管理与系统监控、Shell 自动化、系统日志与审计、用户权限与文件属性、eBPF 新技术探索；属于 Linux 系统可观测性与故障溯源领域。
+
+### 2.2 具体实验内容
+
+1. **独立受控实验服务：** 安装后禁用发行版默认 nginx.service；自建 lt-nginx.service（独立 prefix/pid/log，18080、备选 18081，proxy_pass 19090）、lt-backend.service（Python 返回 linuxtrace-ok）、静态页 check.txt（linuxtrace-static-ok）、只读 Web 127.0.0.1:18765（lt-web 普通用户）、collector 与可选 bpf 服务。
+2. **配置快照与差异：** 对 /etc/linuxtrace-lab/nginx.conf 与静态页做 SHA-256 内容 + uid/gid/mode 元数据双轨版本；同内容重写不重复、chmod 也记录；inotify 只作触发、稳定快照为事实；支持 rename 替换/删除/重建，拒绝 symlink/过大/不可读；提供 diff 与 listen/upstream 语义 diff。
+3. **Audit 身份：** 仅添加 key=linuxtrace_lab 的两条目录 watch；增量读 audit.log，按 serial 归并 SYSCALL/PATH/CWD/PROCTITLE；提取 auid/euid/uid/pid/exe/comm/syscall/paths；auid 未设置显示未知不猜 root；S12 缺 Audit 回放时操作者未知且其余证据/排序不变。
+4. **运行状态采集：** systemd 状态、main PID、worker 代际（/proc start_ticks）；ss 端口及 comm；每秒 4 个新连接 HTTP 探针（entry /health、static /static/check.txt、candidate 18081、backend 19090），校验 200+精确正文；Nginx error.log 以 inode+offset 游标增量解析 bind/permission/upstream 等；journald cursor；心跳/缺口。
+5. **可解释关联与故障生命周期：** 业务目标连续失败 2 次打开、连续成功 3 次恢复、单抖动不报、持续失败合并一条；候选由显式字段/依赖/权限触发；按 service/field/activation/independent/time = 20/25/20/25/10 评分并给出反证、缺失、稳定排序与修订快照；publish 域单独处理 check_failed/bind_conflict。
+6. **保护式恢复（仅本地 CLI）：** --dry-run 预览；--confirm 经白名单 config/精确路径/对象 sha/UTF-8/大小/非 symlink/并发当前版本，同目录候选 nginx -t，备份、原子替换、重载、新 worker 代际验证；失败回滚并再验证；每次尝试写 action.restore。
+7. **eBPF：** 自编 C+libbpf tracepoint 程序，cgroup 过滤、tid 入口/退出关联、ring buffer、端口/地址/fd/ret/errno/success、lost 计数；做正常/冲突/语法错对照并如实评估收益/代价。
+8. **14 个真实场景自动验收：** S01 同内容重写；S02 未重载；S03 成功切换；S04 语法错；S05 端口占用；S06 上游错；S07 停后端；S08 静态权限；S09 无关备注+停后端；S10 替换/删除/重建；S11 采集中断对账；S12 缺 Audit 回放；S13 恢复+无效拦截；S14 单抖动 vs 持续失败。每场景 setup→baseline→action→observe→assert→cleanup。
+9. **只读 Web/CLI/证据包：** 总览、时间线、配置差异与 Audit 身份、故障候选/证据/反证/缺失、只读回放；CLI status/events/incidents/replay/restore/action/doctor；Makefile；MHTML 参考归档。
+
+### 2.3 说明属于当下最流行或有发展前景的 Linux 应用
+
+技术栈为当前 Linux 可观测性与安全的主干：eBPF/libbpf+BTF/ring buffer（R05/R06）、Linux Audit（R04）、inotify（R03）、systemd/journald（R07）、Nginx（R01/R02）、Ubuntu 24.04 LTS（R08）；方向契合从“看板监控”走向“证据驱动的配置变更与故障溯源”；自编覆盖内核态到用户态采集、存储、规则、恢复、界面、验收全链路，方法可迁移到生产并可扩展多服务/Prometheus 等。
+
+## 三、实验环境与部署
+
+| 项 | 实测值 |
+|---|---|
+| 虚拟机 | VMware 192.168.41.159/lh034；2 vCPU；7894 MiB；根 19G（约 7.7G 用/9.9G 余） |
+| OS/内核 | Ubuntu 24.04.5 LTS；6.8.0-163-generic x86_64；systemd PID1；系统 UTC，界面 UTC+8 显示 |
+| 组件 | nginx 1.24.0；auditd 3.1.2；Python 3.12.3；sqlite3 3.45.1；gcc 13.3.0；clang 18.1.3；libbpf-dev 1.3.0；bpftool v7.4.0 |
+| eBPF 能力 | BTF 可读；tracefs 已挂；sys_enter_bind/sys_exit_bind 存在；CONFIG_AUDIT/AUDITSYSCALL/BPF_SYSCALL/BPF_JIT/CGROUP_BPF/DEBUG_INFO_BTF/FTRACE_SYSCALLS/BPF_EVENTS=y；unprivileged_bpf_disabled=2；cgroup v2 |
+| 与计划偏差 | 计划建议 4 vCPU/8GB/40GB；实际 2 vCPU/7.7GB/19G，报告与基准按实测；Ubuntu 24.04 理由/下载 R08 |
+
+**systemd 单元：** lt-backend.service（19090）、lt-nginx.service（独立 root master+lt-nginx worker）、linuxtrace-bpf.service（root，cgroup=/system.slice/lt-nginx.service）、linuxtrace-collector.service（root, Group=lt-web）、linuxtrace-web.service（lt-web 普通用户，127.0.0.1:18765）。
+
+| 对象 | 路径/端口 |
+|---|---|
+| 源码/工作区 | /home/lh034/LinuxTrace（/opt/linuxtrace 符号链接） |
+| 受控配置 | /etc/linuxtrace-lab/nginx.conf（单文件） |
+| 静态页 | /var/lib/linuxtrace-lab/www/static/check.txt（基线 0644 root） |
+| 运行/日志 | /run/linuxtrace-lab/（nginx prefix/pid、bpf-events.jsonl、helper identity）；/var/log/linuxtrace-lab/error.log |
+| 状态 | /var/lib/linuxtrace/linuxtrace.sqlite3（WAL）、objects/（SHA-256 对象）、restore-backups/ |
+| Audit 规则 | /etc/audit/rules.d/linuxtrace-lab.rules：-w /etc/linuxtrace-lab/ -p wa -k linuxtrace_lab；-w /var/lib/linuxtrace-lab/www/static/ -p wa -k linuxtrace_lab |
+
+**一键复现：** cd /home/lh034/LinuxTrace；sudo make setup；make doctor；make smoke；make status；sudo make acceptance REPEAT=3。Web：Windows/WSL 执行 ssh -N -L 18765:127.0.0.1:18765 lh034@192.168.41.159，浏览器打开 http://127.0.0.1:18765 。
+
+## 四、系统设计与开发步骤
+
+### 4.1 总体架构与关键机制
+
+~~~text
+inotify(父目录) → 稳定快照/对象库(SHA256+uid/gid/mode) ─┐
+auditd(key)    → 多记录归并(auid/euid/pid/paths) ────────┤
+systemd+/proc  → 服务/worker代际 ─────────────────────────┤
+ss             → 端口(pid/comm) ───────────────────────────┤→ 标准化事件/稳定ID → SQLite WAL
+nginx_error/journal → 日志游标事件 ────────────────────────┤
+HTTP 4目标探针(1s) → 业务/诊断结果 ────────────────────────┤
+eBPF bind(可选) → 内核 ret/errno/port/pid ─────────────────┘
+                 │
+       纯函数关联引擎（确定性、可回放）→ incidents/candidates/evidence(revision)
+                 │
+   只读 Web（127.0.0.1:18765, lt-web） / CLI / artifacts
+                 │
+   本地 CLI 恢复：预览→候选 nginx -t→备份→原子替换→HUP→新 worker代际验证→失败回滚
+~~~
+
+- **四维度不混淆：** 磁盘版本、发布动作、运行生效证据、业务结果；总览输出 baseline/applied/modified_unapplied/publish_failed/check_failed 等，不以 active 或 nginx -t 代替“生效”。
+- **稳定事件与幂等：** event_id 由 boot_id/source/source_id 哈希；唯一约束+INSERT OR IGNORE；游标与事件同事务；原始 raw_ref 保留；对象按 sha 存储。
+- **两个域：** business（entry/static 连续失败阈值）与 publish（check_failed/publish_failed），S05 旧业务健康时发布失败单列、不误报业务中断。
+- **证据评分不是概率：** service_match +20、field_match +25、activation +20、independent_evidence +25、time_proximity +10；≥75 且有运行证据才 strong；每条理由绑定 event_id；反证/限定/缺失显式；并列稳定；恢复不参与首次排名。
+- **候选触发：** listen 端口变化且移除固定入口；proxy_pass 上游替换原后端；后端 active→inactive/failed 且直连失败；static mode/uid/gid 变化且 static 失败；否则最近无关 config 仅 service+time=30 且带反证，不足以判故障。
+- **修订/回放：** 首次 revision=1；指纹变化 revision+1 并保留旧证据；离线 replay 用原始 ts_us，按 (ts_us,event_id) 排序，同输入/逆序一致。
+- **eBPF：** 独立可选服务；tracepoint 上下文按本机 tracefs format；tid 暂存 sockaddr，退出取回并删 map；cgroup_filters；ring buffer JSONL；monotonic→realtime；lost_events；collector tail 写标准事件。
+- **安全：** Web 只读、非 root lt-web、CSP、textContent；恢复仅 root CLI 带 guard/回滚；audit 仅本项目 key；helper 按 pid+start_ticks 清理；不泄露原始凭据。
+
+### 4.2 开发步骤（真实时间线）
+
+| 时间(CST) | 工作 | 结果/证据 |
+|---|---|---|
+| 13:35–13:45 | 研判 PDF/计划书、只读体检 VM | 往届/24级时间线风险；24.04.5/2vCPU 等事实；研判报告 |
+| 13:46–13:48 | 纪律/目录/Git/SSH/初始提交 | AGENTS.md、PROGRESS.md、Git |
+| 13:48 | 安装依赖/禁用默认 nginx | nginx/auditd/clang/libbpf-dev/venv/sqlite3；余盘约9.9G |
+| 13:50–14:09 | 核心代码：配置/存储/快照/语义/采集/引擎/CLI/Web/场景；46 单元测试 | Python 约6.4k行；离线 45+1skip→VM root 46/46 |
+| 14:09–14:10 | 首次 setup、手工 S02→S03→restore | 独立服务启动；S03 100 strong、restore applied+resolved |
+| 14:10–14:27 | S01–S14 逐个真实调试/修 bug | 单次全过；保留 dev-runs 失败样本；提交 af4aeee 等 |
+| 14:27–14:45 | eBPF 自编/编译/实测/集成；基准；文档/MHTML/截图 | S03 bind成功；S05 5×-98；bench CSV；8 MHTML；UI 修复 |
+| 14:48–14:53 | **正式验收 ALL×3**（commit 114516c） | **42/42 pass，741/741 断言，cleanup 全 ok** |
+| 14:55–15:05 | 手工演示 S02→S03→S05→S09，Playwright 16 截图；Web 字段修复 | 截图已存；无 undefined；演示 DB 与正式 42 runs 分开 |
+| 15:05–… | EXPERIMENTS/WORKLOAD/报告/导出/复核 | 本稿与 artifacts |
+
+**失败样本（保留并修正）：** setup 参数顺序；S05 占位提前释放触发 Nginx 重试成功→调整保持占位>4.8s；S05 top 70 即断言→等待完整证据；S07 共享 DB 前序 config 落入 120s 窗口→每 run 独立重置运行态；S09 runtime_evidence 0 is False→bool；S14 测试谓词错误；Web SIGTERM 同线程 shutdown 死锁→后台线程；checkpoint 嵌套导致重启重放/journal TypeError→unwrap 内层 cursor；eBPF Makefile 变量/asm 头路径；详见 EXPERIMENTS 第7节与 PROGRESS。
+
+## 五、实验场景与结果
+
+### 5.1 正式验收（S01–S14 × 3，独立运行态）
+
+时间 2026-12-23 14:48:18–14:53:36 CST；commit 114516c；42 行 runs.csv。**42/42 pass，741/741 断言，42/42 cleanup ok。**
+
+| 场景 | 通过/3 | 每 run 断言 | 关键结果 | alert_ms 中位 | recover_ms 中位 |
+|---|---:|---:|---|---:|---:|
+| S01 同内容重写 | 3/3 | 6 | 不生成重复版本、无故障 | — | — |
+| S02 只改未重载 | 3/3 | 17 | modified_unapplied；旧入口健康；Audit auid=1000/euid=0 | — | — |
+| S03 切 18080→18081 | 3/3 | 26 | listen_port_changed 100 strong（5证据）；恢复 applied+verified | 1025.7 | 4109.1 |
+| S04 语法错检查 | 3/3 | 22 | nginx -t rc1；publish invalid_configuration 100；无业务故障 | — | — |
+| S05 端口占用重载 | 3/3 | 27 | publish bind_conflict 100；无业务故障；eBPF 5×-98 | — | — |
+| S06 上游改错端口 | 3/3 | 24 | upstream_changed 100 strong；入口502/后端直连200 | 1039.9 | 4120.4 |
+| S07 仅停后端 | 3/3 | 18 | backend_stopped 100 strong；无配置变更 | 1023.5 | 4103.4 |
+| S08 静态权限0600 | 3/3 | 21 | static_permission_changed 100 strong；entry仍健康 | — | — |
+| S09 无关备注+停后端 | 3/3 | 20 | #1 backend_stopped 100；#2 config_changed_unrelated 30 insufficient | 1031.6 | 4111.0 |
+| S10 替换/删除/重建 | 3/3 | 16 | present→deleted→present；重建后继续监控；无故障 | — | — |
+| S11 采集中断对账 | 3/3 | 12 | collector.gap + reconcile gap=true/occurred_unknown；audit真实时间 | — | — |
+| S12 缺 Audit 回放 | 3/3 | 11 | 排序不变；missing=[audit,bpf]；操作者未知 | — | — |
+| S13 恢复+无效拦截 | 3/3 | 13 | 正常恢复 applied+verified；bad快照 blocked、环境不变 | 1008.1 | 3090.6 |
+| S14 单抖动 vs 持续 | 3/3 | 14 | 单失败不报；持续只1条；3次成功→resolved | 1001.9 | 5103.0 |
+
+> alert_ms=第二次失败−首次失败；recover_ms=第三次成功(resolved)−detected；1s 采样节拍下约 1s/4–5s 属正常量化，S13 含恢复流程等待约3.1s。原始值见 runs.csv 与各 run probes.csv/metrics.csv。
+
+### 5.2 典型分析
+
+**S02→S03（同一磁盘版本在重载前后）：** S02 写 listen 18081 只产生 config-0002 磁盘版本（listen 18080→18081），Audit auid=1000(lh034)→euid=0(root)、exe=/usr/bin/python3.12、syscall rename；运行仍是 config-0001，entry/static 仍 200、候选 18081 conn_refused、worker 代际不变、无故障；overview modified_unapplied。S03 重载后 nginx -t rc0、新 worker 代际、18080 关闭、18081 nginx 监听且候选 18081 返回 200+正文匹配；entry/static 打开故障，首位 listen_port_changed 100/100 strong：service_match +20（配置属 lt-nginx）、field_match +25（listen 移除了固定入口端口，与入口失败一致）、activation +20（新 worker 代际 workers_added=1）、independent_evidence +25（候选 18081 返回 200 正文匹配而 18080 失败）、time_proximity +10（配置早于首次失败约7.7s≤30s，同 boot）；无 counter，缺失来源空，eBPF bind 18081 ret=0。guarded restore applied+verified，连续成功→resolved，sha 回基线。图2/3/4。
+
+**S05（发布失败≠业务中断 + Nginx 重试真实行为）：** 占位 helper 先绑 18081，配置改 18081 后 nginx -t rc0、reload 返回 0，但 error.log 记录 5 次 bind() to 127.0.0.1:18081 failed (98: Address already in use)+try again after 500ms+still could not bind；eBPF 捕获 5×nginx master ret=-98 errno=98、~500ms 间隔、cgroup 匹配。发布域 bind_conflict 100 strong：reload_requested20+bind_failed50+old_service_alive30；无 business incident；旧 worker 代际/旧入口/静态健康；18081 属于 python helper 非 nginx、18080 仍 nginx；overview publish_failed。**重要发现：** Nginx 重载 bind 失败会在约 2.5s 内重试（5×500ms）；若占位在窗口内释放仍可能完成迁移（首轮 S05 清理提前释放曾导致瞬时业务故障，dev-runs 保留）；S05 测试保持占位超过4.8s 再释放并验证旧代际健康，再 restore 使 publish resolved。图5/6/7。
+
+**S09（最近无关改动不是主因）：** 注释-only 改动 sem_changed=false，check+reload 成功（新 worker代际、业务健康无故障）；随后停后端→entry 502/后端直连 conn_refused/日志 upstream connect failed。候选 #1 backend_stopped 100 strong（显式依赖20 + 状态/直连失败25 + 状态转换20 + 日志/直连25 + time10）；#2 config_changed_unrelated 仅 30/100、insufficient、runtime=false，带 non_semantic_change 反证「listen/upstream 未变，仅时间接近」。时间近≠因果；图8。正式 r3 独立运行无前序事件，演示序列截图因真实历史窗口可带一条 config_change_present 限定，公开说明。
+
+**S08（静态权限即时生效）：** check.txt 0644→0600：static-0002 mode0600、sha 同 static-0001（内容未变、元数据变）；Nginx worker lt-nginx 对 root:root 0600 无读权限→static 403、error.log Permission denied(13)；entry /health 仍 200。static_permission_changed 100 strong：服务20+字段25（mode/uid/gid）+activation20（权限即时生效/static 探针转403，无需reload）+independent25（错误日志）+time10；无 entry/publish 故障；chmod回0644→resolved。原计划 S08 必须把静态路径纳入快照白名单才可记录权限差异（已修正并测试）。
+
+**S11（缺口对账不编造时间）：** 停 collector 期间写 listen18081（旧服务健康）；4s+ 后启动：collector.gap（gap_ms≈5.5s）、reconcile config.changed gap=true/occurred_unknown=true/inotify_observed=false，event ts=检测时间（比写入晚约4.4s）；Audit 保留真实写入时间（≈写入时刻，早于检测）；差异 listen18080→18081，无业务故障；overview gaps≥1+modified_unapplied、collector 存活。
+
+**S14（抖动 vs 持续）：** 抖动阶段短停后端后立刻恢复：恰 1 个 entry 失败探针、无 incident；持续阶段停后端：4 个连续失败仅 1 条 inc-entry-…，继续失败仍1条 open；恢复后3次成功→resolved；全run仅1条 incident。
+
+### 5.3 真实界面截图
+
+（Playwright 控制 Chrome，经 SSH 本地转发访问 VM 127.0.0.1:18765；演示序列 S02→S03→S05→S09，演示 DB 与正式 42 runs 分开；原图 artifacts/screenshots/）
+
+![图1 基线总览 1366×768](../artifacts/screenshots/01-baseline-overview-1366x768.png)
+
+*图1：基线总览——业务/依赖四探针、磁盘 vs 运行版本、采集健康（inotify/audit/nginx.log/journald/eBPF 全亮）、无未关闭故障。*
+
+![图2 S02 已修改未生效](../artifacts/screenshots/03-s02-modified-unapplied.png)
+
+*图2：S02 只改磁盘未重载——磁盘 config-0002/运行 config-0001、“已修改，未观察到生效”、入口/静态仍正常、无故障。*
+
+![图3 快照差异与 Audit 身份](../artifacts/screenshots/04-snapshot-diff-operator.png)
+
+*图3：配置差异页——listen 18080→18081、统一 diff、SHA/mode/uid/gid、Audit 身份 auid=1000(lh034)→euid=0(root)、exe=/usr/bin/python3.12、rename。*
+
+![图4 S03 故障详情](../artifacts/screenshots/06-s03-incident-detail-1366x768.png)
+
+*图4：S03 故障详情——listen_port_changed 100/100 strong，五条证据逐条绑定时刻/事件 ID，恢复动作留痕。*
+
+![图5 S05 发布失败总览](../artifacts/screenshots/08-s05-publish-failed-overview-1366x768.png)
+
+*图5：S05 发布失败单列，业务仍健康、旧运行版本未变。*
+
+![图6 S05 bind_conflict 详情](../artifacts/screenshots/09-s05-bind-conflict-detail-1366x768.png)
+
+*图6：S05 发布故障详情——bind_conflict 100 strong（reload_requested20+bind_failed50+old_service_alive30），无业务故障。*
+
+![图7 eBPF bind 事件时间线](../artifacts/screenshots/10-ebpf-bind-events-timeline.png)
+
+*图7：时间线筛选 source=bpf——5 条 nginx bind 18081 ret=-98 success=False（EADDRINUSE）。*
+
+![图8 S09 反证：无关改动仅30分](../artifacts/screenshots/12-s09-anti-evidence-detail-1366x768.png)
+
+*图8：S09 故障详情——#1 backend_stopped 100 strong；#2 config_changed_unrelated 仅30、证据不足、带反证与缺失证据。*
+
+![图9 只读回放](../artifacts/screenshots/14-readonly-replay.png)
+
+*图9：只读回放——按原始时间回放窗口事件链与冻结候选/反证/缺失，不随实时采集推进。*
+
+## 六、eBPF 对照与性能基准
+
+### 6.1 eBPF bind 对照
+
+- 自编 bpf/bind_trace.bpf.c + bind_trace.c（libbpf loader/ringbuf）；sys_enter/exit_bind；cgroup 过滤；tid 入口/退出关联；JSONL（pid/tid/comm/cgroup/family/addr/port/fd/ret/errno/success）；lost 计数；monotonic→实时时间。
+- 正式 R3：S03（20261223-064903-S03-r3-ud22）捕获 nginx bind 18081 ret=0（+恢复时 bind 18080 ret=0），missing=[]；S05（20261223-064951-S05-r3-ygfc）5×comm=nginx、port=18081、ret=-98、errno=98、success=false，与 error.log 逐条对应。
+- 消融（同一真实 events.jsonl 去掉 source=bpf 回放）：S03 仍 listen_port_changed 100/resolved、仅 missing 变 ["bpf"]；S05 仍 bind_conflict 100、missing ["bpf"]。**结论：本组实验 eBPF 不改变 top1/分数（评分表不加 bpf 分，避免重复计分）；增加的是内核直接证据（-98/EADDRINUSE、pid/fd/ms 时序）、消除缺失来源、提供日志之外的独立解释。代价：root 服务、额外事件/存储（S05 5条；bench DB 约 +1.4MB/12s）、cgroup 目录重建时需随 nginx 重启。不宣称提升准确率。**
+
+### 6.2 基准（缩短范围，真实 VM）
+
+原始：artifacts/bench/bench_20261223-064413.csv（9行=3组×3重复）+ summary_...json。**口径较计划 30s+120s×3组 缩短**：warmup=3s、measure=12s、repeat=3、concurrency=8；8 线程每请求新连接 GET /health；生成器与 2vCPU VM 同机竞争（host CPU% 两核合计可>100%），仅方向性参考，不外推生产。
+
+| 组 | rps 中位 | p95 ms 中位 | host CPU% 中位 | collector CPU% | collector RSS MiB | BPF RSS MiB | DB Δ bytes | 错误数 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| off | 3409.18 | 2.57 | 152.41 | 0 | 0 | 0 | 32,768 | 70 |
+| collector | 3234.22 | 2.68 | 127.08 | 2.75 | 28.96 | 0 | 1,597,936 | 89 |
+| collector_bpf | 3201.30 | 2.75 | 124.99 | 2.67 | 27.88 | 2.89 | 2,982,136 | 91 |
+
+- collector 自身 CPU 中位约 2.7%（一核百分比量级）、RSS≈29MiB；BPF loader RSS≈2.9MiB、CPU<0.01%显示精度；DB 每12s +1.6MB(collector)/+3.0MB(+bpf)。三组错误率约0.06–0.08%（off 也有70），本轮未细分客户端/TIME_WAIT；吞吐差5–6%与host CPU下降并存，不能直接归因 collector。需独立负载机+完整时长再测；未把计划设想写成实测性能。
+
+## 七、复现性、恢复与安全
+
+- 每 run 开始前 reset 运行态（停 collector/web/bpf→清 SQLite/objects/backups/heartbeat/bpf-events→基线配置/静态0644/后端/nginx→重启 bpf/collector/web）；不删 artifacts/系统 audit；run_id 独立；标准答案只在验收脚本，分析器仅看 events；S12 fixture 为真实 S03 事件去 audit（with-audit 对照排序一致）。
+- 恢复仅在本地 CLI：--dry-run 预览；--confirm 校验白名单/精确路径/对象 sha/UTF-8/大小/非symlink/当前版本或期望 sha；同目录候选 nginx -t→备份→原子替换→HUP→4s 新 worker 代际验证；失败回滚并再验证；blocked 也写 action.restore；S13 无效版本 blocked 且磁盘 sha/worker gen 不变、旧入口健康；恢复后仍需探针 3 次成功才 resolved。
+- 安全：Web 非 root lt-web、只读 SQLite、仅127.0.0.1、CSP、无命令/恢复 API；collector/bpf root 只写项目状态；Audit 仅本项目 key；helper 身份清理；原始明文口令未写入仓库/报告/导出（原始计划书凭据提交前需自行删除）。
+
+## 八、问题、局限与总结
+
+- **失败与修正：** 见 4.2 与 EXPERIMENTS 第7节（setup 参数、S05 重试窗口、S07 共享状态窗口、S09 bool、S14 测试谓词、Web shutdown 死锁、checkpoint 嵌套重放、eBPF 构建/ cgroup inode 等）；失败 run 保留在 VM artifacts/dev-runs，不混正式 42 runs；不伪造/不挑选成功结果。
+- **局限：** 单 VM/单 Nginx 单文件/单后端/单静态页；无 include/变量解析；14×3 为自建小样本，不宣称通用准确率；eBPF 仅 x86_64/6.8.0-163，未验证其他 arch/内核/丢事件注入，且未改变本实验集分数；基准缩短且与生成器同机竞争，未验证长稳/整机重启/多租户/Prometheus；恢复仅 config 快照（静态/后端恢复由场景脚本 chmod/systemctl，不是通用 CLI）；正式通知/模板/当前截止未确认，本稿为草稿，正式提交前需套模板/核对命名/参考归档/AI 与开源披露/页数≤30。
+- **总结：** LinuxTrace 将磁盘版本、发布动作、运行生效、业务结果分层成可观测、可解释、可回测的闭环；42 次独立真实运行证明能正确归因（S03/S06/S07/S08/S09）、避免误报（S02/S04/S05/S14）、诚实未知（S11/S12）与安全恢复（S03/S13）。eBPF 给出与日志一致但更细的内核证据，其收益与代价如实量化。方法、证据与可复算材料（runs/events/assertions/bench/MHTML）可直接复现与继续扩展。
+
+## 参考资料
+
+（网页均由 Chrome 保存为 MHTML，位于 references/mhtml/；编号与正文一致，访问日期 2026-12-23）
+
+1. Controlling nginx — https://nginx.org/en/docs/control.html — nginx-control.mhtml（43,930B）
+2. Command-line parameters（nginx -t/-c/-p）— https://nginx.org/en/docs/switches.html — nginx-switches.mhtml（36,887B）
+3. inotify(7) — https://man7.org/linux/man-pages/man7/inotify.7.html — inotify-man7.mhtml（77,927B）
+4. auditctl(8) — https://man7.org/linux/man-pages/man8/auditctl.8.html — auditctl-man8.mhtml（68,573B）
+5. libbpf Overview — https://docs.kernel.org/bpf/libbpf/libbpf_overview.html — libbpf-overview.mhtml（204,201B）
+6. BPF ring buffer — https://docs.kernel.org/bpf/ringbuf.html — bpf-ringbuf.mhtml（201,309B）
+7. journalctl(1) — https://www.freedesktop.org/software/systemd/man/latest/journalctl.html — journalctl-man.mhtml（107,435B）
+8. Ubuntu 24.04 (Noble Numbat) — https://releases.ubuntu.com/24.04/ — ubuntu-24.04-releases.mhtml（30,140B）
+
+完整来源/用途/阅读清单见 docs/REFERENCES.md。归档方式：Chrome 内核 CDP Page.captureSnapshot 保存 MHTML（From: <Saved by Blink> / Snapshot-Content-Location），非改扩展名。
+
+## 附录：交付物与证据索引
+
+| 交付物 | 路径 |
+|---|---|
+| 源码 | /home/lh034/LinuxTrace（Windows D:\LinuxFinal\LinuxTrace）；src、bpf、configs、deploy、tests、scripts、Makefile、README |
+| 正式验收 | artifacts/runs.csv（42行）；artifacts/runs/<run_id>/（42 dirs；events.jsonl、assertions、expected/actual、commands、metrics、probes、db.sqlite3、restore-backups） |
+| 汇总/对照 | artifacts/SUMMARY.md；artifacts/bpf/summary.json；artifacts/bench/bench_20261223-064413.csv + summary json |
+| 截图 | artifacts/screenshots/ 15张；参考 references/mhtml/ 8份 |
+| 文档 | README、AGENTS、docs/{WORKLOAD,EXPERIMENTS,DESIGN,UPSTREAM,DEMO,REFERENCES,PROGRESS} |
+| 复现 | sudo make setup；make doctor/smoke/test；sudo make scenario CASE=...；sudo make acceptance REPEAT=3；make bpf-test/benchmark/report/export |
+| 待办 | 正式 .doc 模板套用、当前通知/截止确认、.rar 打包、报告页数复核 |

@@ -1,0 +1,212 @@
+{
+  "run_id": "20261223-064916-S04-r2-2rs2",
+  "case": "S04",
+  "result": "pass",
+  "passed": 22,
+  "failed": 0,
+  "cleanup": true,
+  "run_dir": "/home/lh034/LinuxTrace/artifacts/runs/20261223-064916-S04-r2-2rs2",
+  "error": "",
+  "top1": null,
+  "alert_ms": null,
+  "recover_ms": null,
+  "metrics": {
+    "run_id": "20261223-064916-S04-r2-2rs2",
+    "case_id": "S04",
+    "repeat": 2,
+    "mode": "lab",
+    "seed": 489044,
+    "commit": "114516c",
+    "rule_version": "v1",
+    "expected": "检查失败，未发布，旧服务健康",
+    "observed": "",
+    "top1": "",
+    "alert_ms": "",
+    "recover_ms": "",
+    "result": "pass",
+    "cleanup": "ok",
+    "assertions_pass": 22,
+    "assertions_fail": 0
+  },
+  "assertions": [
+    {
+      "name": "baseline_before_action",
+      "ok": true,
+      "expected": true,
+      "actual": true,
+      "detail": ""
+    },
+    {
+      "name": "bad_config_snapshot_created",
+      "ok": true,
+      "expected": "new bad content snapshot",
+      "actual": {
+        "id": "config-0002",
+        "sha": "785cd28886d4"
+      },
+      "detail": ""
+    },
+    {
+      "name": "audit_identity_auid_known",
+      "ok": true,
+      "expected": "auid non-null",
+      "actual": 1000,
+      "detail": ""
+    },
+    {
+      "name": "audit_identity_euid_root",
+      "ok": true,
+      "expected": 0,
+      "actual": 0,
+      "detail": ""
+    },
+    {
+      "name": "audit_identity_exe_python",
+      "ok": true,
+      "expected": "python*",
+      "actual": "/usr/bin/python3.12",
+      "detail": ""
+    },
+    {
+      "name": "nginx_t_fails",
+      "ok": true,
+      "expected": "rc != 0",
+      "actual": {
+        "rc": 1,
+        "stderr": "2026/12/23 06:49:19 [emerg] 481055#481055: unknown directive \"this_directive_is_not_valid\" in /etc/linuxtrace-lab/nginx.conf:4\nnginx: configuration file /etc/linuxtrace-lab/nginx.conf test failed"
+      },
+      "detail": ""
+    },
+    {
+      "name": "error_excerpt_present",
+      "ok": true,
+      "expected": "nginx emerg/unknown directive",
+      "actual": "2026/12/23 06:49:19 [emerg] 481055#481055: unknown directive \"this_directive_is_not_valid\" in /etc/linuxtrace-lab/nginx.conf:4\nnginx: configuration file /etc/linuxtrace-lab/nginx.conf test failed",
+      "detail": ""
+    },
+    {
+      "name": "no_reload_no_worker_change",
+      "ok": true,
+      "expected": "workers:480974:602458",
+      "actual": "workers:480974:602458",
+      "detail": ""
+    },
+    {
+      "name": "old_entry_still_ok",
+      "ok": true,
+      "expected": "ok",
+      "actual": {
+        "entry": "ok",
+        "static": "ok"
+      },
+      "detail": ""
+    },
+    {
+      "name": "candidate_not_listening",
+      "ok": true,
+      "expected": "not ok",
+      "actual": "conn_refused",
+      "detail": ""
+    },
+    {
+      "name": "top_candidate_is_invalid_configuration",
+      "ok": true,
+      "expected": "invalid_configuration",
+      "actual": "invalid_configuration",
+      "detail": "score=100"
+    },
+    {
+      "name": "top_score_exact",
+      "ok": true,
+      "expected": 100,
+      "actual": 100,
+      "detail": ""
+    },
+    {
+      "name": "top_is_strong_with_runtime_evidence",
+      "ok": true,
+      "expected": "strong + runtime_evidence",
+      "actual": "strong runtime=True",
+      "detail": ""
+    },
+    {
+      "name": "top_has_no_counter_evidence",
+      "ok": true,
+      "expected": [],
+      "actual": [],
+      "detail": ""
+    },
+    {
+      "name": "check_failure_is_publish_domain",
+      "ok": true,
+      "expected": "publish/open",
+      "actual": {
+        "domain": "publish",
+        "status": "open"
+      },
+      "detail": ""
+    },
+    {
+      "name": "no_business_incident_for_check_failure",
+      "ok": true,
+      "expected": [],
+      "actual": [
+        "pub-check-evt-8aaae8c53b774e995e1f"
+      ],
+      "detail": ""
+    },
+    {
+      "name": "overview_check_failed",
+      "ok": true,
+      "expected": "check_failed",
+      "actual": "check_failed / 配置校验失败，未发布",
+      "detail": ""
+    },
+    {
+      "name": "restore_from_invalid_disk_applied",
+      "ok": true,
+      "expected": "applied",
+      "actual": {
+        "stage": "applied",
+        "details": {
+          "result": "applied",
+          "candidate_check": {
+            "rc": 0,
+            "stdout_tail": "",
+            "stderr_tail": "nginx: the configuration file /etc/linuxtrace-lab/.nginx.conf.restore.syqqv7.candidate.tmp syntax is ok\nnginx: configuration file /etc/linuxtrace-lab/.nginx.conf.restore.syqqv7.candidate.tmp test is successful\n",
+            "path": "candidate-temp"
+          }
+        }
+      },
+      "detail": ""
+    },
+    {
+      "name": "config_back_to_baseline",
+      "ok": true,
+      "expected": true,
+      "actual": true,
+      "detail": ""
+    },
+    {
+      "name": "publish_incident_resolved",
+      "ok": true,
+      "expected": "resolved",
+      "actual": "resolved",
+      "detail": ""
+    },
+    {
+      "name": "health_after_restore",
+      "ok": true,
+      "expected": "ok",
+      "actual": "ok",
+      "detail": ""
+    },
+    {
+      "name": "cleanup_ok",
+      "ok": true,
+      "expected": true,
+      "actual": true,
+      "detail": ""
+    }
+  ]
+}

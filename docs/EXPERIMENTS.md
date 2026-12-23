@@ -1,0 +1,124 @@
+# 实验设计与实测结果（EXPERIMENTS）
+
+> 原则：所有数字来自真实 VM 运行 artifacts；不写计划估算/预期为实测；失败样本保留并解释。对应原始文件：artifacts/runs.csv、artifacts/runs/<run_id>/、artifacts/bpf/summary.json、artifacts/bench/bench_20261223-064413.csv。
+
+## 1. 实验环境（实测，2026-12-23）
+
+- 实验 VM：192.168.41.159（hostname lh034），VMware；Ubuntu 24.04.5 LTS；内核 6.8.0-163-generic x86_64；2 vCPU；7894 MiB；根 19G（fetch 时约 7.7G 已用/9.9G 可用）；UTC 系统时区，界面按 Asia/Shanghai 显示。
+- 独立 Nginx 1.24.0（包安装，但默认 nginx.service 已 disable --now；只运行 lt-nginx.service：/usr/sbin/nginx -c /etc/linuxtrace-lab/nginx.conf -p /run/linuxtrace-lab/nginx/）；后端 Python 3.12.3 独立服务 19090。
+- auditd 3.1.2 active，规则仅 key=linuxtrace_lab 的两条目录 watch（/etc/linuxtrace-lab/ 与 /var/lib/linuxtrace-lab/www/static/，perm=wa）；auditctl -l 已核验。
+- eBPF：BTF/sys_enter_bind/sys_exit_bind 存在；自编 C+libbpf 程序经 clang 18.1.3 编译、gcc 13.3 链接 -lbpf -lelf -lz；linuxtrace-bpf.service active。
+- 软件版本以各 run 的 environment.json 为准（含 git commit=114516c、nginx_version、python、kernel 等）。
+
+## 2. 正式验收协议（REPEAT=3，真实 VM）
+
+- 时间：2026-12-23 06:48:18–06:53:36 UTC（14:48:18–14:53:36 CST），42 个 run 约 5 分 18 秒。
+- 顺序：S01,S02,...,S14 每个重复 r=1,2,3。实现：src/linuxtrace/lab/scenarios.py；命令等价于 sudo make acceptance REPEAT=3。
+- 独立性：每个 run 开始前 reset_operational_state()：停 collector/web/bpf → 只清理本项目运行态（SQLite/-wal/-shm、objects/、restore-backups/、heartbeat、bpf-events）→ 恢复受控基线配置/静态页 0644/后端与 nginx active → 重新启动 bpf、collector（重建 baseline 快照/探针）、web。不清理 artifacts 与系统 audit。每个 run 独立 run_id=<UTC时间>-<case>-r<repeat>-<4位随机>。
+- 每场景：ensure baseline（直接 HTTP 独立确认 + DB 探针记录）→ setup → action → 条件等待观察 → assertions → cleanup（guard restore/chmod/systemctl/helper 身份清理）→ 必须健康且本 run 无 open incident 才标记 cleanup ok。
+- 标准答案仅存在于 expected.json/assertions（scenarios.py 内），诊断引擎只接收 events；场景名/期望值不进入分析器。
+- artifacts/runs/<run_id>/：environment.json、commands.log、events.jsonl、expected.json、actual.json、assertions.json、metrics.csv、probes.csv、db.sqlite3 备份、restore-backups/（如适用）、run.json、error.txt（仅异常 run）。
+- 统计口径：
+  - top1：首位候选 == 标准首位（仅 S03/S06/S07/S09/S14/S13 对有明确 top 期望的场景；空值不计）。
+  - alert_ms = (detected_us − opened_us)/1000 = 第二次连续失败探针与首次失败探针的时间差；受 1s 采样节拍影响，约 1.00–1.04×1000ms 属正常。
+  - recover_ms = (resolved_us − detected_us)/1000 = 达到第 3 次连续成功恢复的时间；受 1s 采样影响，约 4.0–5.2s（S13 恢复另加恢复流程等待约 3.1s）。
+- 正式结果（2026-12-23 14:53 CST 完成，commit 114516c）：**42/42 run pass，0 failed assertions，42/42 cleanup ok，共 741 条断言全部通过**。详见第 3 节表。
+
+## 3. 正式 REPEAT=3 结果
+
+原始：artifacts/runs.csv（42 行）。每场景 3 次独立运行；下列延迟为中位数（最小–最大），单位 ms。
+
+| 场景 | 通过/3 | 每 run 断言数 | top1 | alert_ms 中位(范围) | recover_ms 中位(范围) | 备注 |
+|---|---:|---:|---:|---|---|---|
+| S01 同内容重写 | 3/3 | 6 | — | — | — | 无新 config 版本/无故障 |
+| S02 改 listen 未重载 | 3/3 | 17 | — | — | — | modified_unapplied，无故障；Audit 身份正确 |
+| S03 成功切换 18080→18081 | 3/3 | 26 | 3/3 | 1025.7 (1012.0–1030.6) | 4109.1 (4100.7–4111.6) | listen_port_changed 100 strong；恢复 applied |
+| S04 语法错检查 | 3/3 | 22 | — | — | — | check rc≠0；publish check_failed；无业务故障 |
+| S05 端口占用重载失败 | 3/3 | 27 | — | — | — | publish_failed bind_conflict 100；无业务故障；eBPF 5×-98 |
+| S06 上游改错端口 | 3/3 | 24 | 3/3 | 1039.9 (1037.8–1040.5) | 4120.4 (4097.1–4162.6) | upstream_changed 100 strong；后端直连 ok |
+| S07 仅停后端 | 3/3 | 18 | 3/3 | 1023.5 (1022.6–1034.9) | 4103.4 (4081.9–4112.8) | backend_stopped 100 strong；无配置变更 |
+| S08 静态页权限 0600 | 3/3 | 21 | — | — | — | static_permission_changed 100 strong；entry 仍 ok；仅 static 失败 |
+| S09 无关备注+停后端 | 3/3 | 20 | 3/3 | 1031.6 (1030.0–1038.6) | 4111.0 (4048.1–4146.2) | #1 backend_stopped 100；#2 unrelated 30 insufficient |
+| S10 替换/删除/重建 | 3/3 | 16 | — | — | — | present→deleted→present；重建后继续监控 |
+| S11 采集中断+对账 | 3/3 | 12 | — | — | — | gap 事件 + reconcile gap=true；audit 保留真实时间 |
+| S12 离线缺 Audit 回放 | 3/3 | 11 | — | — | — | 与完整回放排序一致；missing audit/bpf |
+| S13 正常恢复后再试无效 | 3/3 | 13 | 3/3 | 1008.1 (1007.8–1008.6) | 3090.6 (3088.1–3097.5) | 正常恢复 applied+verify；无效快照 blocked，环境不变 |
+| S14 单抖动 vs 持续失败 | 3/3 | 14 | 3/3 | 1001.9 (1000.4–1008.4) | 5103.0 (5018.6–5181.6) | 单次失败探针恰 1 个不报；持续只开 1 条后 resolved |
+
+- 42 run 的 assertions_pass 合计 741，assertions_fail=0；全部断言来自真实运行数据（expected 只做比较）。
+- 3 次重复之间端口/时序有自然差异，断言全部稳定通过；更多原始值见 runs.csv 与各 run metrics.csv/probes.csv。
+- S03/S06/S07/S09/S13/S14 的 alert/recover 受 1s 采样节拍量化；不把 ms 小数当微秒级精确度；报告为「基于 1s 探针周期的检测/恢复延迟」。
+
+## 4. 各场景关键真实证据（示例）
+
+以下 run_id 为正式 r3 的 artifacts/runs 目录（完整 r1–r3 见 runs.csv）：
+
+- **S01** 20261223-064827-S01-r3-aw8q：同内容重写后 config 快照数不增、无 config.changed、entry 直连仍 ok、0 故障。
+- **S02** 20261223-064842-S02-r3-g5m8：config-0001→config-0002 listen [18080]→[18081]；audit 身份 auid=1000(lh034)/euid=0(root)/exe=/usr/bin/python3.12/rename；运行 sha 仍 6510872ca9c0、磁盘 64c96233c73d；overview modified_unapplied；无故障。
+- **S03** 20261223-064903-S03-r3-ud22：Audit 身份正确；nginx -t rc0；reload 后新 worker 代际 + 候选 18081 200 正文匹配；entry/static 均 top listen_port_changed 100 strong（五条规则 20+25+20+25+10）；eBPF 捕获 nginx bind 18081 ret0（另有恢复时 bind 18080 ret0）；缺失来源 []；guarded restore applied+verified；连续成功后 resolved，配置回到基线 sha。
+- **S04** 20261223-064921-S04-r3-umj4：bad snapshot 785cd…；nginx -t rc=1 unknown directive "this_directive_is_not_valid"；无 reload、worker generation 不变、entry/static ok；publish check_failed，invalid_configuration 100；无 business incident；guarded restore 从坏磁盘状态 applied，check incident resolved。
+- **S05** 20261223-064951-S05-r3-ygfc：nginx -t rc0；reload signal rc0；error.log bind() to 127.0.0.1:18081 failed (98: Address already in use) 5 次 + still could not bind；eBPF 捕获 5×ret=-98 errno=98 pid=nginx master；18081 由 helper python pid 持有（非 nginx），18080 仍 nginx；worker gen 不变、entry/static 仍 200；publish 域 bind_conflict 100 strong（reload_requested20+bind_failed50+old_service_alive30），无 business incident；保持占位超过 4.8s 重试窗口再释放，释放后仍旧代际健康；helper 按 pid+start_ticks 身份清理；restore 后 publish resolved。
+- **S06** 20261223-065019-S06-r3-nrnj：upstream 19090→19091；entry 502、backend 19090 直连 200、static ok；error.log connect() failed (111: Connection refused) while connecting to upstream, upstream http://127.0.0.1:19091/health；upstream_changed 100 strong；restore resolved。
+- **S07** 20261223-065043-S07-r3-c6ae：stop backend→service.state active→inactive；entry 502、backend conn_refused、static ok；无 config.changed/无新版本；worker gen 不变；backend_stopped 100 strong（日志 upgrade connect failed + 直连失败 + 状态转换 + time）；restart backend→resolved。
+- **S08** 20261223-065107-S08-r3-y8gh：static-0001→static-0002 mode 0644→0600（同 sha 09…）；static.changed metadata_changes=["mode"], content_changed=false；error.log Permission denied (13) 路径 check.txt；audit chmod uid/euid/auid 匹配；static direct 403、entry direct 200；static_permission_changed 100 strong，无 entry/publish incident；chmod 回 0644→resolved。
+- **S09** 20261223-065132-S09-r3-aeqt：comment-only config sem_changed=false；check/reload 成功、新 worker 代际；stop backend 后 entry 502/backend refused；backend_stopped 100 strong，#2 config_changed_unrelated 30 insufficient/no runtime/带 counter non_semantic_change；时间临近（5s 内）但被排除。
+- **S10** 20261223-065153-S10-r3-h5d6：temp replace→config-0002 present(listen diff)；unlink→config-0003 deleted(sha null)；recreate→config-0004 present(sha=baseline)；再写 V2→config-0005 present(diff)；重建后继续监控；旧运行健康/无故障/worker gen 不变；cleanup restore applied。
+- **S11** 20261223-065219-S11-r3-cbdk：collector stop→写 listen 18081→4.3s+后 start；collector.gap gap_ms≥3000（本 run 约 5.5s，见 actual）；reconcile config.changed source=reconcile, gap=true, occurred_unknown=true, inotify_observed=false, event ts=检测时间（比实际 write 晚数秒）；audit.file_write ts≈实际写入时间（早于检测）；overview gaps≥1 + modified_unapplied + collector 不 stale；无业务故障。
+- **S12** 20261223-065232-S12-r3-u3te：fixture port-change-no-audit.jsonl（33 events，sources action/inotify/port/probe/state，无 audit）来自真实 S03；回放 entry 仍 listen_port_changed 100 strong；missing=[audit,bpf]；all evidence event ids 存在于 fixture；逆序输入同结果；full-audit fixture 排序相同且 audit 不缺。
+- **S13** 20261223-065249-S13-r3-br3r：先切 18081+reload+展开 incident；guarded restore baseline applied+verified、entry resolved/ok；再写 bad snapshot（785cd…）并尝试 restore 该快照：stage=blocked、candidate nginx -t rc=1、当前 sha/bytes/worker gen 不变、entry/static 仍 ok；action.restore result=blocked_candidate_invalid；无新 publish incident。
+- **S14** 20261223-065323-S14-r3-7uyr：抖动阶段恰好 1 个 entry 失败探针、无 incident；持续阶段多个失败探针（4 个）只开 1 条 inc-entry-…，再等 2.5s 仍 1 条 open；start backend 后 3 次成功→resolved；全 run 仅 1 条 incident。
+
+## 5. eBPF 对照（M5）
+
+- 设计/实现见 docs/DESIGN.md 第 10 节。正式验收中 enable_bpf=true、linuxtrace-bpf.service active；不改变评分表（无额外加分），仅作为证据来源/完整性：
+  - S03 r3（20261223-064903-S03-r3-ud22）：bpf events=2：nginx pid 绑定 127.0.0.1:18081 fd=10 ret=0 success=true（cgroup 匹配）；恢复 HUP 又 bind 18080 ret=0；entry incident missing_sources=[]（audit+bpf 均有）。
+  - S05 r3（20261223-064951-S05-r3-ygfc）：bpf events=5，全部 comm=nginx、cgroup 匹配、port=18081、ret=-98、errno=98、success=false，间隔约 500ms；publish incident top bind_conflict 100 strong、missing_sources=[]。
+  - 对照消融（同一真实 events.jsonl 删除 source=bpf 后离线回放）：S03 entry/static 仍 listen_port_changed 100、status resolved，仅 missing_sources 变 ["bpf"]；S05 仍 bind_conflict 100，missing_sources ["bpf"]。→ **本实验集上 eBPF 没有改变 top1/分数**；它增加的是内核直接证据（errno=-98/EADDRINUSE、pid/fd/时间粒度）、缺失来源消失、以及对「为什么没切过去」的解释；代价：额外 root 服务、9–17KB 事件/次（S05 5 events）、基准中 BPF loader RSS≈2.89MiB、CPU 低于 0.01% 显示精度，cgroup 目录重建/服务重启时需要随 lt-nginx 重启。不宣称 eBPF 提升了准确率。
+  - 手工 --all 诊断（未混入正式结果）：看到 systemctl/ss 等 AF_UNIX 等非目标 bind；cgroup 过滤后 S03/S05 只含 nginx 目标 cgroup 记录，证明过滤与 family 解析有效。
+  - lost_events：多次实测 stderr 均 lost_events=0；ringbuf 满时 per-CPU 计数逻辑存在但未在正常负载触发。
+
+## 6. 基准：采集与 eBPF 开销（缩短范围，真实 VM）
+
+- 原始文件：artifacts/bench/bench_20261223-064413.csv、summary_20261223-064413.json（以及 bench.csv/summary.json）。
+- 命令：python scripts/benchmark.py（Makefile: sudo make benchmark）；真实时间约 06:44:13–06:46:49 UTC（约 2.6 min）。
+- 口径（**缩短**）：warmup=3s、measure=12s、重复=3、并发=8、三组轮换顺序；计划原建议 30s+120s×3 组×3，本次未执行完整时长，故结果只作方向性/本机局限，不是生产容量结论。负载：8 线程对 http://127.0.0.1:18080/health 每次新连接 GET，校验 200+linuxtrace-ok；同机 2 vCPU 运行生成器，故 host CPU% 可 >100%（两核合计），负载与采集争抢 CPU。
+- 中位数（3 次）与观察：
+
+| 组 | rps 中位 | p95 ms 中位 | host CPU% 中位（全核合计） | collector CPU% 中位 | collector RSS MiB 中位 | BPF loader RSS MiB | DB Δ bytes 中位 | 错误数合计 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| off（停 collector/web/bpf） | 3409.18 | 2.57 | 152.41 | 0 | 0 | 0 | 32,768 | 70 |
+| collector（collector+web） | 3234.22 | 2.68 | 127.08 | 2.75 | 28.96 | 0 | 1,597,936 | 89 |
+| collector_bpf（+bpf） | 3201.30 | 2.75 | 124.99 | 2.67 | 27.88 | 2.89 | 2,982,136 | 91 |
+
+- 解读/限制：三组错误率约 0.06–0.08%（70/89/91 于约 11.4–11.9 万请求）且 off 也有，不能归因于采集器；本次未细分客户端关闭/端口 TIME_WAIT/超时原因；吞吐差约 5–6% 与 host CPU 下降同时出现，生成器与采集器同机竞争使该差不能直接外推为 collector 落地开销；collector 自身 CPU 中位约 2.7%（一核百分比量级），RSS 约 29 MiB；BPF loader RSS≈2.9 MiB、CPU 观测 <0.01%（0.0 显示）；DB 增长 collector≈1.6MB/12s、+bpf≈3.0MB/12s（含 4 探针/秒 + 事件/日志/DB WAL）。结论：应报告为「在本 2vCPU 同机饱和负载下可观测到小幅吞吐/延迟变化与额外存储增长，无法证明无损或通用开销」，后续需要独立负载机与完整时长再测。
+
+## 7. 失败样本与修正（保留真实过程；dev-runs 在 VM artifacts/dev-runs）
+
+| 阶段 | 现象 | 根因/处理 | 结果 |
+|---|---|---|---|
+| setup | collector/Web 启动参数错误 | CLI 全局 --config 需在子命令前；修正 5 个 unit ExecStart | 重跑 setup 成功，五单元 active |
+| 手工 S03/S05 | 第一次 S05 清理时提前释放占位后出现 2 条瞬时业务故障 | Nginx 重载 bind 失败会 500ms×5 重试；占位提前释放→Nginx 完成迁移；调整 S05 保持占位>4.8s 并验证旧代际健康 | S05 27/27 通过；如实保留在 dev-runs |
+| S05 | top=70/100 即断言失败 | 旧服务存活探针证据晚于首轮分析；改等待完整证据(_wait_diagnosis) | 100 strong 通过 |
+| S07 | 首轮失败：top 正确但多 config_changed_unrelated + counter | 连续场景共享 DB，前序 S06 的 120s 内 config 事件落入窗口；验收改为每 run 独立重置运行态 | 18/18 通过；单场景语义明晰 |
+| S09 | 首轮 runtime_evidence 断言 0 is False | storage 返回 int 0/1；统一转 bool | 20/20 通过 |
+| S14 | 两次失败均为测试代码：等待谓词用了 payload 不存在的 ts_us；ok_ev 列表索引 | 改查 store fetch / 取 [0] | 14/14 通过 |
+| Web | stop linuxtrace-web 很慢（reset 50s） | SIGTERM handler 在 serve_forever 同线程调用 srv.shutdown() 死锁；改后台线程 shutdown | stop≈300ms；collector stop≈105ms |
+| 重启重放 | 重启 collector 后旧 Audit/Nginx 日志被重放、journal TypeError | Store.get_checkpoint 返回外层 {source,cursor,updated_us}，各 tail 误当顶层；统一 unwrap 内层 cursor | 清空 DB 重启后无重放/无 traceback；正式 r3 全部正常 |
+| Web | 模式 pill 显示 undefined；故障理由显示 +undefined/时间— | /api/overview 缺 mode/rule_version；API 证据行缺 points/ts_us 顶层字段 | 已补；15 张正式截图时 DOM 文本复核无 undefined |
+| eBPF | make 用了内置 CC=cc 不认 -target bpf；缺 asm/types.h | BPFCC=clang、加 -I/usr/include/x86_64-linux-gnu | 编译成功；真实捕获成功 |
+| eBPF | cgroup filter 在 systemctl restart lt-nginx 后失效 | 重启可能重建 cgroup 目录 inode；HUP 重载不重建；服务需随 nginx 重启 | S03/S05 HUP 场景 cgroup id 匹配；文档注明 |
+
+## 8. 可复算与复现
+
+- 正式一次重跑：sudo make acceptance REPEAT=3（会重置每 run 运行态 DB，约 5–6 分钟）；单场景：sudo make scenario CASE=S03；离线：./.venv/bin/linuxtrace replay --input tests/fixtures/port-change-with-audit.jsonl。
+- 独立复算脚本：scripts/report.py 从 runs.csv 生成 artifacts/SUMMARY.md；scripts/bpf_test.py 从 events/actual 重新提取 eBPF 对照；scripts/benchmark.py 从 /proc 与 CSV 原始值算中位数。所有原始文件在 artifacts/ 下可核；无手工改数。
+- S12 fixture 生成：取 S03 r3（或早期真实 S03 run）events.jsonl 中 [opened−25s, detected+0.5s] 的事件，保留全部 source=audit 为 with-audit，删除所有 audit 为 no-audit；fixture 文件时间戳/事件 ID 保持原样（tests/fixtures/）。
+- 正式实验完成后 DB 状态留在最后 S14/base；UI 截图演示另做手工序列（S02→S03→S05→S09，见 artifacts/screenshots 与 docs/WORKLOAD.md）；演示 DB 与正式 42 runs 不混，正式结果以 runs.csv 为准。
+
+## 9. 限制（与结论边界）
+
+- 14 场景 ×3=42 次是在单一 VM、单一 Nginx 配置形态、规则 v1 上；不能宣称通用诊断准确率。统计中 top1 仅对设计有明确首位期望的场景计数；S01/S02/S04/S05/S08/S10/S11/S12 等是行为/防误报/合规类断言，无 top1 列。
+- 无独立负载机与完整基准时长；benchmark 只是本机方向性参考；错误率需后续分解。
+- eBPF 仅验证 x86_64/6.8.0-163；BTF/tracepoint/cgroup 依赖；未验证其他 arch/内核；未做 bpf 丢失注入测试。
+- 未验证整机重启、长时间运行、时钟漂移、更多 Nginx 语法；恢复只覆盖 config 快照；静态/后端恢复由场景脚本操作。
+- 报告模板/当前正式通知未拿到；最终提交前需换模板/核对命名/日期/参考归档/AI 披露。

@@ -1,0 +1,734 @@
+{
+  "captured_at_us": 1798008659789391,
+  "elapsed_s": 7.181,
+  "observations": {
+    "audit_identity": {
+      "auid": 1000,
+      "euid": 0,
+      "exe": "/usr/bin/python3.12",
+      "comm": "python",
+      "pid": 479965,
+      "syscall_name": "chmod",
+      "paths": [
+        {
+          "dev": "fc:00",
+          "inode": 662808,
+          "item": 0,
+          "mode": "0100644",
+          "name": "/var/lib/linuxtrace-lab/www/static/check.txt",
+          "nametype": "NORMAL",
+          "ogid": 0,
+          "ouid": 0
+        }
+      ],
+      "audit_serial": 4632
+    },
+    "static_incident_id": "inc-static-1798008654528965",
+    "top": {
+      "candidate": "static_permission_changed",
+      "score": 100,
+      "rules": [
+        "activation",
+        "field_match",
+        "independent_evidence",
+        "service_match",
+        "time_proximity"
+      ]
+    },
+    "permission_log": {
+      "path": "/var/lib/linuxtrace-lab/www/static/check.txt",
+      "tags": [
+        "permission_denied"
+      ]
+    },
+    "static_snapshot_before_after": {
+      "before": {
+        "snapshot_id": "static-0001",
+        "previous_id": null,
+        "state": "present",
+        "sha256": "dd47252c3bacbfc189fbd1f03da33bacb123d6981f52e2b2695d09e4c47913cf",
+        "mode": 420,
+        "uid": 0,
+        "gid": 0
+      },
+      "after": {
+        "snapshot_id": "static-0002",
+        "previous_id": "static-0001",
+        "state": "present",
+        "sha256": "dd47252c3bacbfc189fbd1f03da33bacb123d6981f52e2b2695d09e4c47913cf",
+        "mode": 384,
+        "uid": 0,
+        "gid": 0
+      }
+    }
+  },
+  "incidents": [
+    {
+      "incident_id": "inc-static-1798008654528965",
+      "domain": "business",
+      "target": "static",
+      "kind": "static_unavailable",
+      "title": "静态页 /static/check.txt 连续不可用",
+      "status": "resolved",
+      "opened_us": 1798008654528965,
+      "detected_us": 1798008655555968,
+      "resolved_us": 1798008659706099,
+      "revision": 2,
+      "summary": {
+        "candidate_count": 1,
+        "classification": "strong",
+        "detected_us": 1798008655555968,
+        "detection_delay_ms": 1027.003,
+        "fingerprint": "269503a6d4f8b79734eddbea75f7f2442386310ce0b9340ee8e8445d9490e1d6",
+        "first_failure_us": 1798008654528965,
+        "missing_sources": [
+          "bpf"
+        ],
+        "target_label": "静态页 /static/check.txt",
+        "top_candidate": "static_permission_changed",
+        "top_score": 100
+      },
+      "candidates": [
+        {
+          "rank": 1,
+          "candidate": "static_permission_changed",
+          "score": 100,
+          "max_score": 100,
+          "classification": "strong",
+          "runtime_evidence": true,
+          "summary": "静态文件 mode 0o644 → 0o600；无需重载即导致 403，入口 /health 仍正常",
+          "counter_evidence": [],
+          "missing_evidence": [
+            "未采集来源：bpf"
+          ],
+          "reasons": [
+            {
+              "incident_id": "inc-static-1798008654528965",
+              "revision": 2,
+              "candidate": "static_permission_changed",
+              "event_id": "evt-33d69005e4dbe5481a96",
+              "rule_id": "field_match",
+              "weight": 25,
+              "reason": "静态文件元数据变化：mode 0o644 → 0o600 / uid 0 → 0 / gid 0 → 0，与访问被拒绝一致",
+              "event_ts_us": 1798008654037408,
+              "event_kind": "static.changed",
+              "event_source": "inotify",
+              "event_payload": {
+                "changed_fields": [
+                  "mode"
+                ],
+                "content_changed": false,
+                "error": null,
+                "gap": false,
+                "gid": 0,
+                "inotify_observed": true,
+                "metadata_changes": [
+                  "mode"
+                ],
+                "mode": 384,
+                "mtime_us": 1798007467271984,
+                "occurred_unknown": false,
+                "path": "/var/lib/linuxtrace-lab/www/static/check.txt",
+                "previous_gid": 0,
+                "previous_id": "static-0001",
+                "previous_mode": 420,
+                "previous_semantics": {
+                  "lines": 1,
+                  "listen_ports": [],
+                  "parsed": true,
+                  "upstreams": []
+                },
+                "previous_sha256": "dd47252c3bacbfc189fbd1f03da33bacb123d6981f52e2b2695d09e4c47913cf",
+                "previous_state": "present",
+                "previous_uid": 0,
+                "role": "static",
+                "semantic_diff": {
+                  "changed_fields": [],
+                  "listen_after": [],
+                  "listen_before": [],
+                  "listen_changed": false,
+                  "semantic_changed": false,
+                  "upstream_after": [],
+                  "upstream_before": [],
+                  "upstream_changed": false
+                },
+                "semantics": {
+                  "lines": 1,
+                  "listen_ports": [],
+                  "parsed": true,
+                  "upstreams": []
+                },
+                "sha256": "dd47252c3bacbfc189fbd1f03da33bacb123d6981f52e2b2695d09e4c47913cf",
+                "size_bytes": 21,
+                "snapshot_id": "static-0002",
+                "state": "present",
+                "uid": 0
+              }
+            },
+            {
+              "incident_id": "inc-static-1798008654528965",
+              "revision": 2,
+              "candidate": "static_permission_changed",
+              "event_id": "evt-1fddb231d29900e60ff4",
+              "rule_id": "independent_evidence",
+              "weight": 25,
+              "reason": "Nginx 错误日志出现 Permission denied，与权限修改一致",
+              "event_ts_us": 1798008654000000,
+              "event_kind": "nginx.error",
+              "event_source": "nginx_error",
+              "event_payload": {
+                "errno": 13,
+                "errno_text": "Permission denied",
+                "level": "error",
+                "line_offset": 128182,
+                "log_path": "/var/log/linuxtrace-lab/error.log",
+                "log_ts": "2026/12/23 06:50:54",
+                "message": "*887026 open() \"/var/lib/linuxtrace-lab/www/static/check.txt\" failed (13: Permission denied), client: 127.0.0.1, server: _, request: \"GET /static/check.txt HTTP/1.1\", host: \"127.0.0.1:18080\"",
+                "path": "/var/lib/linuxtrace-lab/www/static/check.txt",
+                "pid": 482112,
+                "raw": "2026/12/23 06:50:54 [error] 482112#482112: *887026 open() \"/var/lib/linuxtrace-lab/www/static/check.txt\" failed (13: Permission denied), client: 127.0.0.1, server: _, request: \"GET /static/check.txt HTTP/1.1\", host: \"127.0.0.1:18080\"",
+                "tags": [
+                  "permission_denied"
+                ],
+                "ts_us": 1798008654000000,
+                "upstream": null
+              }
+            },
+            {
+              "incident_id": "inc-static-1798008654528965",
+              "revision": 2,
+              "candidate": "static_permission_changed",
+              "event_id": "evt-ee5ec695a6fdbf9cb24e",
+              "rule_id": "activation",
+              "weight": 20,
+              "reason": "权限修改立即生效（无需重载）：静态页探测由正常变为 HTTP 错误/拒绝",
+              "event_ts_us": 1798008654528965,
+              "event_kind": "probe.result",
+              "event_source": "probe",
+              "event_payload": {
+                "body_length": 146,
+                "body_match": false,
+                "body_preview": "<html>\r\n<head><title>403 Forbidden</title></head>\r\n<body>\r\n<center><h1>403 Forbidden</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n",
+                "business": true,
+                "cycle_us": 1798008654528965,
+                "detail": "",
+                "elapsed_ms": 0.684,
+                "error_kind": "http_403",
+                "result": "http_error",
+                "status_code": 403,
+                "target": "static",
+                "url": "http://127.0.0.1:18080/static/check.txt"
+              }
+            },
+            {
+              "incident_id": "inc-static-1798008654528965",
+              "revision": 2,
+              "candidate": "static_permission_changed",
+              "event_id": "evt-33d69005e4dbe5481a96",
+              "rule_id": "service_match",
+              "weight": 20,
+              "reason": "静态测试路径属于 lt-nginx 服务（显式依赖）",
+              "event_ts_us": 1798008654037408,
+              "event_kind": "static.changed",
+              "event_source": "inotify",
+              "event_payload": {
+                "changed_fields": [
+                  "mode"
+                ],
+                "content_changed": false,
+                "error": null,
+                "gap": false,
+                "gid": 0,
+                "inotify_observed": true,
+                "metadata_changes": [
+                  "mode"
+                ],
+                "mode": 384,
+                "mtime_us": 1798007467271984,
+                "occurred_unknown": false,
+                "path": "/var/lib/linuxtrace-lab/www/static/check.txt",
+                "previous_gid": 0,
+                "previous_id": "static-0001",
+                "previous_mode": 420,
+                "previous_semantics": {
+                  "lines": 1,
+                  "listen_ports": [],
+                  "parsed": true,
+                  "upstreams": []
+                },
+                "previous_sha256": "dd47252c3bacbfc189fbd1f03da33bacb123d6981f52e2b2695d09e4c47913cf",
+                "previous_state": "present",
+                "previous_uid": 0,
+                "role": "static",
+                "semantic_diff": {
+                  "changed_fields": [],
+                  "listen_after": [],
+                  "listen_before": [],
+                  "listen_changed": false,
+                  "semantic_changed": false,
+                  "upstream_after": [],
+                  "upstream_before": [],
+                  "upstream_changed": false
+                },
+                "semantics": {
+                  "lines": 1,
+                  "listen_ports": [],
+                  "parsed": true,
+                  "upstreams": []
+                },
+                "sha256": "dd47252c3bacbfc189fbd1f03da33bacb123d6981f52e2b2695d09e4c47913cf",
+                "size_bytes": 21,
+                "snapshot_id": "static-0002",
+                "state": "present",
+                "uid": 0
+              }
+            },
+            {
+              "incident_id": "inc-static-1798008654528965",
+              "revision": 2,
+              "candidate": "static_permission_changed",
+              "event_id": "evt-33d69005e4dbe5481a96",
+              "rule_id": "time_proximity",
+              "weight": 10,
+              "reason": "权限修改早于首次失败 0.49s（同启动周期）",
+              "event_ts_us": 1798008654037408,
+              "event_kind": "static.changed",
+              "event_source": "inotify",
+              "event_payload": {
+                "changed_fields": [
+                  "mode"
+                ],
+                "content_changed": false,
+                "error": null,
+                "gap": false,
+                "gid": 0,
+                "inotify_observed": true,
+                "metadata_changes": [
+                  "mode"
+                ],
+                "mode": 384,
+                "mtime_us": 1798007467271984,
+                "occurred_unknown": false,
+                "path": "/var/lib/linuxtrace-lab/www/static/check.txt",
+                "previous_gid": 0,
+                "previous_id": "static-0001",
+                "previous_mode": 420,
+                "previous_semantics": {
+                  "lines": 1,
+                  "listen_ports": [],
+                  "parsed": true,
+                  "upstreams": []
+                },
+                "previous_sha256": "dd47252c3bacbfc189fbd1f03da33bacb123d6981f52e2b2695d09e4c47913cf",
+                "previous_state": "present",
+                "previous_uid": 0,
+                "role": "static",
+                "semantic_diff": {
+                  "changed_fields": [],
+                  "listen_after": [],
+                  "listen_before": [],
+                  "listen_changed": false,
+                  "semantic_changed": false,
+                  "upstream_after": [],
+                  "upstream_before": [],
+                  "upstream_changed": false
+                },
+                "semantics": {
+                  "lines": 1,
+                  "listen_ports": [],
+                  "parsed": true,
+                  "upstreams": []
+                },
+                "sha256": "dd47252c3bacbfc189fbd1f03da33bacb123d6981f52e2b2695d09e4c47913cf",
+                "size_bytes": 21,
+                "snapshot_id": "static-0002",
+                "state": "present",
+                "uid": 0
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "direct_checks": [
+    {
+      "ts_us": 1798008652619550,
+      "target": "backend",
+      "url": "http://127.0.0.1:19090/health",
+      "business": false,
+      "status_code": 200,
+      "elapsed_ms": 0.948,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798008652644561,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.803,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798008652644763,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.187,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798008652645311,
+      "target": "backend",
+      "url": "http://127.0.0.1:19090/health",
+      "business": false,
+      "status_code": 200,
+      "elapsed_ms": 0.537,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798008653665495,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.863,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798008653665754,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.245,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798008653666328,
+      "target": "backend",
+      "url": "http://127.0.0.1:19090/health",
+      "business": false,
+      "status_code": 200,
+      "elapsed_ms": 0.561,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798008656859251,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 5.303,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798008656860675,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 403,
+      "elapsed_ms": 1.258,
+      "result": "http_error",
+      "body_match": false,
+      "error_kind": "http_403",
+      "detail": "",
+      "body_preview": "<html>\r\n<head><title>403 Forbidden</title></head>\r\n<body>\r\n<center><h1>403 Forbidden</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n",
+      "body_length": 146
+    },
+    {
+      "ts_us": 1798008659772611,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.386,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798008659773227,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.358,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798008659773681,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.416,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798008659786952,
+      "target": "backend",
+      "url": "http://127.0.0.1:19090/health",
+      "business": false,
+      "status_code": 200,
+      "elapsed_ms": 0.596,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798008659787335,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.23,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798008659788026,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.595,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798008659788373,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.334,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798008659788827,
+      "target": "backend",
+      "url": "http://127.0.0.1:19090/health",
+      "business": false,
+      "status_code": 200,
+      "elapsed_ms": 0.441,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    }
+  ],
+  "config_state": "baseline",
+  "config_state_label": "基线配置运行中",
+  "disk": {
+    "snapshot_id": "config-0001",
+    "sha256": "6510872ca9c018bed6888bf2d27fdd9a27b62d7d9983573b505987240abe019b",
+    "short_sha": "6510872ca9c0",
+    "ts_us": 1798008652447209,
+    "ts_local": "2026-12-23 14:50:52",
+    "state": "present",
+    "mode": 420,
+    "uid": 0,
+    "gid": 0,
+    "size_bytes": 1157
+  },
+  "running": {
+    "sha256": "6510872ca9c018bed6888bf2d27fdd9a27b62d7d9983573b505987240abe019b",
+    "short_sha": "6510872ca9c0",
+    "snapshot_id": "config-0001",
+    "source": "baseline",
+    "reload": null
+  },
+  "business": {
+    "entry_ok": true,
+    "static_ok": true,
+    "backend_ok": true,
+    "candidate_ok": false
+  },
+  "latest_probes": {
+    "entry": {
+      "ts_us": 1798008659706099,
+      "service": "lt-nginx",
+      "target": "entry",
+      "status_code": 200,
+      "elapsed_ms": 1.022,
+      "result": "ok",
+      "body_match": 1,
+      "error_kind": null,
+      "detail": "",
+      "ts_iso": "2026-12-23T06:50:59.706Z",
+      "ts_local": "2026-12-23 14:50:59"
+    },
+    "static": {
+      "ts_us": 1798008659706099,
+      "service": "lt-nginx",
+      "target": "static",
+      "status_code": 200,
+      "elapsed_ms": 0.898,
+      "result": "ok",
+      "body_match": 1,
+      "error_kind": null,
+      "detail": "",
+      "ts_iso": "2026-12-23T06:50:59.706Z",
+      "ts_local": "2026-12-23 14:50:59"
+    },
+    "candidate": {
+      "ts_us": 1798008659706099,
+      "service": "lt-nginx",
+      "target": "candidate",
+      "status_code": null,
+      "elapsed_ms": 0.276,
+      "result": "conn_refused",
+      "body_match": 0,
+      "error_kind": "connection_refused",
+      "detail": "[Errno 111] Connection refused",
+      "ts_iso": "2026-12-23T06:50:59.706Z",
+      "ts_local": "2026-12-23 14:50:59"
+    },
+    "backend": {
+      "ts_us": 1798008659706099,
+      "service": "lt-backend",
+      "target": "backend",
+      "status_code": 200,
+      "elapsed_ms": 0.915,
+      "result": "ok",
+      "body_match": 1,
+      "error_kind": null,
+      "detail": "",
+      "ts_iso": "2026-12-23T06:50:59.706Z",
+      "ts_local": "2026-12-23 14:50:59"
+    }
+  },
+  "collector": {
+    "heartbeat": {
+      "present": true,
+      "age_ms": 263.4,
+      "stale": false,
+      "stale_after_ms": 3000,
+      "pid": 482549,
+      "cycles": 7,
+      "last_cycle_us": 1798008658662034,
+      "boot_id": "f052cded-28c4-4e2c-b910-ee7ebfce9c7d",
+      "inotify": true
+    },
+    "sources": {
+      "audit": {
+        "configured": true,
+        "cursor_present": true,
+        "last_poll_us": 1798008656901568,
+        "last_poll_age_ms": 2904.5
+      },
+      "nginx_error": {
+        "configured": true,
+        "cursor_present": true,
+        "last_poll_us": 1798008656901320,
+        "last_poll_age_ms": 2904.8
+      },
+      "journal": {
+        "configured": true,
+        "cursor_present": true,
+        "last_poll_us": 1798008659706099,
+        "last_poll_age_ms": 100.0
+      },
+      "bpf": {
+        "configured": true,
+        "cursor_present": true,
+        "last_poll_us": 1798008652449816,
+        "last_poll_age_ms": 7356.3
+      },
+      "inotify": {
+        "configured": true,
+        "active": true
+      }
+    },
+    "gaps": {
+      "count": 0,
+      "last_gap_us": null,
+      "last_gap": null
+    }
+  },
+  "cleanup": {
+    "ok": true,
+    "steps": [
+      "killed port holder if owned",
+      "backend healthy",
+      "static 0644 healthy",
+      "config already baseline",
+      "healthy + incidents resolved"
+    ],
+    "errors": []
+  }
+}

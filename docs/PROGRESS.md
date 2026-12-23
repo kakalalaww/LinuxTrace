@@ -62,3 +62,11 @@
 - **截图/UI**：Playwright 已打开 http://127.0.0.1:18765（Windows SSH 本地转发），1366x768 测试截图已存 artifacts/screenshots/test-overview.png；UI 仍继续做场景截图（正式验收后统一补）。
 - 下一步：归档 dev artifacts → 同步 .git 到 VM → 正式 ALL×3（独立 reset、含 eBPF）→ 截图/报告/工作量/导出。
 
+### 2026-12-23 14:50–15:05 CST（06:50–07:05 UTC）— 正式验收 REPEAT=3、界面截图、文档
+- **正式验收**：commit 114516c；06:48:18–06:53:36 UTC 在真实 VM 执行 ALL×3（每 run reset 运行态、enable_bpf=true）。**42/42 run pass，0 失败断言，42/42 cleanup ok，断言合计 741/741 通过**。runs.csv 42 行 commit 均 114516c；原始 artifacts 已同步回 Windows artifacts/runs（42 dirs）、artifacts/runs.csv、SUMMARY.md、bpf/summary.json、bench。
+- **eBPF 对照**：正式 S03 r3 捕获 nginx bind 18081 ret=0（+恢复 18080 ret=0），missing=[]；S05 r3 捕获 5×ret=-98 errno=98；将同一真实 events.jsonl 去掉 source=bpf 后离线回放，排名/分数不变、仅 missing_sources 加 bpf → 如实结论：eBPF 不提升本实验集 top1/分数，提升证据完整性与解释粒度；bench 中 BPF loader RSS≈2.89MiB，CPU<0.01%显示，额外 DB 增长约 1.4MB/12s。
+- **UI/截图**：Playwright（Chrome）通过 Windows SSH 隧道访问 18765；修复 overview mode/rule_version、证据 reasons 的 points/ts_us 归一化、/api/events tail=1（实时时间线取最新 N 条）；旧/新数据、无 undefined 复核。手工演示序列 S02→S03→S05→S09 真实运行并截 15 张正式 1366×768 / 1920×1080 图到 artifacts/screenshots/（基线、S02 未生效、快照+Audit 身份、S03 活动故障/详情、S05 发布失败/详情、eBPF 时间线、S09 反证、历史、只读回放、时间线）；test-overview.png 为测试图已删除/弃用。
+- **文档/汇总**：docs/EXPERIMENTS.md（正式 42 run 表、eBPF 对照、bench 表、失败样本、限制）、docs/WORKLOAD.md、README/DESIGN/UPSTREAM/DEMO/REFERENCES 完成；scripts/report.py 生成 artifacts/SUMMARY.md；8 份 MHTML 已入库 references/mhtml/。
+- 当前 VM 状态：手工演示后基线 config-0007/运行一致，0 open incidents，4 resolved（演示 DB；非正式 42 runs 数据）。正式 42 runs 保留在 artifacts/runs。
+- 下一步（收尾）：报告草稿/Word/PDF 尝试、export 打包、本地/VM worktree 清理临时文件、最终复核提交与交付说明。
+

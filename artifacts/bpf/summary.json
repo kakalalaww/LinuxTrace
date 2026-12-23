@@ -1,7 +1,7 @@
 {
   "generated_from": "real VM acceptance runs",
   "s03": {
-    "run_id": "20261223-063237-S03-r1-5rkm",
+    "run_id": "20261223-064903-S03-r3-ud22",
     "bpf_event_count": 2,
     "nginx_18081_success": [
       {
@@ -21,14 +21,14 @@
         "source_file": "/run/linuxtrace-lab/bpf-events.jsonl",
         "success": true,
         "tid": 26461,
-        "ts_ns": 1798007559637074361
+        "ts_ns": 1798008545773768413
       }
     ],
     "entry_incident_missing_sources": [],
     "top": "listen_port_changed"
   },
   "s05": {
-    "run_id": "20261223-063250-S05-r1-7zqk",
+    "run_id": "20261223-064951-S05-r3-ygfc",
     "bpf_event_count": 5,
     "nginx_bind_events": [
       {
@@ -48,7 +48,7 @@
         "source_file": "/run/linuxtrace-lab/bpf-events.jsonl",
         "success": false,
         "tid": 26461,
-        "ts_ns": 1798007572929046249
+        "ts_ns": 1798008593823412541
       },
       {
         "addr": "127.0.0.1",
@@ -67,7 +67,7 @@
         "source_file": "/run/linuxtrace-lab/bpf-events.jsonl",
         "success": false,
         "tid": 26461,
-        "ts_ns": 1798007573430376697
+        "ts_ns": 1798008594324796891
       },
       {
         "addr": "127.0.0.1",
@@ -86,7 +86,7 @@
         "source_file": "/run/linuxtrace-lab/bpf-events.jsonl",
         "success": false,
         "tid": 26461,
-        "ts_ns": 1798007573931413696
+        "ts_ns": 1798008594825627730
       },
       {
         "addr": "127.0.0.1",
@@ -105,7 +105,7 @@
         "source_file": "/run/linuxtrace-lab/bpf-events.jsonl",
         "success": false,
         "tid": 26461,
-        "ts_ns": 1798007574432700122
+        "ts_ns": 1798008595326508110
       },
       {
         "addr": "127.0.0.1",
@@ -124,12 +124,12 @@
         "source_file": "/run/linuxtrace-lab/bpf-events.jsonl",
         "success": false,
         "tid": 26461,
-        "ts_ns": 1798007574934283878
+        "ts_ns": 1798008595827175700
       }
     ],
     "eadrrinuse_count": 5,
     "publish_missing_sources": [],
-    "publish_incident": "pub-reload-evt-ab9701a16b4464a64ece",
+    "publish_incident": "pub-reload-evt-7159fd620b3139cc2c37",
     "top": "bind_conflict",
     "top_score": 100
   },

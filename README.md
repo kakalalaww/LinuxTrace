@@ -159,6 +159,12 @@ artifacts/exports/     脱敏交付包（make export）
 - 工作量证据（功能→文件→测试→结果）：[docs/WORKLOAD.md](docs/WORKLOAD.md)。
 - 五分钟课堂讲解词：[docs/DEMO.md](docs/DEMO.md)。
 
+## 报告草稿与交付包
+
+- 实验报告草稿（**未套官方模板**，18 页 PDF）：[report/LinuxTrace_实验报告_草稿.pdf](report/LinuxTrace_实验报告_草稿.pdf)、[.docx](report/LinuxTrace_实验报告_草稿.docx)、[.md](report/LinuxTrace_实验报告_草稿.md)。正式提交前请套用老师提供的 学生实验报告格式 - 期末大作业.doc，核对当前通知/命名/页码/参考清单/AI 与开源披露。
+- 脱敏交付/回放包：artifacts/exports/LinuxTrace_submission_<时间戳>.zip / .tar.gz（含 1.实验报告、2.参考资料(MHTML)、3.项目文件、4.其他(42 个正式 run 的 events/assertions/DB 备份/截图/bench 等)）。原始 项目开发计划书（含明文凭据）**不进入**导出包。
+- 交付前清单见 docs/WORKLOAD.md 第 5 节与根目录研判报告；正式通知仍需向老师/学委确认。
+
 ## 7. 限制与诚实声明
 
 - **作业通知/模板未确认：** 文件夹里的是 25-26-1 往届 PDF（截止 2026-01-14）；本报告/文档不把它当 24 级正式要求。当前正式通知、学生实验报告格式 - 期末大作业.doc 模板、当前截止日期、班级打包命名、AI 辅助/开源政策仍需向老师/学委确认后才能最终提交。见 [docs/REFERENCES.md](docs/REFERENCES.md) 与根目录研判报告。

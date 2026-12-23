@@ -1,0 +1,9 @@
+{
+  "case": "S06",
+  "repeat": 3,
+  "run_id": "20261223-065019-S06-r3-nrnj",
+  "name": "upstream_wrong_port",
+  "intent": "上游地址改为未监听端口",
+  "expected": "代理失败，后端直连正常，定位上游配置",
+  "note": "standard answer — used only by acceptance assertions, never passed to analyzer"
+}

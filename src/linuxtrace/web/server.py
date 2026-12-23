@@ -126,6 +126,9 @@ def _incident_detail(store: Store, cfg: dict, incident_id: str, revision: int | 
     by_cand: dict[str, list[dict]] = {}
     for r in rows:
         ep = r.pop("event_payload", {}) or {}
+        # Normalise evidence rows for both the UI and CLI: points/weight, event time/kind at top level.
+        r["points"] = r.get("weight")
+        r["ts_us"] = r.get("event_ts_us")
         r["event"] = {"event_id": r["event_id"], "ts_us": r["event_ts_us"], "ts_iso": iso_utc(r["event_ts_us"]),
                       "kind": r["event_kind"], "source": r["event_source"], "payload": ep}
         by_cand.setdefault(r["candidate"], []).append(r)

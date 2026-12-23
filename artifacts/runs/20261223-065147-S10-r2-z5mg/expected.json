@@ -1,0 +1,9 @@
+{
+  "case": "S10",
+  "repeat": 2,
+  "run_id": "20261223-065147-S10-r2-z5mg",
+  "name": "rename_delete_recreate",
+  "intent": "临时文件替换配置，再删除重建",
+  "expected": "记录替换/删除/重建，重建后继续监控",
+  "note": "standard answer — used only by acceptance assertions, never passed to analyzer"
+}
