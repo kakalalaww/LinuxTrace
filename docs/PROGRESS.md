@@ -139,3 +139,9 @@
 - **文档/报告**：新增 docs/UPGRADE5.md；README 徽章 1.4.0/78、界面预览换 v1.4 真截图（浅/深/移动/故障/回放）、v1.4 说明、Quality gates 78；CHANGELOG 1.4.0；docs/API overview version/静态资源说明；COVERAGE/WORKLOAD 更新；报告追加 10.6 节与附录并重建 **27 页 PDF**（<30；未套模板）；artifacts/quality/{tests,coverage,ruff,repo-check,ui_qa_v1.4}.txt。
 - 收尾：提交推送 v1.4 代码与文档 → CI 全绿 → tag v1.4.0 + Release（新导包/PDF）→ 重建最终导包 → 清理自动化 key/.dev；用户 Chrome 旧页面需刷新即可看到 v1.4（本地 18765 继续可访问）。仍未解决同前：仓库 private/个人信息（用户决定 public/邀请老师）、正式模板/通知/截止、原计划书凭据；Playwright 未纳入 CI、搜索限已加载 N 条、无虚拟列表/多语言。
 
+### 2026-12-23 21:45–21:50 CST（13:45–13:50 UTC）— v1.4.0 CI 绿、Release 与最终导包
+- v1.4 提交 **de0c7cc**（feat(ui)，包含 UI 重构、server overview version、78 tests、UPGRADE5/README/CHANGELOG/COVERAGE/WORKLOAD/PROGRESS/27 页报告/11 新截图/QA 证据）已推送 main；GitHub Actions **run 51347444846 completed/success**（两 job 全绿，一次通过，2026-12-23T13:45:57Z）。
+- tag **v1.4.0** + GitHub Release（资产：最新脱敏 submission zip / tar.gz / 27 页报告 PDF）；导出包在 artifacts/exports/ 最新时间戳（含 v1.4 UI 源码、docs/images/ui-v1.4、UPGRADE5、ui_qa_v1.4、27页报告、R3 48 runs、upgrade3、quality、bench/perf）。
+- VM 仍在运行 v1.4.0（78 tests OK、smoke 11/11、六服务 active）；/api/overview version=1.4.0；Playwright QA 0 error；截图/QA 已入库。用户 Chrome 旧页面刷新后即可看到 v1.4 新界面（隧道仍在 18765）。
+- 清理：自动化 WSL SSH key 与 VM authorized_keys 记录再次移除、删除 .dev 临时脚本（UI 隧道仍用 Windows Temp key，保持运行）；仓库仍 private（个人信息待用户决定公开/邀请老师）；原计划书凭据仍待用户处理；外部正式模板/通知/截止未变。
+

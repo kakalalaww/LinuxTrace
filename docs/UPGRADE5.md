@@ -63,7 +63,14 @@
   - 规则 id 与 recent 时间列截断 → 加宽并允许 rule id 换行；
   - 总览卡片行高不等导致留白 → 卡片按行 stretch + 配置/脉搏/最近动态内部弹性对齐。
 
-## 6. 未做/边界（不假装）
+## 6. CI、Release 与交付
+
+- v1.4 UI/服务端小改动提交：**de0c7cc**（feat(ui)）；push main 后 GitHub Actions **run 51347444846 — completed/success**（2026-12-23T13:45:57Z / CST 21:45:57）：Job “lint + 78 offline tests + integrity” 与 “eBPF bind object compiles” 全绿；新测试/前端合同测试/ruff/repo-check 在 CI 通过。
+- 仓库：https://github.com/kakalalaww/LinuxTrace （private，含个人信息；公开/邀请老师由用户决定）；tag **v1.4.0** + GitHub Release（附最新脱敏导包 zip/tar.gz 与 27 页报告 PDF）。
+- 最终导包 artifacts/exports/LinuxTrace_submission_<时间戳>.zip（含 v1.4 界面源码/新截图/UPGRADE5/QA 证据/27 页报告/R3 48 run/upgrade3/quality 等）；VM 192.168.41.159 运行中 v1.4.0（78 tests OK、smoke 11/11、六服务 active）；本地 UI 隧道 http://127.0.0.1:18765/ 保持可用，刷新浏览器即可看到新界面。
+- 测试流程：本地 WSL → 同步 VM → VM root 78 OK/smoke → Playwright Chromium 真浏览器 QA（0 error、7 视口、五视图交互）→ 截图/QA 证据落盘 → CI 绿 → Release。
+
+## 7. 未做/边界（不假装）
 
 - 浏览器自动化（Playwright）本轮由开发侧脚本实测，暂未纳入 GitHub Actions（CI 仍跑离线单测/前端契约测试/lint；要跑真浏览器需装 Chromium）；新增 5 项 UI 合同测试只检查静态契约与安全性，不是像素级视觉回归。
 - 搜索仅作用于“已加载的最近 N 条事件”（120/300 默认），不是全库全文检索；类型下拉为固定常用 kind 列表。
