@@ -182,7 +182,7 @@ function renderEventList(container, events, expandedSet, newestFirst) {
 
 async function loadEvents() {
   try {
-    const q = new URLSearchParams(); q.set('limit', String(state.eventLimit)); if (state.eventSource) q.set('source', state.eventSource);
+    const q = new URLSearchParams(); q.set('limit', String(state.eventLimit)); q.set('tail', '1'); if (state.eventSource) q.set('source', state.eventSource);
     const data = await api('/api/events?' + q.toString());
     state.events = data.items || [];
     renderEventList($('#timelineList'), state.events, state.expanded, true);

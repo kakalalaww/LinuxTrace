@@ -374,19 +374,26 @@ class Handler(BaseHTTPRequestHandler):
         kind = _qstr(qs, "kind") or None
         since = _qtime(qs, "from"); until = _qtime(qs, "to")
         cursor = _qstr(qs, "cursor")
+        tail = _qstr(qs, "tail") in ("1", "true", "yes")
         q = "SELECT * FROM events WHERE 1=1"; args: list = []
         if service: q += " AND service=?"; args.append(service)
         if source: q += " AND source=?"; args.append(source)
         if kind: q += " AND kind=?"; args.append(kind)
         if since is not None: q += " AND ts_us>=?"; args.append(since)
         if until is not None: q += " AND ts_us<=?"; args.append(until)
-        if cursor:
+        if cursor and not tail:
             cts, ceid = _dec_cursor(cursor)
             q += " AND (ts_us>? OR (ts_us=? AND event_id>?))"; args += [cts, cts, ceid]
-        q += " ORDER BY ts_us ASC, event_id ASC LIMIT ?"; args.append(limit + 1)
-        rows = st.conn.execute(q, args).fetchall()
-        more = len(rows) > limit
-        rows = rows[:limit]
+        if tail:
+            # convenience for the live timeline: return the newest N events, still in ascending order
+            q += " ORDER BY ts_us DESC, event_id DESC LIMIT ?"; args.append(limit)
+            rows = list(reversed(st.conn.execute(q, args).fetchall()))
+            more = False
+        else:
+            q += " ORDER BY ts_us ASC, event_id ASC LIMIT ?"; args.append(limit + 1)
+            rows = st.conn.execute(q, args).fetchall()
+            more = len(rows) > limit
+            rows = rows[:limit]
         items = []
         from ..cli import event_summary
         for r in rows:

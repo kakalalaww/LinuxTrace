@@ -583,7 +583,10 @@ def _evaluate_publish(evs: list[dict], cfg: dict) -> dict[str, dict]:
     # attach missing sources to publish incidents where configured bpf/audit absent in window
     for iid, inc in out.items():
         lo = inc["opened_us"] - int(cfg["analysis"]["window_seconds"]) * 1_000_000
-        hi = inc.get("detected_us") or inc["opened_us"]
+        # publish evidence can arrive asynchronously (e.g. BPF exit event after the reload action);
+        # consider missing sources across the observation period so late-arriving kernel evidence is not called missing.
+        obs = int(cfg["analysis"]["publish_observe_seconds"]) * 1_000_000
+        hi = max(inc.get("detected_us") or inc["opened_us"], inc["opened_us"] + obs)
         win = [e for e in evs if e["boot_id"] == inc["boot"] and lo <= int(e["ts_us"]) <= hi]
         ms = []
         if not any(e.get("source") == "bpf" for e in win):

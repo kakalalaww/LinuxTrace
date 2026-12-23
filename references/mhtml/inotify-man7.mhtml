@@ -1,0 +1,1622 @@
+From: <Saved by Blink>
+Snapshot-Content-Location: https://man7.org/linux/man-pages/man7/inotify.7.html
+Subject: inotify(7) - Linux manual page
+Date: Wed, 23 Dec 2026 06:45:16 GMT
+MIME-Version: 1.0
+Content-Type: multipart/related;
+	type="text/html";
+	boundary="----MultipartBoundary--P5i4pKulW5w0w5ypiz1YN8ttu3xtf64TCSKWqjRUYV----"
+
+
+------MultipartBoundary--P5i4pKulW5w0w5ypiz1YN8ttu3xtf64TCSKWqjRUYV----
+Content-Type: text/html
+Content-ID: <frame-107D8BAAEB7ECA89A7BEF57E371AF1F6@mhtml.blink>
+Content-Transfer-Encoding: quoted-printable
+Content-Location: https://man7.org/linux/man-pages/man7/inotify.7.html
+
+<!DOCTYPE html><html lang=3D"en-US"><head><meta http-equiv=3D"Content-Type"=
+ content=3D"text/html; charset=3DUTF-8">
+   =20
+    <meta name=3D"viewport" content=3D"width=3Ddevice-width, initial-scale=
+=3D1">
+
+    <title>inotify(7) - Linux manual page</title>
+    <link rel=3D"stylesheet" type=3D"text/css" href=3D"https://man7.org/sty=
+le.css" title=3D"style">
+    <link rel=3D"stylesheet" type=3D"text/css" href=3D"https://man7.org/lin=
+ux/man-pages/style.css" title=3D"style">
+</head>
+
+<body>
+
+<div class=3D"page-top"><a id=3D"top_of_page"></a></div>
+<!--%%%TOP_BAR%%%-->
+    <div class=3D"nav-bar">
+        <table class=3D"nav-table">
+            <tbody><tr>
+                <td class=3D"nav-cell">
+                    <p class=3D"nav-text">
+                        <a href=3D"https://man7.org/index.html">man7.org</a=
+> &gt; Linux &gt; <a href=3D"https://man7.org/linux/man-pages/index.html">m=
+an-pages</a>
+                    </p>
+                </td>
+                <td class=3D"training-cell">
+                    <p class=3D"training-text"><a class=3D"training-link" h=
+ref=3D"http://man7.org/training/">Linux/UNIX system programming training</a=
+></p>
+                </td>
+            </tr>
+        </tbody></table>
+    </div>
+
+<hr class=3D"nav-end">
+
+<!--%%%PAGE_START%%%-->
+<h1>inotify(7) =E2=80=94 Linux manual page</h1>
+
+
+<table class=3D"sec-table">
+<tbody><tr>
+    <td>
+        <p class=3D"section-dir">
+<a href=3D"https://man7.org/linux/man-pages/man7/inotify.7.html#NAME">NAME<=
+/a> | <a href=3D"https://man7.org/linux/man-pages/man7/inotify.7.html#DESCR=
+IPTION">DESCRIPTION</a> | <a href=3D"https://man7.org/linux/man-pages/man7/=
+inotify.7.html#FILES">FILES</a> | <a href=3D"https://man7.org/linux/man-pag=
+es/man7/inotify.7.html#STANDARDS">STANDARDS</a> | <a href=3D"https://man7.o=
+rg/linux/man-pages/man7/inotify.7.html#HISTORY">HISTORY</a> | <a href=3D"ht=
+tps://man7.org/linux/man-pages/man7/inotify.7.html#NOTES">NOTES</a> | <a hr=
+ef=3D"https://man7.org/linux/man-pages/man7/inotify.7.html#CAVEATS">CAVEATS=
+</a> | <a href=3D"https://man7.org/linux/man-pages/man7/inotify.7.html#BUGS=
+">BUGS</a> | <a href=3D"https://man7.org/linux/man-pages/man7/inotify.7.htm=
+l#EXAMPLES">EXAMPLES</a> | <a href=3D"https://man7.org/linux/man-pages/man7=
+/inotify.7.html#SEE_ALSO">SEE&nbsp;ALSO</a> | <a href=3D"https://man7.org/l=
+inux/man-pages/man7/inotify.7.html#COLOPHON">COLOPHON</a>
+        </p>
+    </td>
+</tr>
+<tr>
+    <td class=3D"search-box">
+        <div class=3D"man-search-box">
+
+            <form method=3D"get" action=3D"https://www.google.com/search">
+                <fieldset class=3D"man-search">
+                    <input type=3D"text" name=3D"q" size=3D"10" maxlength=
+=3D"255" value=3D"">
+                   =20
+                    <input type=3D"submit" name=3D"sa" value=3D"Search onli=
+ne pages">
+                </fieldset>
+            </form>
+
+        </div>
+    </td>
+    <td> </td>
+</tr>
+</tbody></table>
+
+<!--%%%TEXT_START%%%-->
+<pre><span class=3D"headline"><i>inotify</i>(7)           Miscellaneous Inf=
+ormation Manual          <i>inotify</i>(7)</span>
+</pre>
+<h2><a id=3D"NAME" href=3D"https://man7.org/linux/man-pages/man7/inotify.7.=
+html#NAME"></a>NAME  &nbsp; &nbsp; &nbsp; &nbsp; <a href=3D"https://man7.or=
+g/linux/man-pages/man7/inotify.7.html#top_of_page"><span class=3D"top-link"=
+>top</span></a></h2><pre>       inotify - monitoring filesystem events
+</pre>
+<h2><a id=3D"DESCRIPTION" href=3D"https://man7.org/linux/man-pages/man7/ino=
+tify.7.html#DESCRIPTION"></a>DESCRIPTION  &nbsp; &nbsp; &nbsp; &nbsp; <a hr=
+ef=3D"https://man7.org/linux/man-pages/man7/inotify.7.html#top_of_page"><sp=
+an class=3D"top-link">top</span></a></h2><pre>       The <i>inotify</i> API=
+ provides a mechanism for monitoring filesystem
+       events.  Inotify can be used to monitor individual files, or to
+       monitor directories.  When a directory is monitored, inotify will
+       return events for the directory itself, and for files inside the
+       directory.
+
+       The following system calls are used with this API:
+
+       =E2=80=A2  <a href=3D"https://man7.org/linux/man-pages/man2/inotify_=
+init.2.html">inotify_init(2)</a> creates an inotify instance and returns a =
+file
+          descriptor referring to the inotify instance.  The more recent
+          <a href=3D"https://man7.org/linux/man-pages/man2/inotify_init1.2.=
+html">inotify_init1(2)</a> is like <a href=3D"https://man7.org/linux/man-pa=
+ges/man2/inotify_init.2.html">inotify_init(2)</a>, but has a <i>flags</i>
+          argument that provides access to some extra functionality.
+
+       =E2=80=A2  <a href=3D"https://man7.org/linux/man-pages/man2/inotify_=
+add_watch.2.html">inotify_add_watch(2)</a> manipulates the "watch list" ass=
+ociated
+          with an inotify instance.  Each item ("watch") in the watch
+          list specifies the pathname of a file or directory, along with
+          some set of events that the kernel should monitor for the file
+          referred to by that pathname.  <a href=3D"https://man7.org/linux/=
+man-pages/man2/inotify_add_watch.2.html">inotify_add_watch(2)</a> either
+          creates a new watch item, or modifies an existing watch.  Each
+          watch has a unique "watch descriptor", an integer returned by
+          <a href=3D"https://man7.org/linux/man-pages/man2/inotify_add_watc=
+h.2.html">inotify_add_watch(2)</a> when the watch is created.
+
+       =E2=80=A2  When events occur for monitored files and directories, th=
+ose
+          events are made available to the application as structured data
+          that can be read from the inotify file descriptor using <a href=
+=3D"https://man7.org/linux/man-pages/man2/read.2.html">read(2)</a>
+          (see below).
+
+       =E2=80=A2  <a href=3D"https://man7.org/linux/man-pages/man2/inotify_=
+rm_watch.2.html">inotify_rm_watch(2)</a> removes an item from an inotify wa=
+tch list.
+
+       =E2=80=A2  When all file descriptors referring to an inotify instanc=
+e have
+          been closed (using <a href=3D"https://man7.org/linux/man-pages/ma=
+n2/close.2.html">close(2)</a>), the underlying object and its
+          resources are freed for reuse by the kernel; all associated
+          watches are automatically freed.
+
+       With careful programming, an application can use inotify to
+       efficiently monitor and cache the state of a set of filesystem
+       objects.  However, robust applications should allow for the fact
+       that bugs in the monitoring logic or races of the kind described
+       below may leave the cache inconsistent with the filesystem state.
+       It is probably wise to do some consistency checking, and rebuild
+       the cache when inconsistencies are detected.
+
+   <b>Reading events from an inotify file descriptor</b>
+       To determine what events have occurred, an application <a href=3D"ht=
+tps://man7.org/linux/man-pages/man2/read.2.html">read(2)</a>s
+       from the inotify file descriptor.  If no events have so far
+       occurred, then, assuming a blocking file descriptor, <a href=3D"http=
+s://man7.org/linux/man-pages/man2/read.2.html">read(2)</a> will
+       block until at least one event occurs (unless interrupted by a
+       signal, in which case the call fails with the error <b>EINTR</b>; se=
+e
+       <a href=3D"https://man7.org/linux/man-pages/man7/signal.7.html">sign=
+al(7)</a>).
+
+       Each successful <a href=3D"https://man7.org/linux/man-pages/man2/rea=
+d.2.html">read(2)</a> returns a buffer containing one or more of
+       the following structures:
+
+           struct inotify_event {
+               int      wd;       /* Watch descriptor */
+               uint32_t mask;     /* Mask describing event */
+               uint32_t cookie;   /* Unique cookie associating related
+                                     events (for rename(2)) */
+               uint32_t len;      /* Size of <i>name</i> field */
+               char     name[];   /* Optional null-terminated name */
+           };
+
+       <i>wd</i> identifies the watch for which this event occurs.  It is o=
+ne of
+       the watch descriptors returned by a previous call to
+       <a href=3D"https://man7.org/linux/man-pages/man2/inotify_add_watch.2=
+.html">inotify_add_watch(2)</a>.
+
+       <i>mask</i> contains bits that describe the event that occurred (see
+       below).
+
+       <i>cookie</i> is a unique integer that connects related events.
+       Currently, this is used only for rename events, and allows the
+       resulting pair of <b>IN_MOVED_FROM </b>and <b>IN_MOVED_TO </b>events=
+ to be
+       connected by the application.  For all other event types, <i>cookie<=
+/i>
+       is set to 0.
+
+       The <i>name</i> field is present only when an event is returned for =
+a
+       file inside a watched directory; it identifies the filename within
+       the watched directory.  This filename is null-terminated, and may
+       include further null bytes ('\0') to align subsequent reads to a
+       suitable address boundary.
+
+       The <i>len</i> field counts all of the bytes in <i>name</i>, includi=
+ng the null
+       bytes; the size of each <i>inotify_event</i> structure is thus
+       <i>sizeof(struct inotify_event) + event.len</i>.
+
+       The behavior when the buffer given to <a href=3D"https://man7.org/li=
+nux/man-pages/man2/read.2.html">read(2)</a> is too small to
+       return information about the next event depends on the kernel
+       version: before Linux 2.6.21, <a href=3D"https://man7.org/linux/man-=
+pages/man2/read.2.html">read(2)</a> returns 0; since Linux
+       2.6.21, <a href=3D"https://man7.org/linux/man-pages/man2/read.2.html=
+">read(2)</a> fails with the error <b>EINVAL</b>.  Specifying a buffer
+       of size
+
+           sizeof(struct inotify_event) + NAME_MAX + 1
+
+       will be sufficient to read at least one event.
+
+   <b>inotify events</b>
+       The <a href=3D"https://man7.org/linux/man-pages/man2/inotify_add_wat=
+ch.2.html">inotify_add_watch(2)</a> <i>mask</i> argument and the <i>mask</i=
+> field of the
+       <i>inotify_event</i> structure returned when <a href=3D"https://man7=
+.org/linux/man-pages/man2/read.2.html">read(2)</a>ing an inotify file
+       descriptor are both bit masks identifying inotify events.  The
+       following bits can be specified in <i>mask</i> when calling
+       <a href=3D"https://man7.org/linux/man-pages/man2/inotify_add_watch.2=
+.html">inotify_add_watch(2)</a> and may be returned in the <i>mask</i> fiel=
+d
+       returned by <a href=3D"https://man7.org/linux/man-pages/man2/read.2.=
+html">read(2)</a>:
+
+           <b>IN_ACCESS </b>(+)
+                  File was accessed (e.g., <a href=3D"https://man7.org/linu=
+x/man-pages/man2/read.2.html">read(2)</a>, <a href=3D"https://man7.org/linu=
+x/man-pages/man2/execve.2.html">execve(2)</a>).
+
+           <b>IN_ATTRIB </b>(*)
+                  Metadata changed=E2=80=94for example, permissions (e.g.,
+                  <a href=3D"https://man7.org/linux/man-pages/man2/chmod.2.=
+html">chmod(2)</a>), timestamps (e.g., <a href=3D"https://man7.org/linux/ma=
+n-pages/man2/utimensat.2.html">utimensat(2)</a>), extended
+                  attributes (<a href=3D"https://man7.org/linux/man-pages/m=
+an2/setxattr.2.html">setxattr(2)</a>), link count (since Linux
+                  2.6.25; e.g., for the target of <a href=3D"https://man7.o=
+rg/linux/man-pages/man2/link.2.html">link(2)</a> and for
+                  <a href=3D"https://man7.org/linux/man-pages/man2/unlink.2=
+.html">unlink(2)</a>), and user/group ID (e.g., <a href=3D"https://man7.org=
+/linux/man-pages/man2/chown.2.html">chown(2)</a>).
+
+           <b>IN_CLOSE_WRITE </b>(+)
+                  File opened for writing was closed.
+
+           <b>IN_CLOSE_NOWRITE </b>(*)
+                  File or directory not opened for writing was closed.
+
+           <b>IN_CREATE </b>(+)
+                  File/directory created in watched directory (e.g.,
+                  <a href=3D"https://man7.org/linux/man-pages/man2/open.2.h=
+tml">open(2)</a> <b>O_CREAT</b>, <a href=3D"https://man7.org/linux/man-page=
+s/man2/mkdir.2.html">mkdir(2)</a>, <a href=3D"https://man7.org/linux/man-pa=
+ges/man2/link.2.html">link(2)</a>, <a href=3D"https://man7.org/linux/man-pa=
+ges/man2/symlink.2.html">symlink(2)</a>, <a href=3D"https://man7.org/linux/=
+man-pages/man2/bind.2.html">bind(2)</a>
+                  on a UNIX domain socket).
+
+           <b>IN_DELETE </b>(+)
+                  File/directory deleted from watched directory.
+
+           <b>IN_DELETE_SELF</b>
+                  Watched file/directory was itself deleted.  (This event
+                  also occurs if an object is moved to another
+                  filesystem, since <a href=3D"https://man7.org/linux/man-p=
+ages/man1/mv.1.html">mv(1)</a> in effect copies the file to
+                  the other filesystem and then deletes it from the
+                  original filesystem.)  In addition, an <b>IN_IGNORED </b>=
+event
+                  will subsequently be generated for the watch
+                  descriptor.
+
+           <b>IN_MODIFY </b>(+)
+                  File was modified (e.g., <a href=3D"https://man7.org/linu=
+x/man-pages/man2/write.2.html">write(2)</a>, <a href=3D"https://man7.org/li=
+nux/man-pages/man2/truncate.2.html">truncate(2)</a>).
+
+           <b>IN_MOVE_SELF</b>
+                  Watched file/directory was itself moved.
+
+           <b>IN_MOVED_FROM </b>(+)
+                  Generated for the directory containing the old filename
+                  when a file is renamed.
+
+           <b>IN_MOVED_TO </b>(+)
+                  Generated for the directory containing the new filename
+                  when a file is renamed.
+
+           <b>IN_OPEN </b>(*)
+                  File or directory was opened.
+
+       Inotify monitoring is inode-based: when monitoring a file (but not
+       when monitoring the directory containing a file), an event can be
+       generated for activity on any link to the file (in the same or a
+       different directory).
+
+       When monitoring a directory:
+
+       =E2=80=A2  the events marked above with an asterisk (*) can occur bo=
+th for
+          the directory itself and for objects inside the directory; and
+
+       =E2=80=A2  the events marked with a plus sign (+) occur only for obj=
+ects
+          inside the directory (not for the directory itself).
+
+       <i>Note</i>: when monitoring a directory, events are not generated f=
+or
+       the files inside the directory when the events are performed via a
+       pathname (i.e., a link) that lies outside the monitored directory.
+
+       When events are generated for objects inside a watched directory,
+       the <i>name</i> field in the returned <i>inotify_event</i> structure=
+ identifies
+       the name of the file within the directory.
+
+       The <b>IN_ALL_EVENTS </b>macro is defined as a bit mask of all of th=
+e
+       above events.  This macro can be used as the <i>mask</i> argument wh=
+en
+       calling <a href=3D"https://man7.org/linux/man-pages/man2/inotify_add=
+_watch.2.html">inotify_add_watch(2)</a>.
+
+       Two additional convenience macros are defined:
+
+           <b>IN_MOVE</b>
+                  Equates to <b>IN_MOVED_FROM | IN_MOVED_TO</b>.
+
+           <b>IN_CLOSE</b>
+                  Equates to <b>IN_CLOSE_WRITE | IN_CLOSE_NOWRITE</b>.
+
+       The following further bits can be specified in <i>mask</i> when call=
+ing
+       <a href=3D"https://man7.org/linux/man-pages/man2/inotify_add_watch.2=
+.html">inotify_add_watch(2)</a>:
+
+           <b>IN_DONT_FOLLOW </b>(since Linux 2.6.15)
+                  Don't dereference <i>pathname</i> if it is a symbolic lin=
+k.
+
+           <b>IN_EXCL_UNLINK </b>(since Linux 2.6.36)
+                  By default, when watching events on the children of a
+                  directory, events are generated for children even after
+                  they have been unlinked from the directory.  This can
+                  result in large numbers of uninteresting events for
+                  some applications (e.g., if watching <i>/tmp</i>, in whic=
+h
+                  many applications create temporary files whose names
+                  are immediately unlinked).  Specifying <b>IN_EXCL_UNLINK<=
+/b>
+                  changes the default behavior, so that events are not
+                  generated for children after they have been unlinked
+                  from the watched directory.
+
+           <b>IN_MASK_ADD</b>
+                  If a watch instance already exists for the filesystem
+                  object corresponding to <i>pathname</i>, add (OR) the eve=
+nts
+                  in <i>mask</i> to the watch mask (instead of replacing th=
+e
+                  mask); the error <b>EINVAL </b>results if <b>IN_MASK_CREA=
+TE </b>is
+                  also specified.
+
+           <b>IN_ONESHOT</b>
+                  Monitor the filesystem object corresponding to <i>pathnam=
+e</i>
+                  for one event, then remove from watch list.
+
+           <b>IN_ONLYDIR </b>(since Linux 2.6.15)
+                  Watch <i>pathname</i> only if it is a directory; the erro=
+r
+                  <b>ENOTDIR </b>results if <i>pathname</i> is not a direct=
+ory.  Using
+                  this flag provides an application with a race-free way
+                  of ensuring that the monitored object is a directory.
+
+           <b>IN_MASK_CREATE </b>(since Linux 4.18)
+                  Watch <i>pathname</i> only if it does not already have a =
+watch
+                  associated with it; the error <b>EEXIST </b>results if
+                  <i>pathname</i> is already being watched.
+
+                  Using this flag provides an application with a way of
+                  ensuring that new watches do not modify existing ones.
+                  This is useful because multiple paths may refer to the
+                  same inode, and multiple calls to <a href=3D"https://man7=
+.org/linux/man-pages/man2/inotify_add_watch.2.html">inotify_add_watch(2)</a=
+>
+                  without this flag may clobber existing watch masks.
+
+       The following bits may be set in the <i>mask</i> field returned by
+       <a href=3D"https://man7.org/linux/man-pages/man2/read.2.html">read(2=
+)</a>:
+
+           <b>IN_IGNORED</b>
+                  Watch was removed explicitly (<a href=3D"https://man7.org=
+/linux/man-pages/man2/inotify_rm_watch.2.html">inotify_rm_watch(2)</a>) or
+                  automatically (file was deleted, or filesystem was
+                  unmounted).  See also BUGS.
+
+           <b>IN_ISDIR</b>
+                  Subject of this event is a directory.
+
+           <b>IN_Q_OVERFLOW</b>
+                  Event queue overflowed (<i>wd</i> is -1 for this event).
+
+           <b>IN_UNMOUNT</b>
+                  Filesystem containing watched object was unmounted.  In
+                  addition, an <b>IN_IGNORED </b>event will subsequently be
+                  generated for the watch descriptor.
+
+   <b>Examples</b>
+       Suppose an application is watching the directory <i>dir</i> and the =
+file
+       <i>dir/myfile</i> for all events.  The examples below show some even=
+ts
+       that will be generated for these two objects.
+
+           fd =3D open("dir/myfile", O_RDWR);
+                  Generates <b>IN_OPEN </b>events for both <i>dir</i> and <=
+i>dir/myfile</i>.
+
+           read(fd, buf, count);
+                  Generates <b>IN_ACCESS </b>events for both <i>dir</i> and=
+ <i>dir/myfile</i>.
+
+           write(fd, buf, count);
+                  Generates <b>IN_MODIFY </b>events for both <i>dir</i> and=
+ <i>dir/myfile</i>.
+
+           fchmod(fd, mode);
+                  Generates <b>IN_ATTRIB </b>events for both <i>dir</i> and=
+ <i>dir/myfile</i>.
+
+           close(fd);
+                  Generates <b>IN_CLOSE_WRITE </b>events for both <i>dir</i=
+> and
+                  <i>dir/myfile</i>.
+
+       Suppose an application is watching the directories <i>dir1</i> and <=
+i>dir2</i>,
+       and the file <i>dir1/myfile</i>.  The following examples show some e=
+vents
+       that may be generated.
+
+           link("dir1/myfile", "dir2/new");
+                  Generates an <b>IN_ATTRIB </b>event for <i>myfile</i> and=
+ an
+                  <b>IN_CREATE </b>event for <i>dir2</i>.
+
+           rename("dir1/myfile", "dir2/myfile");
+                  Generates an <b>IN_MOVED_FROM </b>event for <i>dir1</i>, =
+an
+                  <b>IN_MOVED_TO </b>event for <i>dir2</i>, and an <b>IN_MO=
+VE_SELF </b>event
+                  for <i>myfile</i>.  The <b>IN_MOVED_FROM </b>and <b>IN_MO=
+VED_TO </b>events
+                  will have the same <i>cookie</i> value.
+
+       Suppose that <i>dir1/xx</i> and <i>dir2/yy</i> are (the only) links =
+to the same
+       file, and an application is watching <i>dir1</i>, <i>dir2</i>, <i>di=
+r1/xx</i>, and
+       <i>dir2/yy</i>.  Executing the following calls in the order given be=
+low
+       will generate the following events:
+
+           unlink("dir2/yy");
+                  Generates an <b>IN_ATTRIB </b>event for <i>xx</i> (becaus=
+e its link
+                  count changes) and an <b>IN_DELETE </b>event for <i>dir2<=
+/i>.
+
+           unlink("dir1/xx");
+                  Generates <b>IN_ATTRIB</b>, <b>IN_DELETE_SELF</b>, and <b=
+>IN_IGNORED</b>
+                  events for <i>xx</i>, and an <b>IN_DELETE </b>event for <=
+i>dir1</i>.
+
+       Suppose an application is watching the directory <i>dir</i> and (the
+       empty) directory <i>dir/subdir</i>.  The following examples show som=
+e
+       events that may be generated.
+
+           mkdir("dir/new", mode);
+                  Generates an <b>IN_CREATE | IN_ISDIR </b>event for <i>dir=
+</i>.
+
+           rmdir("dir/subdir");
+                  Generates <b>IN_DELETE_SELF </b>and <b>IN_IGNORED </b>eve=
+nts for
+                  <i>subdir</i>, and an <b>IN_DELETE | IN_ISDIR </b>event f=
+or <i>dir</i>.
+</pre>
+<h2><a id=3D"FILES" href=3D"https://man7.org/linux/man-pages/man7/inotify.7=
+.html#FILES"></a>FILES  &nbsp; &nbsp; &nbsp; &nbsp; <a href=3D"https://man7=
+.org/linux/man-pages/man7/inotify.7.html#top_of_page"><span class=3D"top-li=
+nk">top</span></a></h2><pre>   <b>/proc interfaces</b>
+       See <a href=3D"https://man7.org/linux/man-pages/man5/proc_sys_fs_ino=
+tify.5.html">proc_sys_fs_inotify(5)</a>.
+
+       The set of watch descriptors that is being monitored via an
+       inotify file descriptor can be viewed via the entry for the
+       inotify file descriptor in the process's <i>/proc/</i>pid<i>/fdinfo<=
+/i>
+       directory.  See <a href=3D"https://man7.org/linux/man-pages/man5/pro=
+c_pid_fdinfo.5.html">proc_pid_fdinfo(5)</a> for further details.
+</pre>
+<h2><a id=3D"STANDARDS" href=3D"https://man7.org/linux/man-pages/man7/inoti=
+fy.7.html#STANDARDS"></a>STANDARDS  &nbsp; &nbsp; &nbsp; &nbsp; <a href=3D"=
+https://man7.org/linux/man-pages/man7/inotify.7.html#top_of_page"><span cla=
+ss=3D"top-link">top</span></a></h2><pre>       Linux.
+</pre>
+<h2><a id=3D"HISTORY" href=3D"https://man7.org/linux/man-pages/man7/inotify=
+.7.html#HISTORY"></a>HISTORY  &nbsp; &nbsp; &nbsp; &nbsp; <a href=3D"https:=
+//man7.org/linux/man-pages/man7/inotify.7.html#top_of_page"><span class=3D"=
+top-link">top</span></a></h2><pre>       Linux 2.6.13, glibc 2.4.
+
+       <b>IN_DONT_FOLLOW</b>
+       <b>IN_MASK_ADD</b>
+       <b>IN_ONLYDIR</b>
+              glibc 2.5.
+</pre>
+<h2><a id=3D"NOTES" href=3D"https://man7.org/linux/man-pages/man7/inotify.7=
+.html#NOTES"></a>NOTES  &nbsp; &nbsp; &nbsp; &nbsp; <a href=3D"https://man7=
+.org/linux/man-pages/man7/inotify.7.html#top_of_page"><span class=3D"top-li=
+nk">top</span></a></h2><pre>       Inotify file descriptors can be monitore=
+d using <a href=3D"https://man7.org/linux/man-pages/man2/select.2.html">sel=
+ect(2)</a>,
+       <a href=3D"https://man7.org/linux/man-pages/man2/poll.2.html">poll(2=
+)</a>, and <a href=3D"https://man7.org/linux/man-pages/man7/epoll.7.html">e=
+poll(7)</a>.  When an event is available, the file
+       descriptor indicates as readable.
+
+       Since Linux 2.6.25, signal-driven I/O notification is available
+       for inotify file descriptors; see the discussion of <b>F_SETFL </b>(=
+for
+       setting the <b>O_ASYNC </b>flag), <b>F_SETOWN</b>, and <b>F_SETSIG <=
+/b>in <a href=3D"https://man7.org/linux/man-pages/man2/fcntl.2.html">fcntl(=
+2)</a>.
+       The <i>siginfo_t</i> structure (described in <a href=3D"https://man7=
+.org/linux/man-pages/man2/sigaction.2.html">sigaction(2)</a>) that is passe=
+d
+       to the signal handler has the following fields set: <i>si_fd</i> is =
+set
+       to the inotify file descriptor number; <i>si_signo</i> is set to the
+       signal number; <i>si_code</i> is set to <b>POLL_IN</b>; and <b>POLLI=
+N </b>is set in
+       <i>si_band</i>.
+
+       If successive output inotify events produced on the inotify file
+       descriptor are identical (same <i>wd</i>, <i>mask</i>, <i>cookie</i>=
+, and <i>name</i>), then
+       they are coalesced into a single event if the older event has not
+       yet been read (but see BUGS).  This reduces the amount of kernel
+       memory required for the event queue, but also means that an
+       application can't use inotify to reliably count file events.
+
+       The events returned by reading from an inotify file descriptor
+       form an ordered queue.  Thus, for example, it is guaranteed that
+       when renaming from one directory to another, events will be
+       produced in the correct order on the inotify file descriptor.
+
+       The <b>FIONREAD ioctl</b>(2) returns the number of bytes available t=
+o
+       read from an inotify file descriptor.
+</pre>
+<h2><a id=3D"CAVEATS" href=3D"https://man7.org/linux/man-pages/man7/inotify=
+.7.html#CAVEATS"></a>CAVEATS  &nbsp; &nbsp; &nbsp; &nbsp; <a href=3D"https:=
+//man7.org/linux/man-pages/man7/inotify.7.html#top_of_page"><span class=3D"=
+top-link">top</span></a></h2><pre>       The inotify API provides no inform=
+ation about the user or process
+       that triggered the inotify event.  In particular, there is no easy
+       way for a process that is monitoring events via inotify to
+       distinguish events that it triggers itself from those that are
+       triggered by other processes.
+
+       Inotify reports only events that a user-space program triggers
+       through the filesystem API.  As a result, it does not catch remote
+       events that occur on network filesystems.  (Applications must fall
+       back to polling the filesystem to catch such events.)
+       Furthermore, various pseudo-filesystems such as <i>/proc</i>, <i>/sy=
+s</i>, and
+       <i>/dev/pts</i> are not monitorable with inotify.
+
+       The inotify API does not report file accesses and modifications
+       that may occur because of <a href=3D"https://man7.org/linux/man-page=
+s/man2/mmap.2.html">mmap(2)</a>, <a href=3D"https://man7.org/linux/man-page=
+s/man2/msync.2.html">msync(2)</a>, and <a href=3D"https://man7.org/linux/ma=
+n-pages/man2/munmap.2.html">munmap(2)</a>.
+
+       The inotify API identifies affected files by filename.  However,
+       by the time an application processes an inotify event, the
+       filename may already have been deleted or renamed.
+
+       The inotify API identifies events via watch descriptors.  It is
+       the application's responsibility to cache a mapping (if one is
+       needed) between watch descriptors and pathnames.  Be aware that
+       directory renamings may affect multiple cached pathnames.
+
+       Inotify monitoring of directories is not recursive: to monitor
+       subdirectories under a directory, additional watches must be
+       created.  This can take a significant amount time for large
+       directory trees.
+
+       If monitoring an entire directory subtree, and a new subdirectory
+       is created in that tree or an existing directory is renamed into
+       that tree, be aware that by the time you create a watch for the
+       new subdirectory, new files (and subdirectories) may already exist
+       inside the subdirectory.  Therefore, you may want to scan the
+       contents of the subdirectory immediately after adding the watch
+       (and, if desired, recursively add watches for any subdirectories
+       that it contains).
+
+       Note that the event queue can overflow.  In this case, events are
+       lost.  Robust applications should handle the possibility of lost
+       events gracefully.  For example, it may be necessary to rebuild
+       part or all of the application cache.  (One simple, but possibly
+       expensive, approach is to close the inotify file descriptor, empty
+       the cache, create a new inotify file descriptor, and then re-
+       create watches and cache entries for the objects to be monitored.)
+
+       If a filesystem is mounted on top of a monitored directory, no
+       event is generated, and no events are generated for objects
+       immediately under the new mount point.  If the filesystem is
+       subsequently unmounted, events will subsequently be generated for
+       the directory and the objects it contains.
+
+   <b>Dealing with rename() events</b>
+       As noted above, the <b>IN_MOVED_FROM </b>and <b>IN_MOVED_TO </b>even=
+t pair that
+       is generated by <a href=3D"https://man7.org/linux/man-pages/man2/ren=
+ame.2.html">rename(2)</a> can be matched up via their shared
+       cookie value.  However, the task of matching has some challenges.
+
+       These two events are usually consecutive in the event stream
+       available when reading from the inotify file descriptor.  However,
+       this is not guaranteed.  If multiple processes are triggering
+       events for monitored objects, then (on rare occasions) an
+       arbitrary number of other events may appear between the
+       <b>IN_MOVED_FROM </b>and <b>IN_MOVED_TO </b>events.  Furthermore, it=
+ is not
+       guaranteed that the event pair is atomically inserted into the
+       queue: there may be a brief interval where the <b>IN_MOVED_FROM </b>=
+has
+       appeared, but the <b>IN_MOVED_TO </b>has not.
+
+       Matching up the <b>IN_MOVED_FROM </b>and <b>IN_MOVED_TO </b>event pa=
+ir generated
+       by <a href=3D"https://man7.org/linux/man-pages/man2/rename.2.html">r=
+ename(2)</a> is thus inherently racy.  (Don't forget that if an
+       object is renamed outside of a monitored directory, there may not
+       even be an <b>IN_MOVED_TO </b>event.)  Heuristic approaches (e.g., a=
+ssume
+       the events are always consecutive) can be used to ensure a match
+       in most cases, but will inevitably miss some cases, causing the
+       application to perceive the <b>IN_MOVED_FROM </b>and <b>IN_MOVED_TO =
+</b>events
+       as being unrelated.  If watch descriptors are destroyed and re-
+       created as a result, then those watch descriptors will be
+       inconsistent with the watch descriptors in any pending events.
+       (Re-creating the inotify file descriptor and rebuilding the cache
+       may be useful to deal with this scenario.)
+
+       Applications should also allow for the possibility that the
+       <b>IN_MOVED_FROM </b>event was the last event that could fit in the
+       buffer returned by the current call to <a href=3D"https://man7.org/l=
+inux/man-pages/man2/read.2.html">read(2)</a>, and the
+       accompanying <b>IN_MOVED_TO </b>event might be fetched only on the n=
+ext
+       <a href=3D"https://man7.org/linux/man-pages/man2/read.2.html">read(2=
+)</a>, which should be done with a (small) timeout to allow for
+       the fact that insertion of the <b>IN_MOVED_FROM</b>+<b>IN_MOVED_TO <=
+/b>event
+       pair is not atomic, and also the possibility that there may not be
+       any <b>IN_MOVED_TO </b>event.
+</pre>
+<h2><a id=3D"BUGS" href=3D"https://man7.org/linux/man-pages/man7/inotify.7.=
+html#BUGS"></a>BUGS  &nbsp; &nbsp; &nbsp; &nbsp; <a href=3D"https://man7.or=
+g/linux/man-pages/man7/inotify.7.html#top_of_page"><span class=3D"top-link"=
+>top</span></a></h2><pre>       Before Linux 3.19, <a href=3D"https://man7.=
+org/linux/man-pages/man2/fallocate.2.html">fallocate(2)</a> did not create =
+any inotify events.
+       Since Linux 3.19, calls to <a href=3D"https://man7.org/linux/man-pag=
+es/man2/fallocate.2.html">fallocate(2)</a> generate <b>IN_MODIFY </b>events=
+.
+
+       Before Linux 2.6.16, the <b>IN_ONESHOT </b><i>mask</i> flag does not=
+ work.
+
+       As originally designed and implemented, the <b>IN_ONESHOT </b>flag d=
+id
+       not cause an <b>IN_IGNORED </b>event to be generated when the watch =
+was
+       dropped after one event.  However, as an unintended effect of
+       other changes, since Linux 2.6.36, an <b>IN_IGNORED </b>event is
+       generated in this case.
+
+       Before Linux 2.6.25, the kernel code that was intended to coalesce
+       successive identical events (i.e., the two most recent events
+       could potentially be coalesced if the older had not yet been read)
+       instead checked if the most recent event could be coalesced with
+       the <i>oldest</i> unread event.
+
+       When a watch descriptor is removed by calling <a href=3D"https://man=
+7.org/linux/man-pages/man2/inotify_rm_watch.2.html">inotify_rm_watch(2)</a>
+       (or because a watch file is deleted or the filesystem that
+       contains it is unmounted), any pending unread events for that
+       watch descriptor remain available to read.  As watch descriptors
+       are subsequently allocated with <a href=3D"https://man7.org/linux/ma=
+n-pages/man2/inotify_add_watch.2.html">inotify_add_watch(2)</a>, the kernel
+       cycles through the range of possible watch descriptors (1 to
+       <b>INT_MAX</b>) incrementally.  When allocating a free watch descrip=
+tor,
+       no check is made to see whether that watch descriptor number has
+       any pending unread events in the inotify queue.  Thus, it can
+       happen that a watch descriptor is reallocated even when pending
+       unread events exist for a previous incarnation of that watch
+       descriptor number, with the result that the application might then
+       read those events and interpret them as belonging to the file
+       associated with the newly recycled watch descriptor.  In practice,
+       the likelihood of hitting this bug may be extremely low, since it
+       requires that an application cycle through <b>INT_MAX </b>watch
+       descriptors, release a watch descriptor while leaving unread
+       events for that watch descriptor in the queue, and then recycle
+       that watch descriptor.  For this reason, and because there have
+       been no reports of the bug occurring in real-world applications,
+       as of Linux 3.15, no kernel changes have yet been made to
+       eliminate this possible bug.
+</pre>
+<h2><a id=3D"EXAMPLES" href=3D"https://man7.org/linux/man-pages/man7/inotif=
+y.7.html#EXAMPLES"></a>EXAMPLES  &nbsp; &nbsp; &nbsp; &nbsp; <a href=3D"htt=
+ps://man7.org/linux/man-pages/man7/inotify.7.html#top_of_page"><span class=
+=3D"top-link">top</span></a></h2><pre>       The following program demonstr=
+ates the usage of the inotify API.
+       It marks the directories passed as a command-line arguments and
+       waits for events of type <b>IN_OPEN</b>, <b>IN_CLOSE_NOWRITE</b>, an=
+d
+       <b>IN_CLOSE_WRITE</b>.
+
+       The following output was recorded while editing the file
+       <i>/home/user/temp/foo</i> and listing directory <i>/tmp</i>.  Befor=
+e the file
+       and the directory were opened, <b>IN_OPEN </b>events occurred.  Afte=
+r the
+       file was closed, an <b>IN_CLOSE_WRITE </b>event occurred.  After the
+       directory was closed, an <b>IN_CLOSE_NOWRITE </b>event occurred.
+       Execution of the program ended when the user pressed the ENTER
+       key.
+
+   <b>Example output</b>
+           $ <b>./a.out /tmp /home/user/temp</b>;
+           Press enter key to terminate.
+           Listening for events.
+           IN_OPEN: /home/user/temp/foo [file]
+           IN_CLOSE_WRITE: /home/user/temp/foo [file]
+           IN_OPEN: /tmp/ [directory]
+           IN_CLOSE_NOWRITE: /tmp/ [directory]
+
+           Listening for events stopped.
+
+   <b>Program source</b>
+
+       #include &lt;errno.h&gt;
+       #include &lt;poll.h&gt;
+       #include &lt;stdio.h&gt;
+       #include &lt;stdlib.h&gt;
+       #include &lt;sys/inotify.h&gt;
+       #include &lt;unistd.h&gt;
+       #include &lt;string.h&gt;
+
+       /* Read all available inotify events from the file descriptor 'fd'.
+          wd is the table of watch descriptors for the directories in argv.
+          argc is the size of wd and argv.
+          argv is the list of watched directories.
+          Entry 0 of wd and argv is unused.  */
+
+       static void
+       handle_events(int fd, int *wd, int argc, char* argv[])
+       {
+           /* Some systems cannot read integer variables if they are not
+              properly aligned.  On other systems, incorrect alignment may
+              decrease performance.  Hence, the buffer used for reading fro=
+m
+              the inotify file descriptor should have the same alignment as
+              struct inotify_event.  */
+
+           char buf[4096]
+               __attribute__ ((aligned(__alignof__(struct inotify_event))))=
+;
+           const struct inotify_event *event;
+           ssize_t size;
+
+           /* Loop while events can be read from inotify file descriptor.  =
+*/
+
+           for (;;) {
+
+               /* Read some events.  */
+
+               size =3D read(fd, buf, sizeof(buf));
+               if (size =3D=3D -1 &amp;&amp; errno !=3D EAGAIN) {
+                   perror("read");
+                   exit(EXIT_FAILURE);
+               }
+
+               /* If the nonblocking read() found no events to read, then
+                  it returns -1 with errno set to EAGAIN.  In that case,
+                  we exit the loop.  */
+
+               if (size &lt;=3D 0)
+                   break;
+
+               /* Loop over all events in the buffer.  */
+
+               for (char *ptr =3D buf; ptr &lt; buf + size;
+                       ptr +=3D sizeof(struct inotify_event) + event-&gt;le=
+n) {
+
+                   event =3D (const struct inotify_event *) ptr;
+
+                   /* Print event type.  */
+
+                   if (event-&gt;mask &amp; IN_OPEN)
+                       printf("IN_OPEN: ");
+                   if (event-&gt;mask &amp; IN_CLOSE_NOWRITE)
+                       printf("IN_CLOSE_NOWRITE: ");
+                   if (event-&gt;mask &amp; IN_CLOSE_WRITE)
+                       printf("IN_CLOSE_WRITE: ");
+
+                   /* Print the name of the watched directory.  */
+
+                   for (size_t i =3D 1; i &lt; argc; ++i) {
+                       if (wd[i] =3D=3D event-&gt;wd) {
+                           printf("%s/", argv[i]);
+                           break;
+                       }
+                   }
+
+                   /* Print the name of the file.  */
+
+                   if (event-&gt;len)
+                       printf("%s", event-&gt;name);
+
+                   /* Print type of filesystem object.  */
+
+                   if (event-&gt;mask &amp; IN_ISDIR)
+                       printf(" [directory]\n");
+                   else
+                       printf(" [file]\n");
+               }
+           }
+       }
+
+       int
+       main(int argc, char* argv[])
+       {
+           char buf;
+           int fd, i, poll_num;
+           int *wd;
+           nfds_t nfds;
+           struct pollfd fds[2];
+
+           if (argc &lt; 2) {
+               printf("Usage: %s PATH [PATH ...]\n", argv[0]);
+               exit(EXIT_FAILURE);
+           }
+
+           printf("Press ENTER key to terminate.\n");
+
+           /* Create the file descriptor for accessing the inotify API.  */
+
+           fd =3D inotify_init1(IN_NONBLOCK);
+           if (fd =3D=3D -1) {
+               perror("inotify_init1");
+               exit(EXIT_FAILURE);
+           }
+
+           /* Allocate memory for watch descriptors.  */
+
+           wd =3D calloc(argc, sizeof(int));
+           if (wd =3D=3D NULL) {
+               perror("calloc");
+               exit(EXIT_FAILURE);
+           }
+
+           /* Mark directories for events
+              - file was opened
+              - file was closed */
+
+           for (i =3D 1; i &lt; argc; i++) {
+               wd[i] =3D inotify_add_watch(fd, argv[i],
+                                         IN_OPEN | IN_CLOSE);
+               if (wd[i] =3D=3D -1) {
+                   fprintf(stderr, "Cannot watch '%s': %s\n",
+                           argv[i], strerror(errno));
+                   exit(EXIT_FAILURE);
+               }
+           }
+
+           /* Prepare for polling.  */
+
+           nfds =3D 2;
+
+           fds[0].fd =3D STDIN_FILENO;       /* Console input */
+           fds[0].events =3D POLLIN;
+
+           fds[1].fd =3D fd;                 /* Inotify input */
+           fds[1].events =3D POLLIN;
+
+           /* Wait for events and/or terminal input.  */
+
+           printf("Listening for events.\n");
+           for (;;) {
+               poll_num =3D poll(fds, nfds, -1);
+               if (poll_num =3D=3D -1) {
+                   if (errno =3D=3D EINTR)
+                       continue;
+                   perror("poll");
+                   exit(EXIT_FAILURE);
+               }
+
+               if (poll_num &gt; 0) {
+
+                   if (fds[0].revents &amp; POLLIN) {
+
+                       /* Console input is available.  Empty stdin and quit=
+.  */
+
+                       while (read(STDIN_FILENO, &amp;buf, 1) &gt; 0 &amp;&=
+amp; buf !=3D '\n')
+                           continue;
+                       break;
+                   }
+
+                   if (fds[1].revents &amp; POLLIN) {
+
+                       /* Inotify events are available.  */
+
+                       handle_events(fd, wd, argc, argv);
+                   }
+               }
+           }
+
+           printf("Listening for events stopped.\n");
+
+           /* Close inotify file descriptor.  */
+
+           close(fd);
+
+           free(wd);
+           exit(EXIT_SUCCESS);
+       }
+</pre>
+<h2><a id=3D"SEE_ALSO" href=3D"https://man7.org/linux/man-pages/man7/inotif=
+y.7.html#SEE_ALSO"></a>SEE ALSO  &nbsp; &nbsp; &nbsp; &nbsp; <a href=3D"htt=
+ps://man7.org/linux/man-pages/man7/inotify.7.html#top_of_page"><span class=
+=3D"top-link">top</span></a></h2><pre>       <a href=3D"https://man7.org/li=
+nux/man-pages/man1/inotifywait.1.html">inotifywait(1)</a>, <a href=3D"https=
+://man7.org/linux/man-pages/man1/inotifywatch.1.html">inotifywatch(1)</a>, =
+<a href=3D"https://man7.org/linux/man-pages/man2/inotify_add_watch.2.html">=
+inotify_add_watch(2)</a>,
+       <a href=3D"https://man7.org/linux/man-pages/man2/inotify_init.2.html=
+">inotify_init(2)</a>, <a href=3D"https://man7.org/linux/man-pages/man2/ino=
+tify_init1.2.html">inotify_init1(2)</a>, <a href=3D"https://man7.org/linux/=
+man-pages/man2/inotify_rm_watch.2.html">inotify_rm_watch(2)</a>, <a href=3D=
+"https://man7.org/linux/man-pages/man2/read.2.html">read(2)</a>,
+       <a href=3D"https://man7.org/linux/man-pages/man2/stat.2.html">stat(2=
+)</a>, <a href=3D"https://man7.org/linux/man-pages/man7/fanotify.7.html">fa=
+notify(7)</a>
+
+       <i>Documentation/filesystems/inotify.rst</i> in the Linux kernel sou=
+rce
+       tree
+</pre>
+<h2><a id=3D"COLOPHON" href=3D"https://man7.org/linux/man-pages/man7/inotif=
+y.7.html#COLOPHON"></a>COLOPHON  &nbsp; &nbsp; &nbsp; &nbsp; <a href=3D"htt=
+ps://man7.org/linux/man-pages/man7/inotify.7.html#top_of_page"><span class=
+=3D"top-link">top</span></a></h2><pre>       This page is part of the <i>ma=
+n-pages</i> (Linux kernel and C library
+       user-space interface documentation) project.  Information about
+       the project can be found at=20
+       =E2=9F=A8<a href=3D"https://www.kernel.org/doc/man-pages/">https://w=
+ww.kernel.org/doc/man-pages/</a>=E2=9F=A9.  If you have a bug report
+       for this manual page, see
+       =E2=9F=A8<a href=3D"https://git.kernel.org/pub/scm/docs/man-pages/ma=
+n-pages.git/tree/CONTRIBUTING">https://git.kernel.org/pub/scm/docs/man-page=
+s/man-pages.git/tree/CONTRIBUTING</a>=E2=9F=A9.
+       This page was obtained from the tarball man-pages-6.20.tar.gz
+       fetched from
+       =E2=9F=A8<a href=3D"https://mirrors.edge.kernel.org/pub/linux/docs/m=
+an-pages/">https://mirrors.edge.kernel.org/pub/linux/docs/man-pages/</a>=E2=
+=9F=A9 on
+       2026-12-13.  If you discover any rendering problems in this HTML
+       version of the page, or you believe there is a better or more up-
+       to-date source for the page, or you have corrections or
+       improvements to the information in this COLOPHON (which is <i>not</i=
+>
+       part of the original manual page), send a mail to
+       man-pages@man7.org
+
+<span class=3D"footline">Linux man-pages 6.20            2026-09-11        =
+             <i>inotify</i>(7)</span>
+</pre>
+
+<hr class=3D"end-man-text">
+<p>Pages that refer to this page:
+    <a href=3D"https://man7.org/linux/man-pages/man1/inotifywait.1.html">in=
+otifywait(1)</a>,&nbsp;
+    <a href=3D"https://man7.org/linux/man-pages/man1/inotifywatch.1.html">i=
+notifywatch(1)</a>,&nbsp;
+    <a href=3D"https://man7.org/linux/man-pages/man2/F_NOTIFY.2const.html">=
+F_NOTIFY(2const)</a>,&nbsp;
+    <a href=3D"https://man7.org/linux/man-pages/man2/inotify_add_watch.2.ht=
+ml">inotify_add_watch(2)</a>,&nbsp;
+    <a href=3D"https://man7.org/linux/man-pages/man2/inotify_init.2.html">i=
+notify_init(2)</a>,&nbsp;
+    <a href=3D"https://man7.org/linux/man-pages/man2/inotify_rm_watch.2.htm=
+l">inotify_rm_watch(2)</a>,&nbsp;
+    <a href=3D"https://man7.org/linux/man-pages/man2/ptrace.2.html">ptrace(=
+2)</a>,&nbsp;
+    <a href=3D"https://man7.org/linux/man-pages/man3/sd_bus_set_watch_bind.=
+3.html">sd_bus_set_watch_bind(3)</a>,&nbsp;
+    <a href=3D"https://man7.org/linux/man-pages/man3/sd_event_add_inotify.3=
+.html">sd_event_add_inotify(3)</a>,&nbsp;
+    <a href=3D"https://man7.org/linux/man-pages/man5/proc_pid_fdinfo.5.html=
+">proc_pid_fdinfo(5)</a>,&nbsp;
+    <a href=3D"https://man7.org/linux/man-pages/man5/proc_sys_fs_inotify.5.=
+html">proc_sys_fs_inotify(5)</a>,&nbsp;
+    <a href=3D"https://man7.org/linux/man-pages/man5/systemd.path.5.html">s=
+ystemd.path(5)</a>,&nbsp;
+    <a href=3D"https://man7.org/linux/man-pages/man7/cgroups.7.html">cgroup=
+s(7)</a>,&nbsp;
+    <a href=3D"https://man7.org/linux/man-pages/man7/credentials.7.html">cr=
+edentials(7)</a>,&nbsp;
+    <a href=3D"https://man7.org/linux/man-pages/man7/fanotify.7.html">fanot=
+ify(7)</a>,&nbsp;
+    <a href=3D"https://man7.org/linux/man-pages/man7/signal.7.html">signal(=
+7)</a>,&nbsp;
+    <a href=3D"https://man7.org/linux/man-pages/man8/agetty.8.html">agetty(=
+8)</a>,&nbsp;
+    <a href=3D"https://man7.org/linux/man-pages/man8/cron.8.html">cron(8)</=
+a>,&nbsp;
+    <a href=3D"https://man7.org/linux/man-pages/man8/nscd.8.html">nscd(8)</=
+a>
+</p>
+<hr>
+
+=20
+<hr class=3D"start-footer">
+
+<div class=3D"footer">
+
+<table class=3D"colophon-table">
+    <tbody><tr>
+    <td class=3D"pub-info">
+        <p>
+            HTML rendering created 2026-12-13
+            by <a href=3D"https://man7.org/mtk/index.html">Michael Kerrisk<=
+/a>,
+            author of
+            <a href=3D"https://man7.org/tlpi/"><em>The Linux Programming In=
+terface</em></a>.
+        </p>
+        <p>
+            For details of in-depth
+            <strong>Linux/UNIX system programming training courses</strong>
+            that I teach, look <a href=3D"https://man7.org/training/">here<=
+/a>.
+        </p>
+        <p>
+            Hosting by <a href=3D"https://www.jambit.com/index_en.html">jam=
+bit GmbH</a>.
+        </p>
+    </td>
+    <td class=3D"colophon-divider">
+    </td>
+    <td class=3D"tlpi-cover">
+        <a href=3D"https://man7.org/tlpi/"><img src=3D"https://man7.org/tlp=
+i/cover/TLPI-front-cover-vsmall.png" alt=3D"Cover of TLPI"></a>
+    </td>
+    </tr>
+</tbody></table>
+
+</div>
+
+<hr class=3D"end-footer">
+
+
+
+<!--BEGIN-SITETRACKING-->
+<!-- SITETRACKING.man7.org_linux_man-pages -->
+
+<!-- Default Statcounter code for man7.org/linux/man-pages
+http://www.man7.org/linux/man-pages -->
+
+
+
+<!-- End of Statcounter Code -->
+
+
+
+<!-- Start of Google Analytics Code -->
+
+
+
+<!-- End of Google Analytics Code -->
+
+<!--END-SITETRACKING-->
+
+
+
+</body></html>
+------MultipartBoundary--P5i4pKulW5w0w5ypiz1YN8ttu3xtf64TCSKWqjRUYV----
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Location: https://man7.org/tlpi/cover/TLPI-front-cover-vsmall.png
+
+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
+hw6dSzL09fX95je/+T48AQihSqWSZXn9+vUD7/TYY489++yzTz755GuvvTZgfM6zbCn2gCCI83jF
+NWvWrF27duD0rbfeWrNmjdVqTXVeAMBrr72G43hbW9t1110XDAbPvff111+PRCKiKP74xz/WarUE
+QZz389tstltuuQUAUFNT89prr32TMYQQrlixoqqqatKkSclk8tyic81UR0fH6tWrnU7nYJqslBI4
+ePDgyZMnUw5ASgmYzWaEEI7jc+fORQjxPA8AGDly5Ln3pkYZQujYsWMAgCeffHKgSK1W2+32ASXQ
+2dl533334TieKlUUBcfxf7R+KSWQKr3//vsBAHv37n3//ffPVQKPPvrotm3bAABPP/106qfVarX/
+VAnk5uamHkeSZMoIp5SAw+HAMCylRgZUfOrfvyC6dUAGdOuOHTsAAC0tLQih559/HgCwatWqtra2
+5ubmG2+8EQDwzDPPpGBKZSTec889DQ0NHR0dFEWdC2tjY2PK7i9evBghFI/HAQBtbW2px02dOpUk
+yXNhffTRR1PDVpblf4QVIURRFI7jL7/88neB9d133039eClYd+/eDQDIyMj46KOPurq6Xn/99cGH
+NeVgnXdx1apVAz3L4XBYrdbU8fPPP09RVOoVWZZNuTUDctttt53bAWfNmjXgYKVeIAWQ1+u94YYb
+zn1oU1NTit9JEbipEQMAWLRoEULozTffHHCwAAAPPvggQmjEiBEDVj7lgQy07/F4EEJjx44tLS0d
+eMSoUaMAAO3t7anTvXv3FhQUDLyqWq1ubm7+V2H976kWhNB5zPG3iNvtRghlZGT809Kuri6CIBwO
+x6UfJiWTyba2toKCgvMI5e9ItRDfxWR99xbT09O/pTQnJ+eHEn3SNF1aWnqZE7hMtVyG9bL8z+Tb
+dOuGDRtCodCtt94KAHj55ZfD4fAvfvGLVFF7e/snn3xy7733PvPMM21tbefeVVxcfO211z700EMD
+7uewYcPuvvvu6urq9957LzWnMnz48P/4j/8AAHR3dz/11FMD944ZM+bmm28GAGzevLm1tfXee+89
+t+Xnn39+3759Ho+nsrJy7dq1DofjnnvukWU5VSpJ0ksvvfQtqSHfq3yLgzV37tyioqLUcXZ29gDz
+hBDavn17ys365S9/uWDBglRsOmfOnAULFjz00EMpbnDatGkLFixYsGDBI488ghBat24dhmFLly5N
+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
+
+------MultipartBoundary--P5i4pKulW5w0w5ypiz1YN8ttu3xtf64TCSKWqjRUYV----
+Content-Type: text/css
+Content-Transfer-Encoding: quoted-printable
+Content-Location: https://man7.org/linux/man-pages/style.css
+
+@charset "utf-8";
+
+body { background-color: rgb(255, 255, 255); }
+
+b { color: rgb(80, 32, 0); }
+
+i { color: rgb(0, 96, 0); }
+
+h2 { color: rgb(160, 0, 0); padding-top: 15px; font-size: 100%; font-weight=
+: bold; }
+
+h3 { color: rgb(96, 0, 0); font-size: 100%; padding-top: 10px; padding-left=
+: 20px; }
+
+table.sec-table { width: 100%; border: 1px; }
+
+table.nav-table { width: 100%; border-spacing: 0px; border-width: 0px; bord=
+er-collapse: collapse; border-top-style: none; border-top-color: currentcol=
+or; border-bottom-style: none; border-bottom-color: currentcolor; padding-t=
+op: 0px; padding-bottom: 0px; }
+
+td.nav-cell { padding: 0px; border-width: 0px; }
+
+table.colophon-table { width: 100%; }
+
+td.search-box { text-align: left; }
+
+td.training-cell { text-align: right; padding: 0px; border-width: 0px; }
+
+td.pub-info { text-align: left; }
+
+td.tlpi-cover { text-align: right; }
+
+p.page-copyright { margin-top: 6px; margin-bottom: 6px; }
+
+fieldset.man-search { border: 0px; margin-top: 0px; margin-bottom: 0px; }
+
+span.headline { font-weight: bold; }
+
+span.footline { font-weight: bold; }
+
+p.page-xlinks { margin-left: 10px; margin-top: 6px; margin-bottom: 6px; bac=
+kground-color: rgb(255, 255, 192); padding: 5px; border-color: red; border-=
+style: solid; display: inline-block; border-width: 1px; }
+
+p.section-dir { margin-top: 6px; margin-bottom: 6px; padding: 5px; border-w=
+idth: 1px; }
+
+hr.end-xlinks { border: 0px; margin-top: 0px; margin-bottom: 0px; }
+
+span.top-link { font-size: 70%; }
+
+hr.end-man-text { height: 0px; border-color: rgb(255, 255, 255); width: 100=
+%; }
+
+pre { font-family: monospace, courier; }
+
+#a:link { text-decoration: none; color: blue; }
+
+#a:visited { text-decoration: none; color: blue; }
+
+a:hover { text-decoration: underline; color: red; }
+
+a:active { text-decoration: underline; background-color: rgb(255, 208, 208)=
+; }
+
+.footer p { margin-top: 0.7em; margin-bottom: 0.7em; }
+------MultipartBoundary--P5i4pKulW5w0w5ypiz1YN8ttu3xtf64TCSKWqjRUYV----
+Content-Type: text/css
+Content-Transfer-Encoding: quoted-printable
+Content-Location: https://man7.org/style.css
+
+@charset "utf-8";
+
+html, body { background-color: rgb(252, 252, 252); font-family: sans-serif;=
+ font-size: 100%; color: rgb(24, 24, 24); }
+
+body { margin-top: 0px; margin-left: 0px; margin-right: 0px; }
+
+h1, h2, h3, h4, h5, h5 { font-family: helvetica, sans-serif; font-weight: n=
+ormal; margin-left: 8px; margin-right: 8px; color: rgb(0, 128, 0); margin-t=
+op: 25px; }
+
+h1 { }
+
+h2 { }
+
+h3 { color: rgb(0, 96, 0); font-style: italic; }
+
+p { margin-left: 8px; margin-right: 8px; margin-bottom: 0.5em; }
+
+p { max-width: 750px; }
+
+table { max-width: 750px; }
+
+hr { max-width: 750px; margin: 8px; }
+
+.note-quote p { max-width: 650px; margin-left: 50px; }
+
+.review-quote blockquote { max-width: 650px; margin-left: 80px; }
+
+.review-quote p { border: 1px dashed rgb(250, 100, 100); background-color: =
+rgb(230, 255, 230); padding: 10px; margin-top: 30px; max-width: 730px; }
+
+li { max-width: 710px; }
+
+p.copyright-text { margin-top: 0px; margin-bottom: 0px; }
+
+pre { margin-left: 8px; }
+
+li { margin-left: 8px; margin-right: 8px; }
+
+ul.list-wide li { margin-bottom: 12px; }
+
+a { color: rgb(16, 48, 255); text-decoration: none; }
+
+a:visited { color: rgb(64, 128, 221); }
+
+a:hover, a:focus, a:active { color: red; background-color: rgb(255, 224, 22=
+4); text-decoration: underline; }
+
+a.func { color: red; text-decoration: none; }
+
+a.manpage { color: red; text-decoration: none; }
+
+a.file { color: red; text-decoration: none; }
+
+div.lmargin { margin-left: 8px; }
+
+pre.code { background-color: rgb(244, 240, 244); font-size: 110%; margin-le=
+ft: 0px; margin-right: 60px; padding: 5px 8px; border: 1px solid rgb(170, 2=
+21, 170); }
+
+div.nav-bar { padding: 3px 8px; background-color: rgb(232, 232, 232); }
+
+div.footer { padding: 3px 8px; background-color: rgb(232, 232, 232); }
+
+hr.nav-end { height: 0px; margin-top: 0px; color: rgb(0, 0, 255); border-co=
+lor: rgb(255, 255, 255); width: 100%; }
+
+hr.start-footer, hr.end-footer { height: 0px; margin-top: 0px; margin-botto=
+m: 0px; color: rgb(0, 0, 255); border-color: rgb(255, 255, 255); width: 100=
+%; }
+
+p.indented { margin-left: 100px; }
+
+p.training-text { margin-top: 0px; margin-left: 0px; margin-bottom: 0px; fo=
+nt-weight: bold; font-size: 15px; }
+
+strong, span.hl { font-weight: bold; color: rgb(48, 48, 48); }
+
+a.training-link:hover, a.training-link:visited, a.training-link:link, a.tra=
+ining-link:active { color: rgb(0, 128, 0); }
+
+a.training-link:hover, a.training-link:active { text-decoration: underline;=
+ background-color: rgb(255, 208, 208); }
+
+p.nav-text { margin-top: 0px; margin-left: 0px; margin-bottom: 0px; }
+
+p.nav-text, p.copyright-text { font-size: 15px; }
+
+.footer p { margin-top: 0px; margin-bottom: 0px; }
+
+.cmd { font-family: monospace; color: darkgreen; }
+
+.code { color: darkgreen; }
+
+.const { font-family: monospace; color: rgb(51, 0, 0); }
+
+.email { font-family: monospace; color: rgb(0, 0, 128); }
+
+.envvar { font-family: monospace; color: rgb(51, 0, 0); }
+
+.func { font-family: serif; font-style: italic; color: rgb(51, 0, 0); }
+
+.man-page { font-family: serif; font-style: italic; color: darkblue; }
+
+.pathname { font-family: monospace; color: darkgreen; }
+
+.url { font-family: serif; font-style: italic; color: rgb(68, 0, 100); }
+
+.var { font-family: serif; font-style: italic; color: rgb(51, 0, 0); }
+
+.t-del { text-decoration: line-through; border-bottom: 3px double rgb(255, =
+0, 0); background-color: rgb(255, 204, 204); }
+
+.t-add { border-bottom: 3px double rgb(0, 255, 0); background-color: rgb(20=
+4, 255, 204); }
+
+hr.errata-expl { border: 1px solid; color: rgb(0, 102, 0); height: 2px; wid=
+th: 90%; }
+
+hr.prod-comment { border: 0.3px solid; color: rgb(64, 64, 170); height: 0px=
+; width: 90%; }
+------MultipartBoundary--P5i4pKulW5w0w5ypiz1YN8ttu3xtf64TCSKWqjRUYV------

@@ -1375,7 +1375,7 @@ def reset_operational_state():
         raise ScenarioFailure("reset_operational_state requires root")
     base = render_nginx_config(cfg)
     # stop collector + web to avoid concurrent DB access during reset
-    _run(["systemctl", "stop", cfg["service"]["collector_unit"], cfg["service"]["web_unit"]], timeout=20)
+    _run(["systemctl", "stop", cfg["service"]["collector_unit"], cfg["service"]["web_unit"], cfg["service"].get("bpf_unit", "linuxtrace-bpf.service")], timeout=20)
     # kill project-owned port holder (identity verified)
     ident = Path(cfg["paths"]["runtime_dir"]) / "port-holder.json"
     try:
@@ -1430,7 +1430,10 @@ def reset_operational_state():
             except OSError: pass
     try: os.unlink(cfg["paths"]["bpf_events"])
     except OSError: pass
-    # fresh collector → baseline snapshots/probes; fresh web
+    # fresh bpf tracer (if built) then collector → baseline snapshots/probes; fresh web
+    if (REPO_ROOT / "bpf" / "lt-bpf-bind").exists():
+        _run(["systemctl", "start", cfg["service"].get("bpf_unit", "linuxtrace-bpf.service")], timeout=15)
+        time.sleep(0.3)
     _run(["systemctl", "start", cfg["service"]["collector_unit"]], timeout=15)
     _run(["systemctl", "start", cfg["service"]["web_unit"]], timeout=15)
     deadline = time.monotonic() + 12.0

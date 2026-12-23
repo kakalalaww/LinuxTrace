@@ -66,7 +66,8 @@ class NginxErrorTail:
     def __init__(self, cfg: dict, store: Store, boot: str | None = None):
         self.cfg = cfg; self.store = store; self.boot = boot or boot_id()
         self.path = cfg["paths"]["error_log"]
-        self.checkpoint = store.get_checkpoint("nginx_error")
+        raw_cp = store.get_checkpoint("nginx_error")
+        self.checkpoint = (raw_cp or {}).get("cursor") or None
 
     def poll(self, now: int | None = None) -> list[dict]:
         now = now or now_us()

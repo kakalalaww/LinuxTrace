@@ -13,3 +13,14 @@ Thumbs.db
 artifacts/bench/raw/
 artifacts/runs/*/tmp/
 report/*.tmp
+# generated eBPF build outputs (rebuilt by setup / make bpf-build on the VM)
+bpf/lt-bpf-bind
+bpf/*.o
+bpf/*.skel.h
+# development-only run artifacts (formal runs under artifacts/runs are kept)
+artifacts/dev-runs/
+# large per-run DB snapshots are kept on disk for audit but not committed
+artifacts/runs/*/db.sqlite3
+artifacts/runs/*/restore-backups/
+artifacts/exports/
+artifacts/bpf/*.jsonl

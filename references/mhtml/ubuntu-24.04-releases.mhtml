@@ -1,0 +1,501 @@
+From: <Saved by Blink>
+Snapshot-Content-Location: https://releases.ubuntu.com/24.04/
+Subject: Ubuntu 24.04 (Noble Numbat)
+Date: Wed, 23 Dec 2026 06:45:37 GMT
+MIME-Version: 1.0
+Content-Type: multipart/related;
+	type="text/html";
+	boundary="----MultipartBoundary--ejdI7i9dSQqA4882WstaZ0W1Sb6aHJcJe32J7j2RVZ----"
+
+
+------MultipartBoundary--ejdI7i9dSQqA4882WstaZ0W1Sb6aHJcJe32J7j2RVZ----
+Content-Type: text/html
+Content-ID: <frame-53D73D03547F70081ED27D8E58FDB72D@mhtml.blink>
+Content-Transfer-Encoding: quoted-printable
+Content-Location: https://releases.ubuntu.com/24.04/
+
+<!DOCTYPE html><html lang=3D"en"><head><meta http-equiv=3D"Content-Type" co=
+ntent=3D"text/html; charset=3DUTF-8"><link rel=3D"stylesheet" type=3D"text/=
+css" href=3D"cid:css-351b29f5-6d68-4334-b38f-359b9561ae95@mhtml.blink" />
+<title>Ubuntu 24.04 (Noble Numbat)</title>
+
+<meta name=3D"description" content=3D"CD images for Ubuntu 24.04 (Noble Num=
+bat)">
+<meta name=3D"author" content=3D"Canonical">
+<meta name=3D"viewport" content=3D"width=3Ddevice-width, initial-scale=3D1"=
+>
+<link rel=3D"canonical" href=3D"https://releases.ubuntu.com/noble">
+<!-- Main style sheets for CSS2 capable browsers -->
+
+
+
+</head>
+<body>
+    <header id=3D"navigation" class=3D"p-navigation">
+        <div class=3D"row">
+          <div class=3D"p-navigation__banner">
+            <div class=3D"p-navigation__logo">
+              <a class=3D"p-navigation__link" href=3D"https://releases.ubun=
+tu.com/">
+              <img class=3D"p-navigation__image" src=3D"https://assets.ubun=
+tu.com/v1/411e1474-releases-lockup.svg" alt=3D"">
+              </a>
+            </div>
+          </div>
+          <nav class=3D"p-navigation__nav" role=3D"menubar">
+            <span class=3D"u-off-screen">
+              <a href=3D"https://releases.ubuntu.com/24.04/#pageWrapper">Ju=
+mp to main content</a>
+            </span>
+          </nav>
+        </div>
+    </header>
+    <section class=3D"p-strip--image is-dark">
+        <div class=3D"row">
+            <div id=3D"header"><a href=3D"http://www.ubuntu.com/"></a></div=
+>
+            <h1 class=3D"u-no-margin--bottom">Ubuntu 24.04 (Noble Numbat)</=
+h1>
+        </div>
+    </section>
+    <div id=3D"pageWrapper" class=3D"p-strip">
+        <div class=3D"row">
+            <div id=3D"main">
+
+<h2>Select an image</h2>
+
+<p>A full list of available files can be found below.</p>
+
+<p>If you need help burning these images to disk, see the <a href=3D"https:=
+//help.ubuntu.com/community/BurningIsoHowto">Image Burning Guide</a>.</p>
+
+<div class=3D"p-table-wrapper">
+  <table>
+   <tbody><tr><th valign=3D"top"><img src=3D"https://releases.ubuntu.com/ic=
+ons/blank.gif" alt=3D"[ICO]" width=3D"22" height=3D"22"></th><th><a href=3D=
+"https://releases.ubuntu.com/24.04/?C=3DN;O=3DD">Name</a></th><th><a href=
+=3D"https://releases.ubuntu.com/24.04/?C=3DM;O=3DA">Last modified</a></th><=
+th><a href=3D"https://releases.ubuntu.com/24.04/?C=3DS;O=3DA">Size</a></th>=
+<th><a href=3D"https://releases.ubuntu.com/24.04/?C=3DD;O=3DA">Description<=
+/a></th></tr>
+   <tr><th colspan=3D"5"><hr></th></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/icons/back.g=
+if" alt=3D"[PARENTDIR]" width=3D"22" height=3D"22"></td><td><a href=3D"http=
+s://releases.ubuntu.com/">Parent Directory</a></td><td>&nbsp;</td><td align=
+=3D"right">  - </td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/SHA256SUMS">SHA256SUMS</a></td><td align=3D"right=
+">2026-09-15 19:11  </td><td align=3D"right">893 </td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/SHA256SUMS.gpg">SHA256SUMS.gpg</a></td><td align=
+=3D"right">2026-09-15 19:11  </td><td align=3D"right">833 </td><td>&nbsp;</=
+td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/fold=
+er.png" alt=3D"[DIR]" width=3D"22" height=3D"22"></td><td><a href=3D"https:=
+//releases.ubuntu.com/24.04/netboot/">netboot/</a></td><td align=3D"right">=
+2026-09-09 06:47  </td><td align=3D"right">  - </td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/torr=
+ent.png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https=
+://releases.ubuntu.com/24.04/ubuntu-24.04.3-desktop-amd64.iso.torrent">ubun=
+tu-24.04.3-desktop-amd64.iso.torrent</a></td><td align=3D"right">2025-08-07=
+ 10:28  </td><td align=3D"right">473K</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/ubuntu-24.04.3-desktop-amd64.iso.zsync">ubuntu-24=
+.04.3-desktop-amd64.iso.zsync</a></td><td align=3D"right">2025-08-07 10:28 =
+ </td><td align=3D"right"> 13M</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/ubuntu-24.04.3-desktop-amd64.list">ubuntu-24.04.3=
+-desktop-amd64.list</a></td><td align=3D"right">2025-08-05 18:22  </td><td =
+align=3D"right"> 28K</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[TXT]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/ubuntu-24.04.3-desktop-amd64.manifest">ubuntu-24.=
+04.3-desktop-amd64.manifest</a></td><td align=3D"right">2025-08-05 17:44  <=
+/td><td align=3D"right"> 61K</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/iso.=
+png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://r=
+eleases.ubuntu.com/24.04/ubuntu-24.04.3-live-server-amd64.iso">ubuntu-24.04=
+.3-live-server-amd64.iso</a></td><td align=3D"right">2025-08-05 23:54  </td=
+><td align=3D"right">3.1G</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/torr=
+ent.png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https=
+://releases.ubuntu.com/24.04/ubuntu-24.04.3-live-server-amd64.iso.torrent">=
+ubuntu-24.04.3-live-server-amd64.iso.torrent</a></td><td align=3D"right">20=
+25-08-07 10:34  </td><td align=3D"right">246K</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/ubuntu-24.04.3-live-server-amd64.iso.zsync">ubunt=
+u-24.04.3-live-server-amd64.iso.zsync</a></td><td align=3D"right">2025-08-0=
+7 10:34  </td><td align=3D"right">6.2M</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/ubuntu-24.04.3-live-server-amd64.list">ubuntu-24.=
+04.3-live-server-amd64.list</a></td><td align=3D"right">2025-08-05 23:54  <=
+/td><td align=3D"right"> 19K</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[TXT]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/ubuntu-24.04.3-live-server-amd64.manifest">ubuntu=
+-24.04.3-live-server-amd64.manifest</a></td><td align=3D"right">2025-08-05 =
+17:19  </td><td align=3D"right"> 21K</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/img.=
+png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://r=
+eleases.ubuntu.com/24.04/ubuntu-24.04.3-netboot-amd64.tar.gz">ubuntu-24.04.=
+3-netboot-amd64.tar.gz</a></td><td align=3D"right">2025-08-07 10:32  </td><=
+td align=3D"right"> 88M</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[TXT]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/ubuntu-24.04.3-wsl-amd64.manifest">ubuntu-24.04.3=
+-wsl-amd64.manifest</a></td><td align=3D"right">2025-08-05 17:00  </td><td =
+align=3D"right"> 16K</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/img.=
+png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://r=
+eleases.ubuntu.com/24.04/ubuntu-24.04.3-wsl-amd64.wsl">ubuntu-24.04.3-wsl-a=
+md64.wsl</a></td><td align=3D"right">2025-08-05 17:00  </td><td align=3D"ri=
+ght">361M</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/iso.=
+png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://r=
+eleases.ubuntu.com/24.04/ubuntu-24.04.4-desktop-amd64.iso">ubuntu-24.04.4-d=
+esktop-amd64.iso</a></td><td align=3D"right">2026-02-10 01:41  </td><td ali=
+gn=3D"right">6.2G</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/torr=
+ent.png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https=
+://releases.ubuntu.com/24.04/ubuntu-24.04.4-desktop-amd64.iso.torrent">ubun=
+tu-24.04.4-desktop-amd64.iso.torrent</a></td><td align=3D"right">2026-02-12=
+ 14:44  </td><td align=3D"right">496K</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/ubuntu-24.04.4-desktop-amd64.iso.zsync">ubuntu-24=
+.04.4-desktop-amd64.iso.zsync</a></td><td align=3D"right">2026-02-12 14:43 =
+ </td><td align=3D"right"> 14M</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/ubuntu-24.04.4-desktop-amd64.list">ubuntu-24.04.4=
+-desktop-amd64.list</a></td><td align=3D"right">2026-02-10 01:41  </td><td =
+align=3D"right"> 32K</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[TXT]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/ubuntu-24.04.4-desktop-amd64.manifest">ubuntu-24.=
+04.4-desktop-amd64.manifest</a></td><td align=3D"right">2026-02-10 01:26  <=
+/td><td align=3D"right"> 61K</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/iso.=
+png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://r=
+eleases.ubuntu.com/24.04/ubuntu-24.04.4-live-server-amd64.iso">ubuntu-24.04=
+.4-live-server-amd64.iso</a></td><td align=3D"right">2026-02-10 06:53  </td=
+><td align=3D"right">3.2G</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/torr=
+ent.png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https=
+://releases.ubuntu.com/24.04/ubuntu-24.04.4-live-server-amd64.iso.torrent">=
+ubuntu-24.04.4-live-server-amd64.iso.torrent</a></td><td align=3D"right">20=
+26-02-12 14:46  </td><td align=3D"right">254K</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/ubuntu-24.04.4-live-server-amd64.iso.zsync">ubunt=
+u-24.04.4-live-server-amd64.iso.zsync</a></td><td align=3D"right">2026-02-1=
+2 14:46  </td><td align=3D"right">6.3M</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/ubuntu-24.04.4-live-server-amd64.list">ubuntu-24.=
+04.4-live-server-amd64.list</a></td><td align=3D"right">2026-02-10 06:53  <=
+/td><td align=3D"right"> 19K</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[TXT]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/ubuntu-24.04.4-live-server-amd64.manifest">ubuntu=
+-24.04.4-live-server-amd64.manifest</a></td><td align=3D"right">2026-02-10 =
+00:42  </td><td align=3D"right"> 21K</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/img.=
+png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://r=
+eleases.ubuntu.com/24.04/ubuntu-24.04.4-netboot-amd64.tar.gz">ubuntu-24.04.=
+4-netboot-amd64.tar.gz</a></td><td align=3D"right">2026-02-12 14:45  </td><=
+td align=3D"right"> 92M</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[TXT]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/ubuntu-24.04.4-wsl-amd64.manifest">ubuntu-24.04.4=
+-wsl-amd64.manifest</a></td><td align=3D"right">2026-02-10 01:01  </td><td =
+align=3D"right"> 16K</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/img.=
+png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://r=
+eleases.ubuntu.com/24.04/ubuntu-24.04.4-wsl-amd64.wsl">ubuntu-24.04.4-wsl-a=
+md64.wsl</a></td><td align=3D"right">2026-02-10 01:01  </td><td align=3D"ri=
+ght">373M</td><td>&nbsp;</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/iso.=
+png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://r=
+eleases.ubuntu.com/24.04/ubuntu-24.04.5-live-server-amd64.iso">ubuntu-24.04=
+.5-live-server-amd64.iso</a></td><td align=3D"right">2026-09-09 09:12  </td=
+><td align=3D"right">3.8G</td><td>Server install image for 64-bit PC (AMD64=
+) computers (standard download)</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/torr=
+ent.png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https=
+://releases.ubuntu.com/24.04/ubuntu-24.04.5-live-server-amd64.iso.torrent">=
+ubuntu-24.04.5-live-server-amd64.iso.torrent</a></td><td align=3D"right">20=
+26-09-10 16:57  </td><td align=3D"right">304K</td><td>Server install image =
+for 64-bit PC (AMD64) computers (<a href=3D"https://help.ubuntu.com/communi=
+ty/BitTorrent">BitTorrent</a> download)</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/ubuntu-24.04.5-live-server-amd64.iso.zsync">ubunt=
+u-24.04.5-live-server-amd64.iso.zsync</a></td><td align=3D"right">2026-09-1=
+0 16:57  </td><td align=3D"right">7.6M</td><td>Server install image for 64-=
+bit PC (AMD64) computers (<a href=3D"http://zsync.moria.org.uk/">zsync</a> =
+metafile)</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/ubuntu-24.04.5-live-server-amd64.list">ubuntu-24.=
+04.5-live-server-amd64.list</a></td><td align=3D"right">2026-09-09 09:12  <=
+/td><td align=3D"right"> 25K</td><td>Server install image for 64-bit PC (AM=
+D64) computers (file listing)</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[TXT]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/ubuntu-24.04.5-live-server-amd64.manifest">ubuntu=
+-24.04.5-live-server-amd64.manifest</a></td><td align=3D"right">2026-09-09 =
+07:37  </td><td align=3D"right"> 23K</td><td>Server install image for 64-bi=
+t PC (AMD64) computers (contents of live filesystem)</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/img.=
+png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://r=
+eleases.ubuntu.com/24.04/ubuntu-24.04.5-netboot-amd64.tar.gz">ubuntu-24.04.=
+5-netboot-amd64.tar.gz</a></td><td align=3D"right">2026-09-10 16:56  </td><=
+td align=3D"right"> 98M</td><td>Netboot tarball for 64-bit PC (AMD64) compu=
+ters (filesystem archive)</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[TXT]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/ubuntu-24.04.5-wsl-amd64.manifest">ubuntu-24.04.5=
+-wsl-amd64.manifest</a></td><td align=3D"right">2026-09-08 00:19  </td><td =
+align=3D"right"> 16K</td><td>WSL image for 64-bit PC (AMD64) computers (con=
+tents of live filesystem)</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/img.=
+png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://r=
+eleases.ubuntu.com/24.04/ubuntu-24.04.5-wsl-amd64.wsl">ubuntu-24.04.5-wsl-a=
+md64.wsl</a></td><td align=3D"right">2026-09-08 00:19  </td><td align=3D"ri=
+ght">371M</td><td>WSL image for 64-bit PC (AMD64) computers (standard downl=
+oad)</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/iso.=
+png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://r=
+eleases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso">ubuntu-24.04.5=
+.1-desktop-amd64.iso</a></td><td align=3D"right">2026-09-14 23:20  </td><td=
+ align=3D"right">5.8G</td><td>Desktop image for 64-bit PC (AMD64) computers=
+ (standard download)</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/torr=
+ent.png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https=
+://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso.torrent">ub=
+untu-24.04.5.1-desktop-amd64.iso.torrent</a></td><td align=3D"right">2026-0=
+9-15 19:11  </td><td align=3D"right">466K</td><td>Desktop image for 64-bit =
+PC (AMD64) computers (<a href=3D"https://help.ubuntu.com/community/BitTorre=
+nt">BitTorrent</a> download)</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso.zsync">ubuntu-=
+24.04.5.1-desktop-amd64.iso.zsync</a></td><td align=3D"right">2026-09-15 19=
+:10  </td><td align=3D"right"> 13M</td><td>Desktop image for 64-bit PC (AMD=
+64) computers (<a href=3D"http://zsync.moria.org.uk/">zsync</a> metafile)</=
+td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[   ]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.list">ubuntu-24.04=
+.5.1-desktop-amd64.list</a></td><td align=3D"right">2026-09-14 23:20  </td>=
+<td align=3D"right"> 30K</td><td>Desktop image for 64-bit PC (AMD64) comput=
+ers (file listing)</td></tr>
+<tr><td valign=3D"top"><img src=3D"https://releases.ubuntu.com/cdicons/list=
+.png" alt=3D"[TXT]" width=3D"22" height=3D"22"></td><td><a href=3D"https://=
+releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.manifest">ubuntu-2=
+4.04.5.1-desktop-amd64.manifest</a></td><td align=3D"right">2026-09-14 19:5=
+0  </td><td align=3D"right"> 63K</td><td>Desktop image for 64-bit PC (AMD64=
+) computers (contents of live filesystem)</td></tr>
+   <tr><th colspan=3D"5"><hr></th></tr>
+</tbody></table>
+</div></div></div></div>
+<footer class=3D"p-footer">
+  <div class=3D"row">
+    <p><small>=C2=A9 2025 Canonical Ltd. Ubuntu and Canonical
+      are registered trademarks of Canonical Ltd.</small></p>
+    <nav class=3D"p-footer__nav">
+      <ul class=3D"p-footer__links">
+        <li class=3D"p-footer__item">
+          <a class=3D"p-footer__link" href=3D"https://www.ubuntu.com/legal"=
+><small>Legal
+           information</small></a>
+        </li>
+        <li class=3D"p-footer__item">
+          <a class=3D"p-footer__link" href=3D"https://bugs.launchpad.net/ub=
+untu-cdimage/+filebug">
+           <small>Report a bug on this site</small></a>
+        </li>
+      </ul>
+      <span class=3D"u-off-screen">
+        <a href=3D"https://releases.ubuntu.com/24.04/#">Go to the top of th=
+e page</a>
+      </span>
+    </nav>
+  </div>
+</footer>
+
+</body></html>
+------MultipartBoundary--ejdI7i9dSQqA4882WstaZ0W1Sb6aHJcJe32J7j2RVZ----
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Location: https://releases.ubuntu.com/cdicons/img.png
+
+iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAYAAADEtGw7AAAEHElEQVR4nGJgoBEAAAAA//+iGQIA
+AAD//2TKsQ2AMBAEwTshvgSXgANS+q+AiPBL+BpsloAEiXBHa0myvbTWjt63fYx5W5b8n4FvCV4D
+FBFrZl5VdQLzAQAA//9iYGBgYGBhYWF3d3fP//37939KsLu7ez4LCws7AwMDAwAAAP//LMPJDcAw
+CEXBxwcacF2+0X8bkeV4ySUjjQAys1VVjwjgYjIk4R5/R+6YhAH3HPberHcx52Q8g4igqnpmNoAP
+AAD//zTQwQ3AIAwEwfWJ1EAHRvTfVBoIyoczjyglzDQgJPXMMZ+1ABMhFAGhX01QbPvrMOzaVBW2
+sc31NjLHlNSB+wAAAP//PNGxDYAwDETRO4smLJAmDlb2n4ZhYhCSTRHEAq/4fzMzlrIP1Vaf6waF
+IAUgIesAkgtLxIfl3zYyEJGY7lBttfdjuM/zBQAA//800cEJACAMA8BUHCETSH/uv1RWKBgfVfLK
+JwRuSIrMtUlOB+Bm6dg471UPAT7f/JUWRFWB5MxcW1JcAAAA//9MkCESADEQwpgTiL6E/78O0cKJ
+Fa2OSCaf7SVJJJ+CzMcEzUELpLm8GWGLTAnO3iAJSbK9fgAAAP//PNJBEQAwCAPBlImHKsAB+NeV
+D/RBWwd7mZDkjkiXhK6aTc1GshZ6fjbArivFL0C/PkASItJJ7gMAAP//PJIhDgAwDALbZIZHVKH2
+/98hyETJFI7kLncADMkrKWV3tb2bbrtD/UXl2A7N6pBUJC+AeQAAAP//TJOxDcAwDMPotCfES37Q
+/2d1L4S6gzNk4C4K4C1pZc7X9jOuARUEQUQvhuLrZPqObVAHOxdskzlL0voBAAD//2Lk4uJS+fr1
+622y8i0OwMnJaQgAAAD//1TSsQ3AIBAEwT0LIVEEvbgA1/+NkBDc844JpoNptr+IYK2FJMYY9N6p
+FJJ4Gthm7329tU1mXqqKOSfnnPcHAAD//2KC2QLz0p49exi0tLQY8jZpMuRu1GDQ0NBg2LFjBwMj
+IyPc0L9//yIlQdQggQEAAAAA//9iYWRk3D5jxowcfn5+ZSYmJoalS5cx/Pv3jyGkAqJgdyUDw9Qp
+0xg+ffrE8OfPHxQDYQ6CiTExMTF8/PjxLiMj43YAAAAA//9i+f//v2tGRoYyLCgEBAQYSkpKGNZ0
+IFJedk4Wg52dHdzFyEECc/0/aFKVlJRUnj9/visAAAD//2L5//8/MwMDAwMvLy8DAwMDg7u7O4O7
+uzvCT36kR96/f/+YAQAAAP//Yvn9+/eWwMBAEUFBQeF///79Z2RELYgZGRkxwg85GJBpJiYmxvfv
+37/98+fPFgAAAAD//2JkYGBgYmBgYIbSqCaQDhgZGBj+MTAw/AUAAAD//6LQHNwAAAAA//+iGQIA
+AAD//wMAehsz0L92hUgAAAAASUVORK5CYII=
+
+------MultipartBoundary--ejdI7i9dSQqA4882WstaZ0W1Sb6aHJcJe32J7j2RVZ----
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Location: https://releases.ubuntu.com/cdicons/iso.png
+
+iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAYAAADEtGw7AAAABHNCSVQICAgIfAhkiAAAABl0RVh0
+U29mdHdhcmUAd3d3Lmlua3NjYXBlLm9yZ5vuPBoAAAUPSURBVDiNjdVPiJ1XGcfx73Pe8973/r+Z
+STLNTJqZsZ3WYEwwqWKolNhSg4uq7c6NIlJKQXSfLry5gnUQi5QJil0UsxShOAoupAujqBGkbYwN
+RWiTqZlM7vy7//+97znncZFJaZBSD/yW58Oz+PE8oqp83Gs0GoVSqfR5QAaDwd/r9frw4/7IR8EX
+Lrz81IGDB34wNTU1Xyjkq5VyORaEwWCUpWnW7fZ66xsb699//vnvrP5fcKPRKNx/ZO61hx564Gyt
+VjXeB1CwUYy1MZGJKBQKFAslNjeb4e1r1/547Z13nqrX66OPhFdWVr4wd3jmt4cPz06naYoxhshY
+jFhim2CtwUYx5XKZXJxgjKAoV/91tfP+jRtf+/Zzz126a5kPTZpfWLz/dwsLR6b7/T5pmpKlDu8C
+wSlpqrjU411A1OCdJwTFSMSpk6dqC4uLq41GI/8/8NLSJ1YffHBxKssy4jhGFYJXvAtkWQAVnFNC
+ELxTQgDvFA13cvz4idrxY8d+fw/8yis/e/qTR5eeDCFgrcXamNjm8EGZTDy9Xp9Br8PWVofRMCNN
+Pd4BCCEoznmccywszJ+5ePHiMx/Ahw7NLs/MzBhrLXF8B7U2h8sCuzsder0RTgOTieIc9PsTxuOM
+NA30BiO6vQFZ5pg7PGdqtfIygAWo1iqHAKy1hKAEb5hMAqNRiuIIGuj1IuczSwjWpk7o73TI5Qz5
+Qo4kMYgD4w3FYvE+gEhEpk+cOPZCtVo1qhAChGDod4dMxh4Vz0639fbajXc/t71766fdweCJnK3M
+tjttgghJkgMEiQIIZOnEvvrqL39u9+/f9/j09JS9My24DIwIzlmQEuNRlu00N79Ur9c39trz5IGp
+Q7eDFOL+MKVYdmBAnCDGU6nW7NRU9YtWRPLWWmwc450QPAQfUS7lqVYj3H0Vc2ON9EPd98Wik+Gk
+jw8FJk4h80gcYULAa0DE5O32dusPrVbb12r7ohBDsQRioN0xdFog5mA0M7O42mg0vgzI0tKnXz8y
+X7M319dxwSCakjqLmYCI0mrvut3d9uuiqvz1b5e6Jz9zsjIZO8bjjOHQMxw5BkOHd4pPh2w330tz
+RZW52X1xnEvY2lkn0wgjB1GbQ6KEQmLYunW9+/RXvlqzAP3B6HYU2UocG4KPkBJEcUBJGY9GTIYZ
+RHHOux6bzVskBSHJJ9jgGWdtCPtQgaB5+v3h5gc93t7c/cnNmzc1ji1JEmOtJZKIfD5PsVhATCCf
+j4lMnlxcRCTDuwEaMoQUSFHNaDa3dTQcv3TPElr9zWv/OHv27COqljQNjMfKYOLJJhn97jbqh6gO
+CD4F7TLxQzLnUZNHpYpGef7z3tobz37rm4/csyveunL1iTfffGsggI0iIivENsKrEsUxxlpMFGNz
+EUQJxpRASjhvUZTmxu3B+tr1x+96FkBEIoAkSb5nbe7C0aOfKsSxxasiooiNMSYh+IB6RWzAiEFC
+hojS3Nga/fPKtRde+vFy+fz58wB9UVVEpAxUgMr8/Pzsiy8u/+LRRx97uFLdL53+mOEoxYcR6sYE
+HeOyIUE9u+2WvvvvtevLP/zRdzc2NppAby+tu7DZg6tACSidO3fu66dOfvYbpXK1mi9NJUmpatCU
+TnszdDs7Wb/X6V554+qvV1Ze/hUw2EsHaKnq+J4LIiICREACFPaSO3369PxjZ86cCQHzlz9f+tPl
+y5ffBzJgDAyBCZCqarhr/Re/Dai0typVtAAAAABJRU5ErkJggg==
+
+------MultipartBoundary--ejdI7i9dSQqA4882WstaZ0W1Sb6aHJcJe32J7j2RVZ----
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Location: https://releases.ubuntu.com/cdicons/torrent.png
+
+iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAYAAADEtGw7AAAABHNCSVQICAgIfAhkiAAAABl0RVh0
+U29mdHdhcmUAd3d3Lmlua3NjYXBlLm9yZ5vuPBoAAAScSURBVDiNhZVBbFxHGcd/38y8XdfetXft
+ZNeJm0S166RGEChB5VAhVYIbIiqHiEqIQ6KIgy3ErccekLhbooIbHCsFpWqEBChIUEQKbRAUpXaa
+EFWQhrZxSJzYeevdffPm+3rYzeKCK0Z6Guk9ze/9v//3nxkxM/Yav/r1L3/Rnm0/I4gBGAZqqBlm
+hppiapgqaiq3bn2w9sK3Xvjqo/VhTyrQbrePv34lb5XJYWYYkJIy+AmDdwZ5p8+p5xq09u9f2r3e
+fRoYIUsKPgR88Djv8SEgzoM4DEERihL6/YRhYXl5Wf6vYkFCr0gYER1aoDqwIanR60c2Nne492CH
+/EQFp8mXZTkB5CPw6urqBLD4CGpmYye+9MVK2d8hJhkClZSMfpn4x0af+w/jIwF0C6NWER9jnPwE
++PNfOP7W/tbsYqmGAGoAmn3jK03MdOCpKmA4gctvv8crb/6n6d2Y0RjHl2VZ/4QVU1NTM69dul1R
+c6gy6DgMyk8MU2D0epFvf63BgXYD5+6PwHkv4ZquOlQ8aN7q6qoTkQAC4kAGs5mAyUDtsIqYjFhE
+HCAujJ4iKuIkM9Op3Yrr3nvfLRJlYpTTpDZsmvLgYZ/N7R4xJoo4TkoRET8QAfSj4Z2nWq22R2Az
+qzsnoduHQhNJDRumoNONfHg3J5aD/DoRkjoyD88uVXBuEKpWM8N5h4jsG4FjjJPiJOsVSjcO/FU1
+HuQ9tvICEJzzIz87pWei6nluyRgbrw5FJN678f5WUr26G1x3zmV5r6RXCikZW50+sVTE/W/Mtzsl
+lbGSH7/8E0Scee//aaa/8yH89NXzr74xAovItCp+q6N0CqVMBjjE7b0pu30jq2ccPXbUbt+5fe8v
+l//6yunTpw/Mzc197/z5898NIfy72+2+HJyTVlTICzA8u6rec/RLIwSPcy4uHTsWPvPU0hnvXX/9
+6tq9t968/OzKysrBEMKPQlbJZitBeP7LdUQGmcWMlEpi7FGtTowOHYAnWhnOlzQb05XZ2dlKfapG
+vt3h4KGDR4oiXtra2roxMzPz8/Bw++Fv3l1/9/uH624ylklSjJUylT6hopbQcmNwkqmCCLdvGtce
+bNNoNgjBU6uN08l3SDFRq9eqZ8+e/QFwXcyMlZWV6c3NzZlr1659c/7J+R9OTdZDq90aHY1/v34d
+TbCvtc+OLi7awuK8TdZrJiKIiCGYiGN97er9N/7wp7lz586lABCycCirZM+02+2JWm3io/knF+bE
+OdGURJPaZ49/jrV31u9e+duVP2rSahlT98iRIwrInTt3Xrt48eKfAcbGxu5fuHAhAciZM2fqT594
++sYT84fb2GD7wnDedblkIRCCp4iRtXfWN17/7e8XT548+djMzMzPTp069fX/bnJoTje/02w22hsf
+3qWIBWbDW8IMEQGDanUMNWXssQpFr+TxucfbCwsLl8zsbefci3ulJxw6PPe8mSHOaE5PUhZp9NGA
+rJKR5x1EhPbsfj649REhOCbq47K8vPySmb2/JzjPOwcajca/cJB3Ok5VHYZTVQ/mrGNOxJlzojdv
+3kpOnO30uqlarbhPgwJ8DMAkhEDy6qbPAAAAAElFTkSuQmCC
+
+------MultipartBoundary--ejdI7i9dSQqA4882WstaZ0W1Sb6aHJcJe32J7j2RVZ----
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Location: https://releases.ubuntu.com/cdicons/folder.png
+
+iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAYAAADEtGw7AAAABHNCSVQICAgIfAhkiAAAABl0RVh0
+U29mdHdhcmUAd3d3Lmlua3NjYXBlLm9yZ5vuPBoAAAKJSURBVDiNtZS/a2RVFMc/574fmVUWZAJB
+oyDYprGwFrEU0UbSbGFlryBYDqks/AMCW6fdwtZqexFUgthYrMUU62azyc7Me/fHOcdiksckO4HM
+Qr5wuZfz3v287z3vniPuzl0o3An1LsH15WJ/f7/a29trbnivTCaTsglYLnN8eHj413g83lZV3J3L
+uLvT930/nU6/nkwmjzd2vL29/aaZ7ZRSyDljZqgqqspoNAL4Brg1eHB8dHT0j5l9EGOklDIMM8PM
+SClN3f24bVvMjBCWv0dEmM1mvx8cHPyw1nFKSS9mUkqUUlDVwbm774rIrohQ1zV1XVNVFU3TMJ/P
+3wPWg2OMKYTAk1Phv+7+4NTcwJ3hup8tXYoIEgJVEBb9ztuffPfoJwA3P1t08ccB3Pe9Nk3DefUO
+H3/6If3yALfVGPge4OT05cnPj/9+uOo4iwhNU/P0LDKPG4EByMWoVSPwfADnnIuI0I4asm5e5uZO
+UgO1+OvDB2WovBhjNjO2tkZktY2gak4XlbYKpKxzWCnpGGNJRambmtv2JXcnF6NLigNNHehinsPV
+W5HrLAQC1RqAORcVuTy22jK2qiAw6/LsFXBVAvfCsl0Uc1RtLeAmiQgvF+n8CjilpGigoSL2hdfp
+0mrOor+Wipxzdh+hDiYXwRX6TR/ylYd9UlK2sytgVc3mLX0RHFu78RXgNXW9Yu7TASwi4bPPv8il
+3Ifz7rXSAHB68uLpsyfHv4h8FcTdEZE3xjvv7r7/0Zffaikj1dRaKa2WvKUlN2rammmLe4WIhlCl
+KlQp1E0OVR2rul3k5q3j+bN//5j+9uhP4PnQNkVEgApogS3g3sUYrawFSEAPdNfmBCR3N4D/AZsJ
+qkXg1xuEAAAAAElFTkSuQmCC
+
+------MultipartBoundary--ejdI7i9dSQqA4882WstaZ0W1Sb6aHJcJe32J7j2RVZ----
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Location: https://releases.ubuntu.com/cdicons/list.png
+
+iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAYAAADEtGw7AAAABHNCSVQICAgIfAhkiAAAABl0RVh0
+U29mdHdhcmUAd3d3Lmlua3NjYXBlLm9yZ5vuPBoAAAG3SURBVDiNjVXBbuowEJzdNRHSS1WRcOSA
++sSl/Q/UP+EjufSEqgp+hQKR3gG97PZQHNmOTbuStbblzI5nbIe22+1huVz+JSIjIphZ1FR11E8y
+7ff7981m84og3GKxeGLmR1WFcw5mBiICEQHAKKfBzFitVs/pvCMiMPMAaGbo+z4L7sOPRaRY0JnZ
+UNkXuFwuEXAK6Ptt294HDpkx86+k8GuY+XfAKWiOebjDIuOUQQ68JEWpKACwmeF0OmWBSxKlzfsU
+MVZVNE0THbNUihLjkr5AonH48U8G/iTFyDx/y0IAERnY+bWhNEUpUgZVVUXjuq4xnU6L7LLA4Y3z
+TOq6Hpl1vV5HklRVNdphBHw8HjGbzYbq5/M5Mienp4hgPp+XNVZVtG07VM0ZVjLSPwG54NSoMOfm
+c9c+y7hUMRdEhMlkMpyUHIkBODwVPjvnRuYxM0RkeNHCn8FdxuGCpmmiLYc5XHdvt87Moofes85p
+mAMtMt7tdh9d172YGfd9L2YmqsphNjNiZiMiZeb+1pSZexH5fzgc3tbrdQRMyakQAH8APABobm2G
+7+e1A3AG8HnLHYB/VqD8BakU/YS32PH4AAAAAElFTkSuQmCC
+
+------MultipartBoundary--ejdI7i9dSQqA4882WstaZ0W1Sb6aHJcJe32J7j2RVZ----
+Content-Type: image/gif
+Content-Transfer-Encoding: base64
+Content-Location: https://releases.ubuntu.com/icons/back.gif
+
+R0lGODlhFAAWAMIAAP///8z//5mZmWZmZjMzMwAAAAAAAAAAACH+TlRoaXMgYXJ0IGlzIGluIHRo
+ZSBwdWJsaWMgZG9tYWluLiBLZXZpbiBIdWdoZXMsIGtldmluaEBlaXQuY29tLCBTZXB0ZW1iZXIg
+MTk5NQAh+QQBAAABACwAAAAAFAAWAAADSxi63P4jEPJqEDNTu6LO3PVpnDdOFnaCkHQGBTcqRRxu
+WG0v+5LrNUZQ8QPqeMakkaZsFihOpyDajMCoOoJAGNVWkt7QVfzokc+LBAA7
+
+------MultipartBoundary--ejdI7i9dSQqA4882WstaZ0W1Sb6aHJcJe32J7j2RVZ----
+Content-Type: image/gif
+Content-Transfer-Encoding: base64
+Content-Location: https://releases.ubuntu.com/icons/blank.gif
+
+R0lGODlhFAAWAKEAAP///8z//wAAAAAAACH+TlRoaXMgYXJ0IGlzIGluIHRoZSBwdWJsaWMgZG9t
+YWluLiBLZXZpbiBIdWdoZXMsIGtldmluaEBlaXQuY29tLCBTZXB0ZW1iZXIgMTk5NQAh+QQBAAAB
+ACwAAAAAFAAWAAACE4yPqcvtD6OctNqLs968+w+GSQEAOw==
+
+------MultipartBoundary--ejdI7i9dSQqA4882WstaZ0W1Sb6aHJcJe32J7j2RVZ----
+Content-Type: text/css
+Content-Transfer-Encoding: quoted-printable
+Content-Location: cid:css-351b29f5-6d68-4334-b38f-359b9561ae95@mhtml.blink
+
+@charset "utf-8";
+
+.p-strip--image { background-image: url("https://assets.ubuntu.com/v1/775cc=
+62b-vanilla-grad-background.png"); background-position: 75% 25%; }
+
+.p-table-wrapper { overflow-x: scroll; }
+
+table { min-width: 984px; width: 100%; }
+
+th[colspan=3D"5"], th[colspan=3D"4"] { display: none; }
+
+th:first-child, td:first-child { vertical-align: inherit; width: 5%; }
+
+th:nth-of-type(2), td:nth-of-type(2) { width: 20em; }
+
+th:nth-of-type(3), td:nth-of-type(3) { width: 12em; }
+
+th:nth-of-type(4), td:nth-of-type(4) { width: 6em; }
+
+th:nth-of-type(5), td:nth-of-type(5) { }
+------MultipartBoundary--ejdI7i9dSQqA4882WstaZ0W1Sb6aHJcJe32J7j2RVZ------

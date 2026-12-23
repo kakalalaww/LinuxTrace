@@ -1,0 +1,180 @@
+# LinuxTrace
+
+**基于 Linux Audit 与状态快照的配置变更追踪及故障关联分析系统**
+
+《Linux 管理与应用》期末大作业项目（福建师范大学 · 2024 级网络空间安全一班 · 刘欢 · 121122024034）
+
+> 核心问题：**一次配置修改有没有真正生效？它能否解释用户看到的故障？**
+>
+> LinuxTrace 在一台独立 Ubuntu 24.04 实验虚拟机上，把「磁盘配置版本 → 发布/重载动作 → 运行侧生效证据 → 业务健康结果」分开观测，围绕独立 Nginx 实例（18080→18081 备选，反向代理到 19090 的后端）产生真实配置变更、服务/端口/进程、Audit 身份、Nginx 日志、HTTP 探针与可选 eBPF bind 证据，用可解释规则给出候选原因排序、反证、缺失证据和恢复动作。
+
+**当前完成状态（以 2026-12-23 实测为准）**
+
+| 里程碑 | 状态 | 说明 |
+|---|---|---|
+| M0 环境/独立服务 | ✅ 已在 VM 实测 | Ubuntu 24.04.5、6.8.0-163、2 vCPU/7.7 GiB/19G；独立 lt-nginx/lt-backend/collector/web/可选 BPF 全部 systemd 化并 active |
+| M1 最小 CLI 演示 | ✅ | S02/S03、差异、端口、探测、恢复均已真实通过 |
+| M2 Audit/版本/日志/持久化 | ✅ | 内容+元数据双轨快照、Audit 记录归并、Nginx error.log/journal 游标、SQLite WAL 幂等；S10–S12 通过 |
+| M3 关联/故障生命周期/恢复保护 | ✅ | S01–S14 全部有自动断言并单次真实通过；独立状态重置后正式 REPEAT 结果见 docs/EXPERIMENTS.md 与 artifacts/runs.csv |
+| M4 Web/CLI/证据导出 | ✅ | 只读本地 Web（时间线/快照差异/故障详情/回放）、CLI、artifacts 证据包、导出脚本 |
+| M5 eBPF 增强 | ✅ 已实测 | C+libbpf 自编程序跟踪 sys_enter_bind/sys_exit_bind，按 lt-nginx cgroup 过滤；S03 捕获成功 bind，S05 捕获 5 次 ret=-98 EADDRINUSE；不改变评分排序，提升证据完整性 |
+| M6 复现/文档/报告/交付 | 🟡 | README/设计/实验/演示/参考/报告草稿已产出；**正式提交模板、当前学期通知与截止需向老师确认**（见文末「重要待确认」） |
+
+> 详细真实过程与失败记录：[docs/PROGRESS.md](docs/PROGRESS.md)，开发纪律：[AGENTS.md](AGENTS.md)。
+
+## 1. 一键开始（实验 VM 内）
+
+前提：仓库位于 /home/lh034/LinuxTrace（/opt/linuxtrace 指向它）；lh034 可用 sudo。
+
+~~~bash
+cd /home/lh034/LinuxTrace
+sudo make setup                         # 建用户/目录/venv/配置/Audit 规则/systemd，构建 eBPF，重置基线并启动全部服务
+make doctor                             # 只读自检：必需/可选/服务/端口/BTF/审计规则
+make smoke                              # 服务、HTTP 契约、API、CLI 冒烟
+make status                             # 人类可读总览
+make scenario CASE=S03                  # 真实场景（会先在独立运行态重置后执行）
+sudo make acceptance REPEAT=3           # 正式 S01–S14 × 3，写 artifacts/runs.csv（约 5–7 分钟）
+make bpf-test                           # 从实测 artifacts 提取 eBPF 证据摘要
+make benchmark                          # 采集开销/吞吐基准（可选，见 EXPERIMENTS）
+make export                             # 脱敏交付/回放包到 artifacts/exports/
+~~~
+
+- **Web 只读查看（仅本机监听）**：在 Windows/WSL 做 SSH 本地转发，然后浏览器打开 http://127.0.0.1:18765 ：
+
+  ~~~powershell
+  ssh -N -L 18765:127.0.0.1:18765 lh034@192.168.41.159
+  ~~~
+
+  页面包含：总览卡片（业务/依赖探测、磁盘 vs 运行版本、采集健康、未关闭故障）、事件时间线（原始 payload 可展开）、配置版本与差异（含 Audit 操作身份）、故障分析（候选/分值/证据/反证/缺失）、只读回放。
+- **独立 Nginx 实例**（非发行版默认实例）：/usr/sbin/nginx -c /etc/linuxtrace-lab/nginx.conf -p /run/linuxtrace-lab/nginx/，systemd 单元 lt-nginx.service；**不要**用 systemctl reload nginx 或裸 nginx -s reload。
+- 端口：固定入口 127.0.0.1:18080，备选/新入口 127.0.0.1:18081，后端直连 127.0.0.1:19090，Web 127.0.0.1:18765。当前实测主机：2 vCPU / 7894 MiB / 根分区 19G（余约 10G）/ 时区 UTC（界面按 Asia/Shanghai 显示）。
+
+## 2. 系统架构
+
+~~~text
+ inotify (父目录)                       Audit (auditd key=linuxtrace_lab)
+        │                                          │
+        ▼                                          ▼
+ 稳定快照/对象库 (SHA-256 + uid/gid/mode)   多记录归并(auid/euid/pid/paths)
+        │                                          │
+        ├─────────── 事件标准化/去重/稳定ID/SQLite WAL ──────────┐
+        │                                          │              │
+ 服务/进程代际 (systemd + /proc)  端口 (ss)   HTTP 探针(entry/static/candidate/backend)   Nginx error.log/journal   eBPF bind(可选)
+        │                                          │              │
+        └──────────────────────┬───────────────────┘              │
+                               ▼                                  ▼
+                    规则关联引擎 (纯函数, 可回放)  ──► incidents/candidates/evidence (版本化修订)
+                               │
+                     ┌─────────┴──────────┐
+                     ▼                    ▼
+              只读 Web UI/API       CLI: status/events/incidents/replay/restore/action
+                                           │
+                                 Nginx -t 候选校验 → 备份 → 原子替换 → 重载 → 新 worker 代际验证 → 失败回滚
+~~~
+
+**四个维度严格分开：** 磁盘配置版本（快照）｜配置发布（check/reload/restore 动作）｜运行侧生效证据（新 worker 代际/端口迁移/权限立即生效）｜业务结果（HTTP 探针连续失败/恢复）。详见 [docs/DESIGN.md](docs/DESIGN.md)。
+
+## 3. 场景矩阵（实测）
+
+S01–S14 全部实现并在真实 VM 上运行；每个场景 setup → baseline → action → observe → assert → cleanup，默认每次 run 前重置运行态 DB（独立状态），证据归档到 artifacts/runs/<run_id>/。
+
+| ID | 场景 | 期望要点 |
+|---|---|---|
+| S01 | 仅保存相同内容 | 不生成重复内容版本、不报故障 |
+| S02 | 改 listen 未重载 | 新磁盘版本 config-0002；运行仍 18080；modified_unapplied；无故障 |
+| S03 | 成功切换 18080→18081 | 旧入口失败、新入口 200；listen_port_changed 100 强候选；恢复后 resolved |
+| S04 | 语法错误后检查 | nginx -t 失败被拦截；旧服务健康；发布域 invalid_configuration；无业务故障 |
+| S05 | 备用端口被占后重载 | 5 次 bind EADDRINUSE（日志+eBPF）；旧服务继续；publish_failed 单列；无业务故障 |
+| S06 | 上游改到未监听端口 | 入口 502、后端直连健康、日志 upstream connect failed；upstream_changed 100 |
+| S07 | 仅停止后端 | 代理 502 + 直连拒绝；backend_stopped 100；无配置变更；不归咎配置 |
+| S08 | 移除静态页读权限 | 仅 static 失败（403），入口仍健康；权限快照变化+拒绝日志；static_permission_changed 100 |
+| S09 | 无关备注 + 停后端 | 最近注释修改只 30 分/证据不足，backend_stopped 100 居首 |
+| S10 | rename 替换/删除/重建 | 记录 present→deleted→present；重建后继续监控；无故障 |
+| S11 | 采集中断期间修改 | 心跳缺口事件；对账快照 gap=true，发生时刻未知；Audit 保留真实写入时间；无虚构时间 |
+| S12 | 回放缺 Audit | 删除真实 S03 事件的 audit 来源后回放：排序不变、missing_sources=[audit,bpf]、操作者未知 |
+| S13 | 正常恢复 + 再尝试无效版本 | 正常恢复 applied+验证；无效快照候选 nginx -t 失败被拦截、原环境不变 |
+| S14 | 单次抖动 vs 连续失败 | 1 次失败探针不报故障；持续失败只开 1 条；恢复三次后 resolved |
+
+**状态/结果**：单次全量真实通过 14/14 且各场景 0 失败 assertions、cleanup ok（详见 docs/EXPERIMENTS.md 与 artifacts/runs.csv）。正式 REPEAT=3 结果以最终归档的 CSV 为准；若后续变化，以实际文件为准，不写预期数字。
+
+**实测重要发现（比原计划更细）：** Nginx SIGHUP 后若新监听端口 bind() 失败，master 会按约 500ms 间隔重试 5 次（约 2.5s，error.log 有 try again to bind() after 500ms / 最终 still could not bind()）。若占位进程在重试窗口内释放，Nginx 仍可能完成迁移；S05 测试因此让占位保持超过重试窗口再释放，并验证旧 worker 代际/旧入口全程健康。eBPF 实测也捕获到同一次重载的 5 次 ret=-98。
+
+## 4. 常用命令
+
+~~~bash
+# CLI（缺省读取 /etc/linuxtrace/config.json；也可 --config 或用 LINUXTRACE_CONFIG）
+./.venv/bin/linuxtrace status
+./.venv/bin/linuxtrace events --limit 30
+./.venv/bin/linuxtrace incidents                 # 列表
+./.venv/bin/linuxtrace incidents <incident_id>   # 候选/证据/反证/缺失
+./.venv/bin/linuxtrace replay --input tests/fixtures/port-change-no-audit.jsonl [--json]
+./.venv/bin/linuxtrace restore --snapshot config-0001 --dry-run
+sudo ./.venv/bin/linuxtrace restore --snapshot config-0001 --confirm   # 恢复仅 CLI；--dry-run 预览必先看
+sudo ./.venv/bin/linuxtrace action check
+sudo ./.venv/bin/linuxtrace action reload
+./.venv/bin/linuxtrace doctor
+./.venv/bin/linuxtrace collector run --once        # 调试用单周期
+./.venv/bin/linuxtrace web                         # 前台只读 Web（生产用 systemd）
+~~~
+
+### 目录
+
+~~~text
+src/linuxtrace/        config, storage, snapshots, nginx_semantics, actions, restore, overview, replay, cli
+  collectors/          inotify, audit, nginx error tail, journal, probes, service state/ports, bpf tail, collector main
+  correlation/engine.py  纯函数关联引擎（业务/发布候选、评分、反证、修订）
+  lab/                 backend, port_holder, nginx_config, scenarios（S01–S14 验收框架）
+  web/                 stdlib 只读 API + 原生 JS/CSS 前端（无 CDN）
+configs/               config.json, nginx 基线渲染, audit rules, systemd units
+deploy/                setup.sh / uninstall.sh / lab_up.sh / lab_down.sh
+bpf/                   bind_trace.bpf.c, bind_trace.c（loader）, Makefile
+tests/                 46 个离线 unittest + 真实 S03 导出回放 fixtures
+scripts/               doctor, smoke, bpf_test, benchmark, report, export
+docs/                  设计、实验、进度、工作纪律、演示、参考、工作量
+artifacts/runs/<run_id>/  environment/commands/events/expected/actual/assertions/metrics/probes + DB备份
+artifacts/screenshots/  真实界面截图（见 docs/WORKLOAD.md）
+artifacts/bench/       基准 CSV/摘要
+artifacts/exports/     脱敏交付包（make export）
+~~~
+
+## 5. 关键设计摘要
+
+- **稳定事件 ID 与幂等：** UNIQUE(boot_id, source, source_id)；游标与事件同事务；重复读取不制造重复事件；结果确定可回放。
+- **内容+元数据双轨快照：** SHA-256 内容对象 + uid/gid/mode/state；同内容重写不产生版本，chmod 仅元数据变化也成版。
+- **配置语义有限解析：** 只解析受控单文件直接的 listen 与 proxy_pass；不展开 include/变量，遇不支持结构仅展示原始 diff，明确不声称完整解析。
+- **业务故障：** 监控目标 entry（/health）与 static（/static/check.txt）；连续失败 ≥2 打开，连续成功 ≥3 恢复；单次抖动不触发；同目标持续失败合并为一条。
+- **发布失败（域 publish）单独处理：** nginx -t 非零 → config_check_failed；重载被绑定/应用阻塞 → publish_failed；与业务故障分开，S05 旧业务继续健康。
+- **证据计分（排序权重非概率）：** service_match +20、field_match +25、activation +20、independent_evidence +25、time_proximity +10；≥75 且有运行证据 = strong；50–74 待核实；缺运行证据不得强候选；明确反证/限定单独展示；并列保留规则稳定顺序。
+- **恢复保护：** 只允许 config 角色 + 精确路径；校验目标对象 sha、UTF-8、大小；拒绝符号链接/越界；当前磁盘必须匹配最新快照或显式期望 sha（并发保护）；候选先写同目录临时文件并 nginx -t；备份 → 原子替换 → reload → 新 worker 代际验证；失败立即回滚并再验证；二次失败保留现场；每次尝试写 action.restore。
+- **Web 只读/非 root：** lt-web 普通用户运行，仅 127.0.0.1 监听；无命令/恢复接口；CSP、无外部资源、全部动态文本用 textContent；只读 SQLite 连接。
+- **eBPF（可选、独立单元）：** tracepoint 上下文按本机 tracefs 实测 ABI；进入按线程 tid 存 sockaddr，退出按 tid 关联并清理；只记录 cgroup_filter 中 lt-nginx cgroup 的 bind；ringbuf 上报；loader 把 CLOCK_MONOTONIC 转为实时纳秒；报告 lost_events。无特权的普通运行不受影响。
+
+更多规则、状态机、表结构、边界见 [docs/DESIGN.md](docs/DESIGN.md)。
+
+## 6. 实验与证据
+
+- 场景设计、原始指标、失败样本与统计口径：[docs/EXPERIMENTS.md](docs/EXPERIMENTS.md)
+- 每个 run 的原始证据：artifacts/runs/<run_id>/（environment.json, commands.log, events.jsonl, expected.json, actual.json, assertions.json, metrics.csv, probes.csv, db.sqlite3, restore-backups/）。
+- 汇总表：artifacts/runs.csv；另有 artifacts/bench/、artifacts/bpf/、artifacts/screenshots/。
+- 工作量证据（功能→文件→测试→结果）：[docs/WORKLOAD.md](docs/WORKLOAD.md)。
+- 五分钟课堂讲解词：[docs/DEMO.md](docs/DEMO.md)。
+
+## 7. 限制与诚实声明
+
+- **作业通知/模板未确认：** 文件夹里的是 25-26-1 往届 PDF（截止 2026-01-14）；本报告/文档不把它当 24 级正式要求。当前正式通知、学生实验报告格式 - 期末大作业.doc 模板、当前截止日期、班级打包命名、AI 辅助/开源政策仍需向老师/学委确认后才能最终提交。见 [docs/REFERENCES.md](docs/REFERENCES.md) 与根目录研判报告。
+- **单机、单实例、单后端、单静态页**；不支持任意 Nginx 语法树、include/变量展开、多租户、跨机同步、全系统自动恢复。
+- eBPF 仅 x86_64、需 BTF/tracefs/root；验证环境为 6.8.0-163-generic。未在所有发行版/内核验证。
+- 当前结果来自一台 2 vCPU 的 VMware Ubuntu 24.04.5 实验 VM；基准结果不代表生产性能，正式报告前不预设漂亮数字；若基准时长较计划缩短会在 EXPERIMENTS 中注明。
+- Audit/日志/时间语义在文档中区分了事件发生时间、采集时间、检测时间；S11 对账发现的时间不假装等于真实修改时间。
+- 本项目由 AI 编程助手按用户授权与计划书辅助开发；真实环境操作/运行/验证均来自该实验 VM，详细过程见 PROGRESS；提交前请确认课程对 AI 辅助的规则并如实披露。
+- **凭据：** 原始计划书含明文 VM 口令；该口令未写入仓库/脚本/文档/导出。提交前请删除原计划书中的凭据，见研判报告。
+
+## 8. 清理/卸载
+
+~~~bash
+sudo make lab-down                # 停服务，保留 DB/证据/日志
+sudo bash deploy/uninstall.sh     # 移除单元/audit 规则/项目文件（默认保留 /var/lib/linuxtrace）
+LT_PURGE_STATE=1 sudo bash deploy/uninstall.sh   # 连状态目录一起删
+~~~
+
+deploy/uninstall.sh 只删除本项目单元、我们添加的 audit key 规则、项目路径；不删除仓库、artifacts，不影响系统无关审计策略。卸载后可重新 sudo make setup 复现。

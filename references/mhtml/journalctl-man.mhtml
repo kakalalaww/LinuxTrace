@@ -1,0 +1,1618 @@
+From: <Saved by Blink>
+Snapshot-Content-Location: https://www.freedesktop.org/software/systemd/man/latest/journalctl.html
+Subject: journalctl
+Date: Wed, 23 Dec 2026 06:45:42 GMT
+MIME-Version: 1.0
+Content-Type: multipart/related;
+	type="text/html";
+	boundary="----MultipartBoundary--aXyK61fXXaCzAi2jKeNUyBNZBNKPW5vjJ8Zu3z34PN----"
+
+
+------MultipartBoundary--aXyK61fXXaCzAi2jKeNUyBNZBNKPW5vjJ8Zu3z34PN----
+Content-Type: text/html
+Content-ID: <frame-F6301AF71BD0A4A385403C56E7455ED0@mhtml.blink>
+Content-Transfer-Encoding: quoted-printable
+Content-Location: https://www.freedesktop.org/software/systemd/man/latest/journalctl.html
+
+<html><head><meta http-equiv=3D"Content-Type" content=3D"text/html; charset=
+=3DUTF-8"><link rel=3D"stylesheet" type=3D"text/css" href=3D"cid:css-f330e9=
+e5-b56c-416c-9fcc-1be5ee060d82@mhtml.blink" /><title>journalctl</title><met=
+a name=3D"generator" content=3D"DocBook XSL Stylesheets Vsnapshot"></head><=
+body><a href=3D"https://www.freedesktop.org/software/systemd/man/latest/ind=
+ex.html">Index </a>=C2=B7
+  <a href=3D"https://www.freedesktop.org/software/systemd/man/latest/system=
+d.directives.html">Directives </a><span style=3D"float:right"><select id=3D=
+"version-selector"><option value=3D"devel">systemd devel</option><option se=
+lected=3D"" value=3D"263">systemd 263 (latest stable)</option><option value=
+=3D"262">systemd 262</option><option value=3D"261">systemd 261</option><opt=
+ion value=3D"260">systemd 260</option><option value=3D"259">systemd 259</op=
+tion><option value=3D"258">systemd 258</option><option value=3D"257">system=
+d 257</option><option value=3D"256">systemd 256</option><option value=3D"25=
+5">systemd 255</option><option value=3D"254">systemd 254</option><option va=
+lue=3D"253">systemd 253</option><option value=3D"252">systemd 252</option><=
+option value=3D"251">systemd 251</option><option value=3D"250">systemd 250<=
+/option><option value=3D"249">systemd 249</option><option value=3D"248">sys=
+temd 248</option><option value=3D"247">systemd 247</option></select></span>=
+<hr><div class=3D"refentry"><a name=3D"journalctl"></a><div class=3D"titlep=
+age"></div><div class=3D"refnamediv"><h2>Name</h2><p>journalctl =E2=80=94 P=
+rint log entries from the systemd journal</p></div><div class=3D"refsynopsi=
+sdiv"><h2>Synopsis</h2><div class=3D"cmdsynopsis"><p><code class=3D"command=
+">journalctl</code>  [OPTIONS...] [MATCHES...]</p></div></div><div class=3D=
+"refsect1"><a name=3D"id-1.5"></a><h2 id=3D"Description">Description<a clas=
+s=3D"headerlink" title=3D"Permalink to this headline" href=3D"https://www.f=
+reedesktop.org/software/systemd/man/latest/journalctl.html#Description">=C2=
+=B6</a></h2><p><span class=3D"command"><strong>journalctl</strong></span> i=
+s used to print the log entries stored in the journal by
+    <a href=3D"https://www.freedesktop.org/software/systemd/man/latest/syst=
+emd-journald.service.html#"><span class=3D"citerefentry"><span class=3D"ref=
+entrytitle">systemd-journald.service</span>(8)</span></a>
+    and
+    <a href=3D"https://www.freedesktop.org/software/systemd/man/latest/syst=
+emd-journal-remote.service.html#"><span class=3D"citerefentry"><span class=
+=3D"refentrytitle">systemd-journal-remote.service</span>(8)</span></a>.
+    </p><p>If called without parameters, it will show the contents of the j=
+ournal accessible to the calling
+    user, starting with the oldest entry collected.</p><p>If one or more ma=
+tch arguments are passed, the output is filtered accordingly. A match is in=
+ the
+    format "<code class=3D"literal">FIELD=3DVALUE</code>", e.g. "<code clas=
+s=3D"literal">_SYSTEMD_UNIT=3Dhttpd.service</code>", referring to
+    the components of a structured journal entry. See
+    <a href=3D"https://www.freedesktop.org/software/systemd/man/latest/syst=
+emd.journal-fields.html#"><span class=3D"citerefentry"><span class=3D"refen=
+trytitle">systemd.journal-fields</span>(7)</span></a>
+    for a list of well-known fields. If multiple matches are specified matc=
+hing different fields, the log
+    entries are filtered by both, i.e. the resulting output will show only =
+entries matching all the specified
+    matches of this kind. If two matches apply to the same field, then they=
+ are automatically matched as
+    alternatives, i.e. the resulting output will show entries matching any =
+of the specified matches for the
+    same field. Finally, the character "<code class=3D"literal">+</code>" m=
+ay appear as a separate word between other terms
+    on the command line. This causes all matches before and after to be com=
+bined in a disjunction
+    (i.e. logical OR).</p><p>It is also possible to filter the entries by s=
+pecifying an absolute file path as an argument. The
+    file path may be a file or a symbolic link and the file must exist at t=
+he time of the query. If a file
+    path refers to an executable binary, an "<code class=3D"literal">_EXE=
+=3D</code>" match for the canonicalized binary path
+    is added to the query. If a file path refers to an executable script, a=
+ "<code class=3D"literal">_COMM=3D</code>" match
+    for the script name is added to the query. If a file path refers to a d=
+evice node,
+    "<code class=3D"literal">_KERNEL_DEVICE=3D</code>" matches for the kern=
+el name of the device and for each of its ancestor
+    devices is added to the query. Symbolic links are dereferenced, kernel =
+names are synthesized, and parent
+    devices are identified from the environment at the time of the query. I=
+n general, a device node is the
+    best proxy for an actual device, as log entries do not usually contain =
+fields that identify an actual
+    device. For the resulting log entries to be correct for the actual devi=
+ce, the relevant parts of the
+    environment at the time the entry was logged, in particular the actual =
+device corresponding to the device
+    node, must have been the same as those at the time of the query. Becaus=
+e device nodes generally change
+    their corresponding devices across reboots, specifying a device node pa=
+th causes the resulting entries to
+    be restricted to those from the current boot.</p><p>Additional constrai=
+nts may be added using options <code class=3D"option">--boot</code>,
+    <code class=3D"option">--unit=3D</code>, etc., to further limit what en=
+tries will be shown (logical AND).</p><p>Output is interleaved from all acc=
+essible journal files, whether they are rotated or currently
+    being written, and regardless of whether they belong to the system itse=
+lf or are accessible user
+    journals. The <code class=3D"option">--header</code> option can be used=
+ to identify which files
+    <span class=3D"emphasis"><em>are</em></span> being shown.</p><p>The set=
+ of journal files which will be used can be modified using the <code class=
+=3D"option">--user</code>,
+    <code class=3D"option">--system</code>, <code class=3D"option">--direct=
+ory=3D</code>, and <code class=3D"option">--file=3D</code> options, see
+    below.</p><p>All users are granted access to their private per-user jou=
+rnals. However, by default, only root and
+    users who are members of a few special groups are granted access to the=
+ system journal and the journals
+    of other users. Members of the groups "<code class=3D"literal">systemd-=
+journal</code>", "<code class=3D"literal">adm</code>", and
+    "<code class=3D"literal">wheel</code>" can read all journal files. Note=
+ that the two latter groups traditionally have
+    additional privileges specified by the distribution. Members of the "<c=
+ode class=3D"literal">wheel</code>" group can
+    often perform administrative tasks.</p><p>The output is paged through <=
+span class=3D"command"><strong>less</strong></span> by default, and long li=
+nes are "truncated" to
+    screen width. The hidden part can be viewed by using the left-arrow and=
+ right-arrow keys. Paging can be
+    disabled; see the <code class=3D"option">--no-pager</code> option and t=
+he "Environment" section below.</p><p>When outputting to a tty, lines are c=
+olored according to priority: lines of level ERROR and higher
+    are colored red; lines of level WARNING are colored yellow; lines of le=
+vel NOTICE are highlighted;
+    lines of level INFO are displayed normally; lines of level DEBUG are co=
+lored grey.</p><p>To write entries <span class=3D"emphasis"><em>to</em></sp=
+an> the journal, a few methods may be used. In general, output
+    from systemd units is automatically connected to the journal, see
+    <a href=3D"https://www.freedesktop.org/software/systemd/man/latest/syst=
+emd-journald.service.html#"><span class=3D"citerefentry"><span class=3D"ref=
+entrytitle">systemd-journald.service</span>(8)</span></a>.
+    In addition,
+    <a href=3D"https://www.freedesktop.org/software/systemd/man/latest/syst=
+emd-cat.html#"><span class=3D"citerefentry"><span class=3D"refentrytitle">s=
+ystemd-cat</span>(1)</span></a>
+    may be used to send messages to the journal directly.</p></div><div cla=
+ss=3D"refsect1"><a name=3D"id-1.6"></a><h2 id=3D"Source Options">Source Opt=
+ions<a class=3D"headerlink" title=3D"Permalink to this headline" href=3D"ht=
+tps://www.freedesktop.org/software/systemd/man/latest/journalctl.html#Sourc=
+e%20Options">=C2=B6</a></h2><p>The following options control where to read =
+journal records from:</p><div class=3D"variablelist"><dl class=3D"variablel=
+ist"><dt id=3D"--system"><span class=3D"term"><code class=3D"option">--syst=
+em</code>, </span><span class=3D"term"><code class=3D"option">--user</code>=
+</span><a class=3D"headerlink" title=3D"Permalink to this term" href=3D"htt=
+ps://www.freedesktop.org/software/systemd/man/latest/journalctl.html#--syst=
+em">=C2=B6</a></dt><dd><p>Show messages from system services and the kernel=
+ (with
+        <code class=3D"option">--system</code>). Show messages from service=
+ of current user (with
+        <code class=3D"option">--user</code>).  If neither is specified, sh=
+ow all messages that the user can see.
+        </p><p>The <code class=3D"option">--user</code> option affects how =
+<code class=3D"option">--unit=3D</code> arguments are
+        treated. See <code class=3D"option">--unit=3D</code>.</p><p>Note th=
+at <code class=3D"option">--user</code> only works if persistent logging is=
+ enabled, via the
+        <code class=3D"varname">Storage=3D</code> setting in
+        <a href=3D"https://www.freedesktop.org/software/systemd/man/latest/=
+journald.conf.html#"><span class=3D"citerefentry"><span class=3D"refentryti=
+tle">journald.conf</span>(5)</span></a>.</p><p><a name=3D"v205"></a>Added i=
+n version 205.</p></dd><dt id=3D"-M"><span class=3D"term"><code class=3D"op=
+tion">-M</code>, </span><span class=3D"term"><code class=3D"option">--machi=
+ne=3D</code></span><a class=3D"headerlink" title=3D"Permalink to this term"=
+ href=3D"https://www.freedesktop.org/software/systemd/man/latest/journalctl=
+.html#-M">=C2=B6</a></dt><dd><p>Show messages from a running, local contain=
+er. Specify a container name to connect
+        to.</p><p><a name=3D"v209"></a>Added in version 209.</p></dd><dt id=
+=3D"-m"><span class=3D"term"><code class=3D"option">-m</code>, </span><span=
+ class=3D"term"><code class=3D"option">--merge</code></span><a class=3D"hea=
+derlink" title=3D"Permalink to this term" href=3D"https://www.freedesktop.o=
+rg/software/systemd/man/latest/journalctl.html#-m">=C2=B6</a></dt><dd><p>Sh=
+ow entries interleaved from all available journals, including remote
+        ones.</p><p><a name=3D"v190"></a>Added in version 190.</p></dd><dt =
+id=3D"-D DIR"><span class=3D"term"><code class=3D"option">-D <em class=3D"r=
+eplaceable"><code>DIR</code></em></code>, </span><span class=3D"term"><code=
+ class=3D"option">--directory=3D<em class=3D"replaceable"><code>DIR</code><=
+/em></code></span><a class=3D"headerlink" title=3D"Permalink to this term" =
+href=3D"https://www.freedesktop.org/software/systemd/man/latest/journalctl.=
+html#-D%20DIR">=C2=B6</a></dt><dd><p>Takes a directory path as argument. If=
+ specified, journalctl will operate on the
+        specified journal directory <em class=3D"replaceable"><code>DIR</co=
+de></em> instead of the default runtime and system
+        journal paths.</p><p><a name=3D"v187"></a>Added in version 187.</p>=
+</dd><dt id=3D"-i GLOB"><span class=3D"term"><code class=3D"option">-i <em =
+class=3D"replaceable"><code>GLOB</code></em></code>, </span><span class=3D"=
+term"><code class=3D"option">--file=3D<em class=3D"replaceable"><code>GLOB<=
+/code></em></code></span><a class=3D"headerlink" title=3D"Permalink to this=
+ term" href=3D"https://www.freedesktop.org/software/systemd/man/latest/jour=
+nalctl.html#-i%20GLOB">=C2=B6</a></dt><dd><p>Takes a file glob as an argume=
+nt. If specified, journalctl will operate on the
+        specified journal files matching <em class=3D"replaceable"><code>GL=
+OB</code></em> instead of the default runtime and
+        system journal paths. May be specified multiple times, in which cas=
+e files will be suitably
+        interleaved.</p><p><a name=3D"v205"></a>Added in version 205.</p></=
+dd><dt id=3D"--root=3DROOT"><span class=3D"term"><code class=3D"option">--r=
+oot=3D<em class=3D"replaceable"><code>ROOT</code></em></code></span><a clas=
+s=3D"headerlink" title=3D"Permalink to this term" href=3D"https://www.freed=
+esktop.org/software/systemd/man/latest/journalctl.html#--root=3DROOT">=C2=
+=B6</a></dt><dd><p>Takes a directory path as an argument. If specified, <sp=
+an class=3D"command"><strong>journalctl</strong></span>
+        will operate on journal directories and catalog file hierarchy unde=
+rneath the specified directory
+        instead of the root directory (e.g. <code class=3D"option">--update=
+-catalog</code> will create
+        <code class=3D"filename"><em class=3D"replaceable"><code>ROOT</code=
+></em>/var/lib/systemd/catalog/database</code>, and journal
+        files under <code class=3D"filename"><em class=3D"replaceable"><cod=
+e>ROOT</code></em>/run/journal/</code> or
+        <code class=3D"filename"><em class=3D"replaceable"><code>ROOT</code=
+></em>/var/log/journal/</code> will be displayed).
+        </p><p><a name=3D"v201"></a>Added in version 201.</p></dd><dt id=3D=
+"--image=3DIMAGE"><span class=3D"term"><code class=3D"option">--image=3D<em=
+ class=3D"replaceable"><code>IMAGE</code></em></code></span><a class=3D"hea=
+derlink" title=3D"Permalink to this term" href=3D"https://www.freedesktop.o=
+rg/software/systemd/man/latest/journalctl.html#--image=3DIMAGE">=C2=B6</a><=
+/dt><dd><p>Takes a path to a disk image file or block device node. If speci=
+fied,
+        <span class=3D"command"><strong>journalctl</strong></span> will ope=
+rate on the file system in the indicated disk image. This
+        option is similar to <code class=3D"option">--root=3D</code>, but o=
+perates on file systems stored in disk images or
+        block devices, thus providing an easy way to extract log data from =
+disk images. The disk image should
+        either contain just a file system or a set of file systems within a=
+ GPT partition table, following
+        the <a class=3D"ulink" href=3D"https://uapi-group.org/specification=
+s/specs/discoverable_partitions_specification" target=3D"_top">UAPI.2 Disco=
+verable Partitions
+        Specification</a>. For further information on supported disk images=
+, see
+        <a href=3D"https://www.freedesktop.org/software/systemd/man/latest/=
+systemd-nspawn.html#"><span class=3D"citerefentry"><span class=3D"refentryt=
+itle">systemd-nspawn</span>(1)</span></a>'s
+        switch of the same name.</p><p><a name=3D"v247"></a>Added in versio=
+n 247.</p></dd><dt id=3D"--image-policy=3Dpolicy"><span class=3D"term"><cod=
+e class=3D"option">--image-policy=3D<em class=3D"replaceable"><code>policy<=
+/code></em></code></span><a class=3D"headerlink" title=3D"Permalink to this=
+ term" href=3D"https://www.freedesktop.org/software/systemd/man/latest/jour=
+nalctl.html#--image-policy=3Dpolicy">=C2=B6</a></dt><dd><p>Takes an image p=
+olicy string as argument, as per
+    <a href=3D"https://www.freedesktop.org/software/systemd/man/latest/syst=
+emd.image-policy.html#"><span class=3D"citerefentry"><span class=3D"refentr=
+ytitle">systemd.image-policy</span>(7)</span></a>. The
+    policy is enforced when operating on the disk image specified via <code=
+ class=3D"option">--image=3D</code>, see
+    above. If not specified, defaults to the "<code class=3D"literal">*</co=
+de>" policy, i.e. all recognized file systems
+    in the image are used.</p></dd><dt id=3D"--namespace=3DNAMESPACE"><span=
+ class=3D"term"><code class=3D"option">--namespace=3D<em class=3D"replaceab=
+le"><code>NAMESPACE</code></em></code></span><a class=3D"headerlink" title=
+=3D"Permalink to this term" href=3D"https://www.freedesktop.org/software/sy=
+stemd/man/latest/journalctl.html#--namespace=3DNAMESPACE">=C2=B6</a></dt><d=
+d><p>Takes a journal namespace identifier string as argument. If not specif=
+ied, the data
+        collected by the default namespace is shown. If specified, shows th=
+e log data of the specified
+        namespace instead. If the namespace is specified as "<code class=3D=
+"literal">*</code>" data from all namespaces is
+        shown, interleaved. If the namespace identifier is prefixed with "<=
+code class=3D"literal">+</code>" data from the
+        specified namespace and the default namespace is shown, interleaved=
+, but no other. For details about
+        journal namespaces see
+        <a href=3D"https://www.freedesktop.org/software/systemd/man/latest/=
+systemd-journald.service.html#"><span class=3D"citerefentry"><span class=3D=
+"refentrytitle">systemd-journald.service</span>(8)</span></a>.</p><p><a nam=
+e=3D"v245"></a>Added in version 245.</p></dd></dl></div></div><div class=3D=
+"refsect1"><a name=3D"id-1.7"></a><h2 id=3D"Filtering Options">Filtering Op=
+tions<a class=3D"headerlink" title=3D"Permalink to this headline" href=3D"h=
+ttps://www.freedesktop.org/software/systemd/man/latest/journalctl.html#Filt=
+ering%20Options">=C2=B6</a></h2><p>The following options control how to fil=
+ter journal records:</p><div class=3D"variablelist"><dl class=3D"variableli=
+st"><dt id=3D"-S"><span class=3D"term"><code class=3D"option">-S</code>, </=
+span><span class=3D"term"><code class=3D"option">--since=3D</code>, </span>=
+<span class=3D"term"><code class=3D"option">-U</code>, </span><span class=
+=3D"term"><code class=3D"option">--until=3D</code></span><a class=3D"header=
+link" title=3D"Permalink to this term" href=3D"https://www.freedesktop.org/=
+software/systemd/man/latest/journalctl.html#-S">=C2=B6</a></dt><dd><p>Start=
+ showing entries on or newer than the specified date, or on or older than t=
+he
+        specified date, respectively. Date specifications should be of the =
+format "<code class=3D"literal">2012-10-30
+        18:17:16</code>".  If the time part is omitted, "<code class=3D"lit=
+eral">00:00:00</code>" is assumed.  If only
+        the seconds component is omitted, "<code class=3D"literal">:00</cod=
+e>" is assumed. If the date component is
+        omitted, the current day is assumed. Alternatively the strings "<co=
+de class=3D"literal">yesterday</code>",
+        "<code class=3D"literal">today</code>", "<code class=3D"literal">to=
+morrow</code>" are understood, which refer to 00:00:00 of the
+        day before the current day, the current day, or the day after the c=
+urrent day,
+        respectively. "<code class=3D"literal">now</code>" refers to the cu=
+rrent time. Finally, relative times may be
+        specified, prefixed with "<code class=3D"literal">-</code>" or "<co=
+de class=3D"literal">+</code>", referring to times before or
+        after the current time, respectively. For complete time and date sp=
+ecification, see
+        <a href=3D"https://www.freedesktop.org/software/systemd/man/latest/=
+systemd.time.html#"><span class=3D"citerefentry"><span class=3D"refentrytit=
+le">systemd.time</span>(7)</span></a>. Note
+        that <code class=3D"option">--output=3Dshort-full</code> prints tim=
+estamps that follow precisely this format.
+        </p><p><a name=3D"v195"></a>Added in version 195.</p></dd><dt id=3D=
+"-c"><span class=3D"term"><code class=3D"option">-c</code>, </span><span cl=
+ass=3D"term"><code class=3D"option">--cursor=3D</code></span><a class=3D"he=
+aderlink" title=3D"Permalink to this term" href=3D"https://www.freedesktop.=
+org/software/systemd/man/latest/journalctl.html#-c">=C2=B6</a></dt><dd><p>S=
+tart showing entries from the location in the journal specified by the pass=
+ed
+        cursor.</p><p><a name=3D"v193"></a>Added in version 193.</p></dd><d=
+t id=3D"--after-cursor=3D"><span class=3D"term"><code class=3D"option">--af=
+ter-cursor=3D</code></span><a class=3D"headerlink" title=3D"Permalink to th=
+is term" href=3D"https://www.freedesktop.org/software/systemd/man/latest/jo=
+urnalctl.html#--after-cursor=3D">=C2=B6</a></dt><dd><p>Start showing entrie=
+s from the location in the journal <span class=3D"emphasis"><em>after</em><=
+/span>
+        the location specified by the passed cursor.  The cursor is shown w=
+hen the
+        <code class=3D"option">--show-cursor</code> option is used.</p><p><=
+a name=3D"v206"></a>Added in version 206.</p></dd><dt id=3D"--cursor-file=
+=3DFILE"><span class=3D"term"><code class=3D"option">--cursor-file=3D<em cl=
+ass=3D"replaceable"><code>FILE</code></em></code></span><a class=3D"headerl=
+ink" title=3D"Permalink to this term" href=3D"https://www.freedesktop.org/s=
+oftware/systemd/man/latest/journalctl.html#--cursor-file=3DFILE">=C2=B6</a>=
+</dt><dd><p>If <em class=3D"replaceable"><code>FILE</code></em> exists and =
+contains a cursor, start showing
+        entries <span class=3D"emphasis"><em>after</em></span> this locatio=
+n. Otherwise, show entries according to the other
+        given options. At the end, write the cursor of the last entry to
+        <em class=3D"replaceable"><code>FILE</code></em>. Use this option t=
+o continually read the journal by sequentially
+        calling <span class=3D"command"><strong>journalctl</strong></span>.=
+</p><p><a name=3D"v242"></a>Added in version 242.</p></dd><dt id=3D"-b ID=
+=C2=B1offset|all"><span class=3D"term"><code class=3D"option">-b [<span cla=
+ss=3D"optional">[<span class=3D"optional"><em class=3D"replaceable"><code>I=
+D</code></em></span>][<span class=3D"optional"><em class=3D"replaceable"><c=
+ode>=C2=B1offset</code></em></span>]|<code class=3D"constant">all</code></s=
+pan>]</code>, </span><span class=3D"term"><code class=3D"option">--boot[<sp=
+an class=3D"optional">=3D[<span class=3D"optional"><em class=3D"replaceable=
+"><code>ID</code></em></span>][<span class=3D"optional"><em class=3D"replac=
+eable"><code>=C2=B1offset</code></em></span>]|<code class=3D"constant">all<=
+/code></span>]</code></span><a class=3D"headerlink" title=3D"Permalink to t=
+his term" href=3D"https://www.freedesktop.org/software/systemd/man/latest/j=
+ournalctl.html#-b%20ID%C2%B1offset|all">=C2=B6</a></dt><dd><p>Show messages=
+ from a specific boot. This will add a match for
+        "<code class=3D"literal">_BOOT_ID=3D</code>".</p><p>The argument ma=
+y be empty, in which case logs for the current boot will be shown.</p><p>If=
+ the boot ID is omitted, a positive <em class=3D"replaceable"><code>offset<=
+/code></em> will look up the boots
+        starting from the beginning of the journal, and an equal-or-less-th=
+an zero
+        <em class=3D"replaceable"><code>offset</code></em> will look up boo=
+ts starting from the end of the journal. Thus,
+        <code class=3D"constant">1</code> means the first boot found in the=
+ journal in chronological order,
+        <code class=3D"constant">2</code> the second and so on; while <code=
+ class=3D"constant">-0</code> is the last boot,
+        <code class=3D"constant">-1</code> the boot before last, and so on.=
+ An empty <em class=3D"replaceable"><code>offset</code></em>
+        is equivalent to specifying <code class=3D"constant">-0</code>, exc=
+ept when the current boot is not the last
+        boot (e.g. because <code class=3D"option">--directory=3D</code> was=
+ specified to look at logs from a different
+        machine).</p><p>If the 32-character <em class=3D"replaceable"><code=
+>ID</code></em> is specified, it may optionally be followed
+        by <em class=3D"replaceable"><code>offset</code></em> which identif=
+ies the boot relative to the one given by boot
+        <em class=3D"replaceable"><code>ID</code></em>. Negative values mea=
+n earlier boots and positive values mean later
+        boots. If <em class=3D"replaceable"><code>offset</code></em> is not=
+ specified, a value of zero is assumed, and the
+        logs for the boot given by <em class=3D"replaceable"><code>ID</code=
+></em> are shown.</p><p>The special argument <code class=3D"constant">all</=
+code> can be used to negate the effect of an earlier
+        use of <code class=3D"option">-b</code>.</p><p><a name=3D"v186"></a=
+>Added in version 186.</p></dd><dt id=3D"-u"><span class=3D"term"><code cla=
+ss=3D"option">-u</code>, </span><span class=3D"term"><code class=3D"option"=
+>--unit=3D<em class=3D"replaceable"><code>UNIT</code></em>|<em class=3D"rep=
+laceable"><code>PATTERN</code></em></code></span><a class=3D"headerlink" ti=
+tle=3D"Permalink to this term" href=3D"https://www.freedesktop.org/software=
+/systemd/man/latest/journalctl.html#-u">=C2=B6</a></dt><dd><p>Show messages=
+ for the specified systemd unit <em class=3D"replaceable"><code>UNIT</code>=
+</em> (such as
+        a service unit), or for any of the units matched by <em class=3D"re=
+placeable"><code>PATTERN</code></em>.  If a pattern
+        is specified, a list of unit names found in the journal is compared=
+ with the specified pattern and
+        all that match are used. For each unit name, a match is added for m=
+essages from the unit
+        ("<code class=3D"literal">_SYSTEMD_UNIT=3D<em class=3D"replaceable"=
+><code>UNIT</code></em></code>"), along with additional matches for
+        messages from systemd and messages about coredumps for the specifie=
+d unit. A match is also added for
+        "<code class=3D"literal">_SYSTEMD_SLICE=3D<em class=3D"replaceable"=
+><code>UNIT</code></em></code>", such that if the provided
+        <em class=3D"replaceable"><code>UNIT</code></em> is a
+        <a href=3D"https://www.freedesktop.org/software/systemd/man/latest/=
+systemd.slice.html#"><span class=3D"citerefentry"><span class=3D"refentryti=
+tle">systemd.slice</span>(5)</span></a>
+        unit, all logs of children of the slice will be shown.</p><p>With <=
+code class=3D"option">--user</code>, all <code class=3D"option">--unit=3D</=
+code> arguments will be converted to match
+        user messages as if specified with <code class=3D"option">--user-un=
+it=3D</code>.</p><p>This parameter can be specified multiple times.</p><p><=
+a name=3D"v195"></a>Added in version 195.</p></dd><dt id=3D"--user-unit=3D"=
+><span class=3D"term"><code class=3D"option">--user-unit=3D</code></span><a=
+ class=3D"headerlink" title=3D"Permalink to this term" href=3D"https://www.=
+freedesktop.org/software/systemd/man/latest/journalctl.html#--user-unit=3D"=
+>=C2=B6</a></dt><dd><p>Show messages for the specified user session unit. T=
+his will add a match for messages
+        from the unit ("<code class=3D"literal">_SYSTEMD_USER_UNIT=3D</code=
+>" and "<code class=3D"literal">_UID=3D</code>") and additional
+        matches for messages from session systemd and messages about coredu=
+mps for the specified unit. A
+        match is also added for "<code class=3D"literal">_SYSTEMD_USER_SLIC=
+E=3D<em class=3D"replaceable"><code>UNIT</code></em></code>", such
+        that if the provided <em class=3D"replaceable"><code>UNIT</code></e=
+m> is a
+        <a href=3D"https://www.freedesktop.org/software/systemd/man/latest/=
+systemd.slice.html#"><span class=3D"citerefentry"><span class=3D"refentryti=
+tle">systemd.slice</span>(5)</span></a>
+        unit, all logs of children of the unit will be shown.</p><p>This pa=
+rameter can be specified multiple times.</p><p><a name=3D"v198"></a>Added i=
+n version 198.</p></dd><dt id=3D"-I"><span class=3D"term"><code class=3D"op=
+tion">-I</code>, </span><span class=3D"term"><code class=3D"option">--invoc=
+ation=3D<em class=3D"replaceable"><code>ID</code></em>[<span class=3D"optio=
+nal"><em class=3D"replaceable"><code>=C2=B1offset</code></em></span>]|<em c=
+lass=3D"replaceable"><code>offset</code></em></code></span><a class=3D"head=
+erlink" title=3D"Permalink to this term" href=3D"https://www.freedesktop.or=
+g/software/systemd/man/latest/journalctl.html#-I">=C2=B6</a></dt><dd><p>Sho=
+w messages from a specific invocation of unit. This will add a match for
+          "<code class=3D"literal">_SYSTEMD_INVOCATION_ID=3D</code>", "<cod=
+e class=3D"literal">OBJECT_SYSTEMD_INVOCATION_ID=3D</code>",
+          "<code class=3D"literal">INVOCATION_ID=3D</code>", "<code class=
+=3D"literal">USER_INVOCATION_ID=3D</code>".</p><p>A positive <em class=3D"r=
+eplaceable"><code>offset</code></em> will look up the invocations of a syst=
+emd unit
+          from the beginning of the journal, and zero or a negative offset =
+will look up invocations starting
+          from the end of the journal. Thus, <code class=3D"constant">1</co=
+de> means the first invocation found in the
+          journal in chronological order, <code class=3D"constant">2</code>=
+ the second and so on; while
+          <code class=3D"constant">0</code> is the latest invocation, <code=
+ class=3D"constant">-1</code> the invocation before the
+          latest, and so on.</p><p>If the 32-character <em class=3D"replace=
+able"><code>ID</code></em> is specified, it may optionally be followed
+          by <em class=3D"replaceable"><code>=C2=B1offset</code></em> which=
+ identifies the invocation relative to the one given by
+          invocation <em class=3D"replaceable"><code>ID</code></em>. Negati=
+ve values mean earlier invocations and positive
+          values mean later invocations. If <em class=3D"replaceable"><code=
+>=C2=B1offset</code></em> is not specified, a value of
+          zero is assumed, and the logs for the invocation given by <em cla=
+ss=3D"replaceable"><code>ID</code></em> will be
+          shown.</p><p><code class=3D"option">-I</code> is equivalent to <c=
+ode class=3D"option">--invocation=3D0</code>, and logs for the latest
+          invocation will be shown.</p><p>When an offset is specified, a un=
+it name must be specified with <code class=3D"option">-u/--unit=3D</code>
+          or <code class=3D"option">--user-unit=3D</code> option.</p><p>Whe=
+n specified with <code class=3D"option">-b/--boot=3D</code>, then invocatio=
+ns are searched within the
+          specified boot.</p><p><a name=3D"v257"></a>Added in version 257.<=
+/p></dd><dt id=3D"-t"><span class=3D"term"><code class=3D"option">-t</code>=
+, </span><span class=3D"term"><code class=3D"option">--identifier=3D<em cla=
+ss=3D"replaceable"><code>SYSLOG_IDENTIFIER</code></em></code></span><a clas=
+s=3D"headerlink" title=3D"Permalink to this term" href=3D"https://www.freed=
+esktop.org/software/systemd/man/latest/journalctl.html#-t">=C2=B6</a></dt><=
+dd><p>Show messages for the specified syslog identifier
+        <em class=3D"replaceable"><code>SYSLOG_IDENTIFIER</code></em>.</p><=
+p>This parameter can be specified multiple times.</p><p>If the argument con=
+tains a shell-style glob, it is matched against the syslog identifiers
+        actually present in the journal, as for <code class=3D"option">--un=
+it=3D</code>. If no glob matches anything, and
+        no exact identifier was given either, an error is returned.</p><p><=
+a name=3D"v217"></a>Added in version 217.</p></dd><dt id=3D"-T"><span class=
+=3D"term"><code class=3D"option">-T</code>, </span><span class=3D"term"><co=
+de class=3D"option">--exclude-identifier=3D<em class=3D"replaceable"><code>=
+SYSLOG_IDENTIFIER</code></em></code></span><a class=3D"headerlink" title=3D=
+"Permalink to this term" href=3D"https://www.freedesktop.org/software/syste=
+md/man/latest/journalctl.html#-T">=C2=B6</a></dt><dd><p>Exclude messages fo=
+r the specified syslog identifier
+        <em class=3D"replaceable"><code>SYSLOG_IDENTIFIER</code></em>.</p><=
+p>This parameter can be specified multiple times.</p><p>If the argument con=
+tains a shell-style glob, it is matched against the syslog identifiers
+        actually present in the journal, as for <code class=3D"option">--id=
+entifier=3D</code>. Patterns which do not match
+        anything are silently skipped.</p><p><a name=3D"v256"></a>Added in =
+version 256.</p></dd><dt id=3D"-p"><span class=3D"term"><code class=3D"opti=
+on">-p</code>, </span><span class=3D"term"><code class=3D"option">--priorit=
+y=3D</code></span><a class=3D"headerlink" title=3D"Permalink to this term" =
+href=3D"https://www.freedesktop.org/software/systemd/man/latest/journalctl.=
+html#-p">=C2=B6</a></dt><dd><p>Filter output by message priorities or prior=
+ity ranges. Takes either a single numeric
+        or textual log level (i.e. between 0/"<code class=3D"literal">emerg=
+</code>" and 7/"<code class=3D"literal">debug</code>"), or a
+        range of numeric/text log levels in the form FROM..TO. The log leve=
+ls are the usual syslog log levels
+        as documented in <a href=3D"https://man7.org/linux/man-pages/man3/s=
+yslog.3.html"><span class=3D"citerefentry"><span class=3D"refentrytitle">sy=
+slog</span>(3)</span></a>,
+        i.e. "<code class=3D"literal">emerg</code>"&nbsp;(0), "<code class=
+=3D"literal">alert</code>"&nbsp;(1), "<code class=3D"literal">crit</code>"&=
+nbsp;(2),
+        "<code class=3D"literal">err</code>"&nbsp;(3), "<code class=3D"lite=
+ral">warning</code>"&nbsp;(4), "<code class=3D"literal">notice</code>"&nbsp=
+;(5),
+        "<code class=3D"literal">info</code>"&nbsp;(6), "<code class=3D"lit=
+eral">debug</code>"&nbsp;(7). If a single log level is specified, all
+        messages with this log level or a lower (hence more important) log =
+level are shown. If a range is
+        specified, all messages within the range are shown, including both =
+the start and the end value of the
+        range. This will add "<code class=3D"literal">PRIORITY=3D</code>" m=
+atches for the specified
+        priorities.</p><p><a name=3D"v188"></a>Added in version 188.</p></d=
+d><dt id=3D"--facility=3D"><span class=3D"term"><code class=3D"option">--fa=
+cility=3D</code></span><a class=3D"headerlink" title=3D"Permalink to this t=
+erm" href=3D"https://www.freedesktop.org/software/systemd/man/latest/journa=
+lctl.html#--facility=3D">=C2=B6</a></dt><dd><p>Filter output by syslog faci=
+lity. Takes a comma-separated list of numbers or
+        facility names. The names are the usual syslog facilities as docume=
+nted in <a href=3D"https://man7.org/linux/man-pages/man3/syslog.3.html"><sp=
+an class=3D"citerefentry"><span class=3D"refentrytitle">syslog</span>(3)</s=
+pan></a>.
+        <code class=3D"option">--facility=3Dhelp</code> may be used to disp=
+lay a list of known facility names and exit.
+        </p><p><a name=3D"v245"></a>Added in version 245.</p></dd><dt id=3D=
+"-g"><span class=3D"term"><code class=3D"option">-g</code>, </span><span cl=
+ass=3D"term"><code class=3D"option">--grep=3D</code></span><a class=3D"head=
+erlink" title=3D"Permalink to this term" href=3D"https://www.freedesktop.or=
+g/software/systemd/man/latest/journalctl.html#-g">=C2=B6</a></dt><dd><p>Fil=
+ter output to entries where the <code class=3D"varname">MESSAGE=3D</code> f=
+ield matches the
+        specified regular expression. PERL-compatible regular expressions a=
+re used, see <a href=3D"http://pcre.org/current/doc/html/pcre2pattern.html"=
+><span class=3D"citerefentry"><span class=3D"refentrytitle">pcre2pattern</s=
+pan>(3)</span></a>
+        for a detailed description of the syntax.</p><p>If the pattern is a=
+ll lowercase, matching is case insensitive.  Otherwise, matching is case
+        sensitive. This can be overridden with the <code class=3D"option">-=
+-case-sensitive</code> option, see
+        below.</p><p>When used with <code class=3D"option">--lines=3D</code=
+> (not prefixed with "<code class=3D"literal">+</code>"),
+        <code class=3D"option">--reverse</code> is implied.</p><p><a name=
+=3D"v237"></a>Added in version 237.</p></dd><dt id=3D"--case-sensitive=3DBO=
+OLEAN"><span class=3D"term"><code class=3D"option">--case-sensitive[<span c=
+lass=3D"optional">=3DBOOLEAN</span>]</code></span><a class=3D"headerlink" t=
+itle=3D"Permalink to this term" href=3D"https://www.freedesktop.org/softwar=
+e/systemd/man/latest/journalctl.html#--case-sensitive=3DBOOLEAN">=C2=B6</a>=
+</dt><dd><p>Make pattern matching case sensitive or case insensitive.</p><p=
+><a name=3D"v237"></a>Added in version 237.</p></dd><dt id=3D"-k"><span cla=
+ss=3D"term"><code class=3D"option">-k</code>, </span><span class=3D"term"><=
+code class=3D"option">--dmesg</code></span><a class=3D"headerlink" title=3D=
+"Permalink to this term" href=3D"https://www.freedesktop.org/software/syste=
+md/man/latest/journalctl.html#-k">=C2=B6</a></dt><dd><p>Show only kernel me=
+ssages. This adds the match "<code class=3D"literal">_TRANSPORT=3Dkernel</c=
+ode>".
+        This implies <code class=3D"option">--boot=3D0</code> unless explic=
+itly specified otherwise.</p><p><a name=3D"v205"></a>Added in version 205.<=
+/p></dd></dl></div></div><div class=3D"refsect1"><a name=3D"id-1.8"></a><h2=
+ id=3D"Output Options">Output Options<a class=3D"headerlink" title=3D"Perma=
+link to this headline" href=3D"https://www.freedesktop.org/software/systemd=
+/man/latest/journalctl.html#Output%20Options">=C2=B6</a></h2><p>The followi=
+ng options control how journal records are printed:</p><div class=3D"variab=
+lelist"><dl class=3D"variablelist"><dt id=3D"-o"><span class=3D"term"><code=
+ class=3D"option">-o</code>, </span><span class=3D"term"><code class=3D"opt=
+ion">--output=3D</code></span><a class=3D"headerlink" title=3D"Permalink to=
+ this term" href=3D"https://www.freedesktop.org/software/systemd/man/latest=
+/journalctl.html#-o">=C2=B6</a></dt><dd><p>Controls the formatting of the j=
+ournal entries that are shown. Takes one of the
+        following options:</p><div class=3D"variablelist"><dl class=3D"vari=
+ablelist"><dt id=3D"short"><span class=3D"term"><code class=3D"option">shor=
+t</code></span><a class=3D"headerlink" title=3D"Permalink to this term" hre=
+f=3D"https://www.freedesktop.org/software/systemd/man/latest/journalctl.htm=
+l#short">=C2=B6</a></dt><dd><p>is the default and generates an output that =
+is mostly identical to the
+            formatting of classic syslog files, showing one line per journa=
+l entry.</p><p><a name=3D"v206"></a>Added in version 206.</p></dd><dt id=3D=
+"short-full"><span class=3D"term"><code class=3D"option">short-full</code><=
+/span><a class=3D"headerlink" title=3D"Permalink to this term" href=3D"http=
+s://www.freedesktop.org/software/systemd/man/latest/journalctl.html#short-f=
+ull">=C2=B6</a></dt><dd><p>is very similar, but shows timestamps in the for=
+mat the
+            <code class=3D"option">--since=3D</code> and <code class=3D"opt=
+ion">--until=3D</code> options accept. Unlike the timestamp
+            information shown in <code class=3D"option">short</code> output=
+ mode this mode includes weekday, year and
+            timezone information in the output, and is locale-independent.<=
+/p><p><a name=3D"v232"></a>Added in version 232.</p></dd><dt id=3D"short-is=
+o"><span class=3D"term"><code class=3D"option">short-iso</code></span><a cl=
+ass=3D"headerlink" title=3D"Permalink to this term" href=3D"https://www.fre=
+edesktop.org/software/systemd/man/latest/journalctl.html#short-iso">=C2=B6<=
+/a></dt><dd><p>is very similar, but shows timestamps in the
+            <a class=3D"ulink" href=3D"https://tools.ietf.org/html/rfc3339"=
+ target=3D"_top">RFC 3339</a> profile of ISO 8601.</p><p><a name=3D"v206"><=
+/a>Added in version 206.</p></dd><dt id=3D"short-iso-precise"><span class=
+=3D"term"><code class=3D"option">short-iso-precise</code></span><a class=3D=
+"headerlink" title=3D"Permalink to this term" href=3D"https://www.freedeskt=
+op.org/software/systemd/man/latest/journalctl.html#short-iso-precise">=C2=
+=B6</a></dt><dd><p>as for <code class=3D"option">short-iso</code> but inclu=
+des full microsecond
+            precision.</p><p><a name=3D"v234"></a>Added in version 234.</p>=
+</dd><dt id=3D"short-precise"><span class=3D"term"><code class=3D"option">s=
+hort-precise</code></span><a class=3D"headerlink" title=3D"Permalink to thi=
+s term" href=3D"https://www.freedesktop.org/software/systemd/man/latest/jou=
+rnalctl.html#short-precise">=C2=B6</a></dt><dd><p>is very similar, but show=
+s classic syslog timestamps with full microsecond
+            precision.</p><p><a name=3D"v207"></a>Added in version 207.</p>=
+</dd><dt id=3D"short-monotonic"><span class=3D"term"><code class=3D"option"=
+>short-monotonic</code></span><a class=3D"headerlink" title=3D"Permalink to=
+ this term" href=3D"https://www.freedesktop.org/software/systemd/man/latest=
+/journalctl.html#short-monotonic">=C2=B6</a></dt><dd><p>is very similar, bu=
+t shows monotonic timestamps instead of wallclock
+            timestamps.</p><p><a name=3D"v206"></a>Added in version 206.</p=
+></dd><dt id=3D"short-delta"><span class=3D"term"><code class=3D"option">sh=
+ort-delta</code></span><a class=3D"headerlink" title=3D"Permalink to this t=
+erm" href=3D"https://www.freedesktop.org/software/systemd/man/latest/journa=
+lctl.html#short-delta">=C2=B6</a></dt><dd><p>as for <code class=3D"option">=
+short-monotonic</code> but includes the time difference
+            to the previous entry.
+            Maybe unreliable time differences are marked by a "<code class=
+=3D"literal">*</code>".</p><p><a name=3D"v252"></a>Added in version 252.</p=
+></dd><dt id=3D"short-unix"><span class=3D"term"><code class=3D"option">sho=
+rt-unix</code></span><a class=3D"headerlink" title=3D"Permalink to this ter=
+m" href=3D"https://www.freedesktop.org/software/systemd/man/latest/journalc=
+tl.html#short-unix">=C2=B6</a></dt><dd><p>is very similar, but shows second=
+s passed since January 1st 1970 UTC instead of
+            wallclock timestamps ("UNIX time"). The time is shown with micr=
+osecond accuracy.</p><p><a name=3D"v230"></a>Added in version 230.</p></dd>=
+<dt id=3D"verbose"><span class=3D"term"><code class=3D"option">verbose</cod=
+e></span><a class=3D"headerlink" title=3D"Permalink to this term" href=3D"h=
+ttps://www.freedesktop.org/software/systemd/man/latest/journalctl.html#verb=
+ose">=C2=B6</a></dt><dd><p>shows the full-structured entry items with all f=
+ields.</p><p><a name=3D"v206"></a>Added in version 206.</p></dd><dt id=3D"e=
+xport"><span class=3D"term"><code class=3D"option">export</code></span><a c=
+lass=3D"headerlink" title=3D"Permalink to this term" href=3D"https://www.fr=
+eedesktop.org/software/systemd/man/latest/journalctl.html#export">=C2=B6</a=
+></dt><dd><p>serializes the journal into a binary (but mostly text-based) s=
+tream suitable
+            for backups and network transfer (see <a class=3D"ulink" href=
+=3D"https://systemd.io/JOURNAL_EXPORT_FORMATS#journal-export-format" target=
+=3D"_top">Journal Export
+            Format</a> for more information). To import the binary stream b=
+ack into native journald
+            format use
+            <a href=3D"https://www.freedesktop.org/software/systemd/man/lat=
+est/systemd-journal-remote.html#"><span class=3D"citerefentry"><span class=
+=3D"refentrytitle">systemd-journal-remote</span>(8)</span></a>.</p><p><a na=
+me=3D"v206"></a>Added in version 206.</p></dd><dt id=3D"json"><span class=
+=3D"term"><code class=3D"option">json</code></span><a class=3D"headerlink" =
+title=3D"Permalink to this term" href=3D"https://www.freedesktop.org/softwa=
+re/systemd/man/latest/journalctl.html#json">=C2=B6</a></dt><dd><p>formats e=
+ntries as JSON objects, separated by newline characters (see <a class=3D"ul=
+ink" href=3D"https://systemd.io/JOURNAL_EXPORT_FORMATS#journal-json-format"=
+ target=3D"_top">Journal JSON Format</a>
+            for more information). Field values are generally encoded as JS=
+ON strings, with three exceptions:
+            </p><div class=3D"orderedlist"><ol class=3D"orderedlist" type=
+=3D"1"><li class=3D"listitem"><p>Fields larger than 4096 bytes are encoded =
+as <code class=3D"constant">null</code>
+              values. (This may be turned off by passing <code class=3D"opt=
+ion">--all</code>, but be aware that this may
+              allocate overly long JSON objects.)</p></li><li class=3D"list=
+item"><p>Journal entries permit non-unique fields within the same log entry=
+. JSON does
+              not allow non-unique fields within objects. Due to this, if a=
+ non-unique field is encountered a
+              JSON array is used as field value, listing all field values a=
+s elements.</p></li><li class=3D"listitem"><p>Fields containing non-printab=
+le or non-UTF8 bytes are encoded as arrays
+              containing the raw bytes individually formatted as unsigned n=
+umbers.</p></li></ol></div><p>
+
+            Note that this encoding is reversible (with the exception of th=
+e size limit).</p><p><a name=3D"v206"></a>Added in version 206.</p></dd><dt=
+ id=3D"json-pretty"><span class=3D"term"><code class=3D"option">json-pretty=
+</code></span><a class=3D"headerlink" title=3D"Permalink to this term" href=
+=3D"https://www.freedesktop.org/software/systemd/man/latest/journalctl.html=
+#json-pretty">=C2=B6</a></dt><dd><p>formats entries as JSON data structures=
+, but formats them in multiple lines in
+            order to make them more readable by humans.</p><p><a name=3D"v2=
+06"></a>Added in version 206.</p></dd><dt id=3D"json-sse"><span class=3D"te=
+rm"><code class=3D"option">json-sse</code></span><a class=3D"headerlink" ti=
+tle=3D"Permalink to this term" href=3D"https://www.freedesktop.org/software=
+/systemd/man/latest/journalctl.html#json-sse">=C2=B6</a></dt><dd><p>formats=
+ entries as JSON data structures, but wraps them in a format suitable for
+            <a class=3D"ulink" href=3D"https://developer.mozilla.org/en-US/=
+docs/Server-sent_events/Using_server-sent_events" target=3D"_top">Server-Se=
+nt
+            Events</a>.</p><p><a name=3D"v206"></a>Added in version 206.</p=
+></dd><dt id=3D"json-seq"><span class=3D"term"><code class=3D"option">json-=
+seq</code></span><a class=3D"headerlink" title=3D"Permalink to this term" h=
+ref=3D"https://www.freedesktop.org/software/systemd/man/latest/journalctl.h=
+tml#json-seq">=C2=B6</a></dt><dd><p>formats entries as JSON data structures=
+, but prefixes them with an ASCII Record
+            Separator character (0x1E) and suffixes them with an ASCII Line=
+ Feed character (0x0A), in
+            accordance with <a class=3D"ulink" href=3D"https://tools.ietf.o=
+rg/html/rfc7464" target=3D"_top">JavaScript Object Notation
+            (JSON) Text Sequences </a> ("<code class=3D"literal">applicatio=
+n/json-seq</code>").</p><p><a name=3D"v240"></a>Added in version 240.</p></=
+dd><dt id=3D"cat"><span class=3D"term"><code class=3D"option">cat</code></s=
+pan><a class=3D"headerlink" title=3D"Permalink to this term" href=3D"https:=
+//www.freedesktop.org/software/systemd/man/latest/journalctl.html#cat">=C2=
+=B6</a></dt><dd><p>generates a very terse output, only showing the actual m=
+essage of each journal
+            entry with no metadata, not even a timestamp. If combined with =
+the
+            <code class=3D"option">--output-fields=3D</code> option will ou=
+tput the listed fields for each log record,
+            instead of the message.</p><p><a name=3D"v206"></a>Added in ver=
+sion 206.</p></dd><dt id=3D"with-unit"><span class=3D"term"><code class=3D"=
+option">with-unit</code></span><a class=3D"headerlink" title=3D"Permalink t=
+o this term" href=3D"https://www.freedesktop.org/software/systemd/man/lates=
+t/journalctl.html#with-unit">=C2=B6</a></dt><dd><p>similar to <code class=
+=3D"option">short-full</code>, but prefixes the unit and user unit names
+            instead of the traditional syslog identifier. Useful when using=
+ templated instances, as it will
+            include the arguments in the unit names.</p><p><a name=3D"v239"=
+></a>Added in version 239.</p></dd></dl></div></dd><dt id=3D"--truncate-new=
+line"><span class=3D"term"><code class=3D"option">--truncate-newline</code>=
+</span><a class=3D"headerlink" title=3D"Permalink to this term" href=3D"htt=
+ps://www.freedesktop.org/software/systemd/man/latest/journalctl.html#--trun=
+cate-newline">=C2=B6</a></dt><dd><p>Truncate each log message at the first =
+newline character on output, so that only the
+        first line of each message is displayed.</p><p><a name=3D"v254"></a=
+>Added in version 254.</p></dd><dt id=3D"--output-fields=3D"><span class=3D=
+"term"><code class=3D"option">--output-fields=3D</code></span><a class=3D"h=
+eaderlink" title=3D"Permalink to this term" href=3D"https://www.freedesktop=
+.org/software/systemd/man/latest/journalctl.html#--output-fields=3D">=C2=B6=
+</a></dt><dd><p>A comma separated list of the fields which should be includ=
+ed in the output. This
+        has an effect only for the output modes which would normally show a=
+ll fields
+        (<code class=3D"option">verbose</code>, <code class=3D"option">expo=
+rt</code>, <code class=3D"option">json</code>,
+        <code class=3D"option">json-pretty</code>, <code class=3D"option">j=
+son-sse</code> and <code class=3D"option">json-seq</code>), as well as
+        on <code class=3D"option">cat</code>. For the former, the "<code cl=
+ass=3D"literal">__CURSOR</code>",
+        "<code class=3D"literal">__REALTIME_TIMESTAMP</code>", "<code class=
+=3D"literal">__MONOTONIC_TIMESTAMP</code>", and
+        "<code class=3D"literal">_BOOT_ID</code>" fields are always printed=
+.</p><p><a name=3D"v236"></a>Added in version 236.</p></dd><dt id=3D"-n"><s=
+pan class=3D"term"><code class=3D"option">-n</code>, </span><span class=3D"=
+term"><code class=3D"option">--lines=3D</code></span><a class=3D"headerlink=
+" title=3D"Permalink to this term" href=3D"https://www.freedesktop.org/soft=
+ware/systemd/man/latest/journalctl.html#-n">=C2=B6</a></dt><dd><p>Show the =
+most recent journal events and limit the number of events shown. The argume=
+nt
+        is a positive integer or "<code class=3D"literal">all</code>" to di=
+sable the limit. Additionally, if the number is
+        prefixed with "<code class=3D"literal">+</code>", the oldest journa=
+l events are used instead. The default value is
+        10 if no argument is given.</p><p>If <code class=3D"option">--follo=
+w</code> is used, this option is implied. When not prefixed with "<code cla=
+ss=3D"literal">+</code>"
+        and used with <code class=3D"option">--grep=3D</code>, <code class=
+=3D"option">--reverse</code> is implied.</p></dd><dt id=3D"-r"><span class=
+=3D"term"><code class=3D"option">-r</code>, </span><span class=3D"term"><co=
+de class=3D"option">--reverse</code></span><a class=3D"headerlink" title=3D=
+"Permalink to this term" href=3D"https://www.freedesktop.org/software/syste=
+md/man/latest/journalctl.html#-r">=C2=B6</a></dt><dd><p>Reverse output so t=
+hat the newest entries are displayed first.</p><p><a name=3D"v198"></a>Adde=
+d in version 198.</p></dd><dt id=3D"--show-cursor"><span class=3D"term"><co=
+de class=3D"option">--show-cursor</code></span><a class=3D"headerlink" titl=
+e=3D"Permalink to this term" href=3D"https://www.freedesktop.org/software/s=
+ystemd/man/latest/journalctl.html#--show-cursor">=C2=B6</a></dt><dd><p>The =
+cursor is shown after the last entry after two dashes:</p><pre class=3D"pro=
+gramlisting">-- cursor: s=3D0639=E2=80=A6</pre><p>The format of the cursor =
+is private and subject to change.</p><p><a name=3D"v209"></a>Added in versi=
+on 209.</p></dd><dt id=3D"--utc"><span class=3D"term"><code class=3D"option=
+">--utc</code></span><a class=3D"headerlink" title=3D"Permalink to this ter=
+m" href=3D"https://www.freedesktop.org/software/systemd/man/latest/journalc=
+tl.html#--utc">=C2=B6</a></dt><dd><p>Express time in Coordinated Universal =
+Time (UTC).</p><p><a name=3D"v217"></a>Added in version 217.</p></dd><dt id=
+=3D"-x"><span class=3D"term"><code class=3D"option">-x</code>, </span><span=
+ class=3D"term"><code class=3D"option">--catalog</code></span><a class=3D"h=
+eaderlink" title=3D"Permalink to this term" href=3D"https://www.freedesktop=
+.org/software/systemd/man/latest/journalctl.html#-x">=C2=B6</a></dt><dd><p>=
+Augment log lines with explanation texts from the message catalog. This wil=
+l add
+        explanatory help texts to log messages in the output where this is =
+available. These short help texts
+        will explain the context of an error or log event, possible solutio=
+ns, as well as pointers to support
+        forums, developer documentation, and any other relevant manuals. No=
+te that help texts are not
+        available for all messages, but only for selected ones. For more in=
+formation on the message catalog,
+        see <a class=3D"ulink" href=3D"https://systemd.io/CATALOG" target=
+=3D"_top">Journal Message Catalogs</a>.</p><p>Note: when attaching <span cl=
+ass=3D"command"><strong>journalctl</strong></span> output to bug reports, p=
+lease do
+        <span class=3D"emphasis"><em>not</em></span> use <code class=3D"opt=
+ion">-x</code>.</p><p><a name=3D"v196"></a>Added in version 196.</p></dd><d=
+t id=3D"-W"><span class=3D"term"><code class=3D"option">-W</code>, </span><=
+span class=3D"term"><code class=3D"option">--no-hostname</code></span><a cl=
+ass=3D"headerlink" title=3D"Permalink to this term" href=3D"https://www.fre=
+edesktop.org/software/systemd/man/latest/journalctl.html#-W">=C2=B6</a></dt=
+><dd><p>Do not show the hostname field of log messages. This switch has an =
+effect only on the
+        <code class=3D"option">short</code> family of output modes (see abo=
+ve).</p><p>Note: this option does not remove occurrences of the hostname fr=
+om log entries themselves, so
+        it does not prevent the hostname from being visible in the logs.</p=
+><p><a name=3D"v230"></a>Added in version 230.</p></dd><dt id=3D"--no-full"=
+><span class=3D"term"><code class=3D"option">--no-full</code>, </span><span=
+ class=3D"term"><code class=3D"option">--full</code>, </span><span class=3D=
+"term"><code class=3D"option">-l</code></span><a class=3D"headerlink" title=
+=3D"Permalink to this term" href=3D"https://www.freedesktop.org/software/sy=
+stemd/man/latest/journalctl.html#--no-full">=C2=B6</a></dt><dd><p>Ellipsize=
+ fields when they do not fit in available columns.  The default is to show
+        full fields, allowing them to wrap or be truncated by the pager, if=
+ one is used.</p><p>The old options <code class=3D"option">-l</code>/<code =
+class=3D"option">--full</code> are not useful anymore, except to
+        undo <code class=3D"option">--no-full</code>.</p><p><a name=3D"v196=
+"></a>Added in version 196.</p></dd><dt id=3D"-a"><span class=3D"term"><cod=
+e class=3D"option">-a</code>, </span><span class=3D"term"><code class=3D"op=
+tion">--all</code></span><a class=3D"headerlink" title=3D"Permalink to this=
+ term" href=3D"https://www.freedesktop.org/software/systemd/man/latest/jour=
+nalctl.html#-a">=C2=B6</a></dt><dd><p>Show all fields in full, even if they=
+ include unprintable characters or are very
+        long. By default, fields with unprintable characters are abbreviate=
+d as "blob data". (Note that the
+        pager may escape unprintable characters again.)</p></dd><dt id=3D"-=
+f"><span class=3D"term"><code class=3D"option">-f</code>, </span><span clas=
+s=3D"term"><code class=3D"option">--follow</code></span><a class=3D"headerl=
+ink" title=3D"Permalink to this term" href=3D"https://www.freedesktop.org/s=
+oftware/systemd/man/latest/journalctl.html#-f">=C2=B6</a></dt><dd><p>Show o=
+nly the most recent journal entries, and continuously print new entries as =
+they
+        are appended to the journal, until Ctrl-C is hit (or the tool is ot=
+herwise terminated).</p><p><span class=3D"command"><strong>journalctl</stro=
+ng></span> will send an
+        <a href=3D"https://www.freedesktop.org/software/systemd/man/latest/=
+sd_notify.html#"><span class=3D"citerefentry"><span class=3D"refentrytitle"=
+>sd_notify</span>(3)</span></a>
+        "<code class=3D"literal">READY=3D1</code>" message once it initiali=
+zed and successfully established its watch on the
+        journal.</p></dd><dt id=3D"--no-tail"><span class=3D"term"><code cl=
+ass=3D"option">--no-tail</code></span><a class=3D"headerlink" title=3D"Perm=
+alink to this term" href=3D"https://www.freedesktop.org/software/systemd/ma=
+n/latest/journalctl.html#--no-tail">=C2=B6</a></dt><dd><p>Show all stored o=
+utput lines, even in follow mode. Undoes the effect of
+        <code class=3D"option">--lines=3D</code>.</p></dd><dt id=3D"-q"><sp=
+an class=3D"term"><code class=3D"option">-q</code>, </span><span class=3D"t=
+erm"><code class=3D"option">--quiet</code></span><a class=3D"headerlink" ti=
+tle=3D"Permalink to this term" href=3D"https://www.freedesktop.org/software=
+/systemd/man/latest/journalctl.html#-q">=C2=B6</a></dt><dd><p>Suppresses al=
+l informational messages (i.e. "-- Journal begins at =E2=80=A6", "-- Reboot
+        --"), any warning messages regarding inaccessible system journals w=
+hen run as a normal
+        user.</p></dd><dt id=3D"--synchronize-on-exit=3D"><span class=3D"te=
+rm"><code class=3D"option">--synchronize-on-exit=3D</code></span><a class=
+=3D"headerlink" title=3D"Permalink to this term" href=3D"https://www.freede=
+sktop.org/software/systemd/man/latest/journalctl.html#--synchronize-on-exit=
+=3D">=C2=B6</a></dt><dd><p>Takes a boolean argument. If true and operating =
+in <code class=3D"option">--follow</code> mode, a
+        journal synchronization request (equivalent to <span class=3D"comma=
+nd"><strong>journalctl --sync</strong></span>) is issued when
+        <code class=3D"constant">SIGTERM</code>/<code class=3D"constant">SI=
+GINT</code> is received, and log output continues until
+        this request completes. This is useful for synchronizing journal lo=
+g output to the runtime of
+        services or external events, ensuring that any log data enqueued to=
+ the logging subsystem by
+        the time <code class=3D"constant">SIGTERM</code>/<code class=3D"con=
+stant">SIGINT</code> is issued is guaranteed to be
+        processed and displayed by the time log output ends. Defaults to fa=
+lse.</p><p><a name=3D"v258"></a>Added in version 258.</p></dd></dl></div></=
+div><div class=3D"refsect1"><a name=3D"id-1.9"></a><h2 id=3D"Pager Control =
+Options">Pager Control Options<a class=3D"headerlink" title=3D"Permalink to=
+ this headline" href=3D"https://www.freedesktop.org/software/systemd/man/la=
+test/journalctl.html#Pager%20Control%20Options">=C2=B6</a></h2><p>The follo=
+wing options control page support:</p><div class=3D"variablelist"><dl class=
+=3D"variablelist"><dt id=3D"--no-pager"><span class=3D"term"><code class=3D=
+"option">--no-pager</code></span><a class=3D"headerlink" title=3D"Permalink=
+ to this term" href=3D"https://www.freedesktop.org/software/systemd/man/lat=
+est/journalctl.html#--no-pager">=C2=B6</a></dt><dd><p>Do not pipe output in=
+to a pager.</p></dd><dt id=3D"-e"><span class=3D"term"><code class=3D"optio=
+n">-e</code>, </span><span class=3D"term"><code class=3D"option">--pager-en=
+d</code></span><a class=3D"headerlink" title=3D"Permalink to this term" hre=
+f=3D"https://www.freedesktop.org/software/systemd/man/latest/journalctl.htm=
+l#-e">=C2=B6</a></dt><dd><p>Immediately jump to the end of the journal insi=
+de the implied pager tool. This
+        implies <code class=3D"option">--lines=3D1000</code> and <code clas=
+s=3D"option">--boot=3D0</code> unless explicitly specified
+        otherwise, to guarantee that the pager will not buffer logs of unbo=
+unded size. Note that this option
+        is only supported for the
+        <a href=3D"https://man7.org/linux/man-pages/man1/less.1.html"><span=
+ class=3D"citerefentry"><span class=3D"refentrytitle">less</span>(1)</span>=
+</a>
+        pager.</p><p><a name=3D"v198"></a>Added in version 198.</p></dd></d=
+l></div></div><div class=3D"refsect1"><a name=3D"id-1.10"></a><h2 id=3D"For=
+ward Secure Sealing (FSS) Options">Forward Secure Sealing (FSS) Options<a c=
+lass=3D"headerlink" title=3D"Permalink to this headline" href=3D"https://ww=
+w.freedesktop.org/software/systemd/man/latest/journalctl.html#Forward%20Sec=
+ure%20Sealing%20(FSS)%20Options">=C2=B6</a></h2><p>The following options ma=
+y be used together with the <code class=3D"option">--setup-keys</code> comm=
+and described
+    below:</p><div class=3D"variablelist"><dl class=3D"variablelist"><dt id=
+=3D"--interval=3D"><span class=3D"term"><code class=3D"option">--interval=
+=3D</code></span><a class=3D"headerlink" title=3D"Permalink to this term" h=
+ref=3D"https://www.freedesktop.org/software/systemd/man/latest/journalctl.h=
+tml#--interval=3D">=C2=B6</a></dt><dd><p>Specifies the change interval for =
+the sealing key when generating an FSS key pair
+        with <code class=3D"option">--setup-keys</code>. Shorter intervals =
+increase CPU consumption but shorten the time
+        range of undetectable journal alterations. Defaults to 15min.</p><p=
+>Note, <code class=3D"option">--output=3Djson-sse</code> and <code class=3D=
+"option">--output=3Djson-seq</code> are silently
+        migrated to <code class=3D"option">--output=3Djson</code>.</p><p><a=
+ name=3D"v189"></a>Added in version 189.</p></dd><dt id=3D"--verify-key=3D"=
+><span class=3D"term"><code class=3D"option">--verify-key=3D</code></span><=
+a class=3D"headerlink" title=3D"Permalink to this term" href=3D"https://www=
+.freedesktop.org/software/systemd/man/latest/journalctl.html#--verify-key=
+=3D">=C2=B6</a></dt><dd><p>Specifies the FSS verification key to use for th=
+e <code class=3D"option">--verify</code>
+        operation.</p><p><a name=3D"v189"></a>Added in version 189.</p></dd=
+><dt id=3D"--force"><span class=3D"term"><code class=3D"option">--force</co=
+de></span><a class=3D"headerlink" title=3D"Permalink to this term" href=3D"=
+https://www.freedesktop.org/software/systemd/man/latest/journalctl.html#--f=
+orce">=C2=B6</a></dt><dd><p>When <code class=3D"option">--setup-keys</code>=
+ is passed and Forward Secure Sealing (FSS) has
+        already been configured, recreate FSS keys.</p><p><a name=3D"v206">=
+</a>Added in version 206.</p></dd></dl></div></div><div class=3D"refsect1">=
+<a name=3D"id-1.11"></a><h2 id=3D"Commands">Commands<a class=3D"headerlink"=
+ title=3D"Permalink to this headline" href=3D"https://www.freedesktop.org/s=
+oftware/systemd/man/latest/journalctl.html#Commands">=C2=B6</a></h2><p>The =
+following commands are understood. If none is specified the default is to d=
+isplay journal records:</p><div class=3D"variablelist"><dl class=3D"variabl=
+elist"><dt id=3D"-N"><span class=3D"term"><code class=3D"option">-N</code>,=
+ </span><span class=3D"term"><code class=3D"option">--fields</code></span><=
+a class=3D"headerlink" title=3D"Permalink to this term" href=3D"https://www=
+.freedesktop.org/software/systemd/man/latest/journalctl.html#-N">=C2=B6</a>=
+</dt><dd><p>Print all field names currently used in all entries of the jour=
+nal.</p><p><a name=3D"v229"></a>Added in version 229.</p></dd><dt id=3D"-F"=
+><span class=3D"term"><code class=3D"option">-F</code>, </span><span class=
+=3D"term"><code class=3D"option">--field=3D</code></span><a class=3D"header=
+link" title=3D"Permalink to this term" href=3D"https://www.freedesktop.org/=
+software/systemd/man/latest/journalctl.html#-F">=C2=B6</a></dt><dd><p>Print=
+ all possible data values the specified field can take in all entries of th=
+e
+        journal.</p><p><a name=3D"v195"></a>Added in version 195.</p></dd><=
+dt id=3D"--list-boots"><span class=3D"term"><code class=3D"option">--list-b=
+oots</code></span><a class=3D"headerlink" title=3D"Permalink to this term" =
+href=3D"https://www.freedesktop.org/software/systemd/man/latest/journalctl.=
+html#--list-boots">=C2=B6</a></dt><dd><p>Show a tabular list of boot number=
+s (relative to the current boot), their IDs, and the
+          timestamps of the first and last message pertaining to the boot. =
+When specified with
+          <code class=3D"option">-n/--lines=3D[<span class=3D"optional">+</=
+span>]<em class=3D"replaceable"><code>N</code></em></code> option, only the
+          first (when the number prefixed with "<code class=3D"literal">+</=
+code>") or the last (without prefix)
+          <em class=3D"replaceable"><code>N</code></em> entries will be sho=
+wn. When specified with
+          <code class=3D"option">-r/--reverse</code>, the list will be show=
+n in the reverse order.</p><p><a name=3D"v209"></a>Added in version 209.</p=
+></dd><dt id=3D"--list-invocations"><span class=3D"term"><code class=3D"opt=
+ion">--list-invocations</code></span><a class=3D"headerlink" title=3D"Perma=
+link to this term" href=3D"https://www.freedesktop.org/software/systemd/man=
+/latest/journalctl.html#--list-invocations">=C2=B6</a></dt><dd><p>List invo=
+cation IDs of a unit. Requires a unit name with <code class=3D"option">-u/-=
+-unit=3D</code> or
+          <code class=3D"option">--user-unit=3D</code>. Show a tabular list=
+ of invocation numbers (relative to the current
+          or latest invocation), their IDs, and the timestamps of the first=
+ and last message pertaining to
+          the invocation. When <code class=3D"option">-b/-boot</code> is sp=
+ecified, invocations in the boot will be shown.
+          When specified with <code class=3D"option">-n/--lines=3D[<span cl=
+ass=3D"optional">+</span>]<em class=3D"replaceable"><code>N</code></em></co=
+de>
+          option, only the first (when the number prefixed with "<code clas=
+s=3D"literal">+</code>") or the last (without
+          prefix) <em class=3D"replaceable"><code>N</code></em> entries wil=
+l be shown. When specified with
+          <code class=3D"option">-r/--reverse</code>, the list will be show=
+n in the reverse order.</p><p><a name=3D"v257"></a>Added in version 257.</p=
+></dd><dt id=3D"--disk-usage"><span class=3D"term"><code class=3D"option">-=
+-disk-usage</code></span><a class=3D"headerlink" title=3D"Permalink to this=
+ term" href=3D"https://www.freedesktop.org/software/systemd/man/latest/jour=
+nalctl.html#--disk-usage">=C2=B6</a></dt><dd><p>Shows the current disk usag=
+e of all journal files. This shows the sum of the disk
+        usage of all archived and active journal files.</p><p><a name=3D"v1=
+90"></a>Added in version 190.</p></dd><dt id=3D"--vacuum-size=3D"><span cla=
+ss=3D"term"><code class=3D"option">--vacuum-size=3D</code>, </span><span cl=
+ass=3D"term"><code class=3D"option">--vacuum-time=3D</code>, </span><span c=
+lass=3D"term"><code class=3D"option">--vacuum-files=3D</code></span><a clas=
+s=3D"headerlink" title=3D"Permalink to this term" href=3D"https://www.freed=
+esktop.org/software/systemd/man/latest/journalctl.html#--vacuum-size=3D">=
+=C2=B6</a></dt><dd><p><code class=3D"option">--vacuum-size=3D</code> remove=
+s the oldest archived journal files until the
+        disk space they use falls below the specified size. Accepts the usu=
+al "<code class=3D"literal">K</code>",
+        "<code class=3D"literal">M</code>", "<code class=3D"literal">G</cod=
+e>" and "<code class=3D"literal">T</code>" suffixes (to the base of
+        1024).</p><p><code class=3D"option">--vacuum-time=3D</code> removes=
+ archived journal files older than the specified
+        timespan. Accepts the usual "<code class=3D"literal">s</code>" (def=
+ault), "<code class=3D"literal">m</code>",
+        "<code class=3D"literal">h</code>", "<code class=3D"literal">days</=
+code>", "<code class=3D"literal">weeks</code>", "<code class=3D"literal">mo=
+nths</code>",
+        and "<code class=3D"literal">years</code>" suffixes, see
+        <a href=3D"https://www.freedesktop.org/software/systemd/man/latest/=
+systemd.time.html#"><span class=3D"citerefentry"><span class=3D"refentrytit=
+le">systemd.time</span>(7)</span></a> for
+        details.</p><p><code class=3D"option">--vacuum-files=3D</code> leav=
+es only the specified number of separate journal
+        files.</p><p>Note that running <code class=3D"option">--vacuum-size=
+=3D</code> has only an indirect effect on the output
+        shown by <code class=3D"option">--disk-usage</code>, as the latter =
+includes active journal files, while the
+        vacuuming operation only operates on archived journal files. Simila=
+rly,
+        <code class=3D"option">--vacuum-files=3D</code> might not actually =
+reduce the number of journal files to below the
+        specified number, as it will not remove active journal files.</p><p=
+><code class=3D"option">--vacuum-size=3D</code>, <code class=3D"option">--v=
+acuum-time=3D</code> and
+        <code class=3D"option">--vacuum-files=3D</code> may be combined in =
+a single invocation to enforce any combination of
+        a size, a time and a number of files limit on the archived journal =
+files. Specifying any of these
+        three parameters as zero is equivalent to not enforcing the specifi=
+c limit, and is thus
+        redundant.</p><p>These three switches may also be combined with <co=
+de class=3D"option">--rotate</code> into one command. If
+        so, all active files are rotated first, and the requested vacuuming=
+ operation is executed right
+        after. The rotation has the effect that all currently active files =
+are archived (and potentially new,
+        empty journal files opened as replacement), and hence the vacuuming=
+ operation has the greatest effect
+        as it can take all log data written so far into account.</p><p><a n=
+ame=3D"v218"></a>Added in version 218.</p></dd><dt id=3D"--verify"><span cl=
+ass=3D"term"><code class=3D"option">--verify</code></span><a class=3D"heade=
+rlink" title=3D"Permalink to this term" href=3D"https://www.freedesktop.org=
+/software/systemd/man/latest/journalctl.html#--verify">=C2=B6</a></dt><dd><=
+p>Check the journal file for internal consistency. If the file has been gen=
+erated
+        with FSS enabled and the FSS verification key has been specified wi=
+th
+        <code class=3D"option">--verify-key=3D</code>, authenticity of the =
+journal file is verified.</p><p><a name=3D"v189"></a>Added in version 189.<=
+/p></dd><dt id=3D"--sync"><span class=3D"term"><code class=3D"option">--syn=
+c</code></span><a class=3D"headerlink" title=3D"Permalink to this term" hre=
+f=3D"https://www.freedesktop.org/software/systemd/man/latest/journalctl.htm=
+l#--sync">=C2=B6</a></dt><dd><p>Asks the journal daemon to write all yet un=
+written journal data to the backing file
+        system and synchronize all journals. This call does not return unti=
+l the synchronization operation
+        is complete. This command guarantees that any log messages written =
+before its invocation are safely
+        stored on disk at the time it returns.</p><p><a name=3D"v228"></a>A=
+dded in version 228.</p></dd><dt id=3D"--relinquish-var"><span class=3D"ter=
+m"><code class=3D"option">--relinquish-var</code></span><a class=3D"headerl=
+ink" title=3D"Permalink to this term" href=3D"https://www.freedesktop.org/s=
+oftware/systemd/man/latest/journalctl.html#--relinquish-var">=C2=B6</a></dt=
+><dd><p>Asks the journal daemon for the reverse operation to <code class=3D=
+"option">--flush</code>: if
+        requested the daemon will write further log data to <code class=3D"=
+filename">/run/log/journal/</code> and
+        stops writing to <code class=3D"filename">/var/log/journal/</code>.=
+ A subsequent call to
+        <code class=3D"option">--flush</code> causes the log output to swit=
+ch back to
+        <code class=3D"filename">/var/log/journal/</code>, see above.</p><p=
+><a name=3D"v243"></a>Added in version 243.</p></dd><dt id=3D"--smart-relin=
+quish-var"><span class=3D"term"><code class=3D"option">--smart-relinquish-v=
+ar</code></span><a class=3D"headerlink" title=3D"Permalink to this term" hr=
+ef=3D"https://www.freedesktop.org/software/systemd/man/latest/journalctl.ht=
+ml#--smart-relinquish-var">=C2=B6</a></dt><dd><p>Similar to <code class=3D"=
+option">--relinquish-var</code>, but executes no operation if the root
+        file system and <code class=3D"filename">/var/log/journal/</code> r=
+eside on the same mount point. This operation
+        is used during system shutdown in order to make the journal daemon =
+stop writing data to
+        <code class=3D"filename">/var/log/journal/</code> in case that dire=
+ctory is located on a mount point that needs
+        to be unmounted.</p><p><a name=3D"v243"></a>Added in version 243.</=
+p></dd><dt id=3D"--flush"><span class=3D"term"><code class=3D"option">--flu=
+sh</code></span><a class=3D"headerlink" title=3D"Permalink to this term" hr=
+ef=3D"https://www.freedesktop.org/software/systemd/man/latest/journalctl.ht=
+ml#--flush">=C2=B6</a></dt><dd><p>Asks the journal daemon to flush any log =
+data stored in
+        <code class=3D"filename">/run/log/journal/</code> into <code class=
+=3D"filename">/var/log/journal/</code>, if persistent
+        storage is enabled. This call does not return until the operation i=
+s complete. Note that this call is
+        idempotent: the data is only flushed from <code class=3D"filename">=
+/run/log/journal/</code> into
+        <code class=3D"filename">/var/log/journal/</code> once during syste=
+m runtime (but see
+        <code class=3D"option">--relinquish-var</code> below), and this com=
+mand exits cleanly without executing any
+        operation if this has already happened. This command effectively gu=
+arantees that all data is flushed
+        to <code class=3D"filename">/var/log/journal/</code> at the time it=
+ returns.</p><p><a name=3D"v217"></a>Added in version 217.</p></dd><dt id=
+=3D"--rotate"><span class=3D"term"><code class=3D"option">--rotate</code></=
+span><a class=3D"headerlink" title=3D"Permalink to this term" href=3D"https=
+://www.freedesktop.org/software/systemd/man/latest/journalctl.html#--rotate=
+">=C2=B6</a></dt><dd><p>Asks the journal daemon to rotate journal files. Th=
+is call does not return until
+        the rotation operation is complete. Journal file rotation has the e=
+ffect that all currently active
+        journal files are marked as archived and renamed, so that they are =
+never written to in future. New
+        (empty) journal files are then created in their place. This operati=
+on may be combined with
+        <code class=3D"option">--vacuum-size=3D</code>, <code class=3D"opti=
+on">--vacuum-time=3D</code> and
+        <code class=3D"option">--vacuum-file=3D</code> into a single comman=
+d, see above.</p><p><a name=3D"v227"></a>Added in version 227.</p></dd><dt =
+id=3D"--header"><span class=3D"term"><code class=3D"option">--header</code>=
+</span><a class=3D"headerlink" title=3D"Permalink to this term" href=3D"htt=
+ps://www.freedesktop.org/software/systemd/man/latest/journalctl.html#--head=
+er">=C2=B6</a></dt><dd><p>Instead of showing journal contents, show interna=
+l header information of the
+        journal fields accessed.</p><p>This option is particularly useful w=
+hen trying to identify out-of-order journal entries, as
+        happens for example when the machine is booted with the wrong syste=
+m time.</p><p><a name=3D"v187"></a>Added in version 187.</p></dd><dt id=3D"=
+--list-catalog 128-bit-ID=E2=80=A6"><span class=3D"term"><code class=3D"opt=
+ion">--list-catalog [<span class=3D"optional"><em class=3D"replaceable"><co=
+de>128-bit-ID=E2=80=A6</code></em></span>]</code></span><a class=3D"headerl=
+ink" title=3D"Permalink to this term" href=3D"https://www.freedesktop.org/s=
+oftware/systemd/man/latest/journalctl.html#--list-catalog%20128-bit-ID%E2%8=
+0%A6">=C2=B6</a></dt><dd><p>List the contents of the message catalog as a t=
+able of message IDs, plus their
+        short description strings.</p><p>If any <em class=3D"replaceable"><=
+code>128-bit-ID</code></em>s are specified, only those entries are
+        shown.</p><p><a name=3D"v196"></a>Added in version 196.</p></dd><dt=
+ id=3D"--dump-catalog 128-bit-ID=E2=80=A6"><span class=3D"term"><code class=
+=3D"option">--dump-catalog [<span class=3D"optional"><em class=3D"replaceab=
+le"><code>128-bit-ID=E2=80=A6</code></em></span>]</code></span><a class=3D"=
+headerlink" title=3D"Permalink to this term" href=3D"https://www.freedeskto=
+p.org/software/systemd/man/latest/journalctl.html#--dump-catalog%20128-bit-=
+ID%E2%80%A6">=C2=B6</a></dt><dd><p>Show the contents of the message catalog=
+, with entries separated by a line
+        consisting of two dashes and the ID (the format is the same as <cod=
+e class=3D"filename">.catalog</code>
+        files).</p><p>If any <em class=3D"replaceable"><code>128-bit-ID</co=
+de></em>s are specified, only those entries are
+        shown.</p><p><a name=3D"v199"></a>Added in version 199.</p></dd><dt=
+ id=3D"--update-catalog"><span class=3D"term"><code class=3D"option">--upda=
+te-catalog</code></span><a class=3D"headerlink" title=3D"Permalink to this =
+term" href=3D"https://www.freedesktop.org/software/systemd/man/latest/journ=
+alctl.html#--update-catalog">=C2=B6</a></dt><dd><p>Update the message catal=
+og index. This command needs to be executed each time new
+        catalog files are installed, removed, or updated to rebuild the bin=
+ary catalog
+        index.</p><p><a name=3D"v196"></a>Added in version 196.</p></dd><dt=
+ id=3D"--setup-keys"><span class=3D"term"><code class=3D"option">--setup-ke=
+ys</code></span><a class=3D"headerlink" title=3D"Permalink to this term" hr=
+ef=3D"https://www.freedesktop.org/software/systemd/man/latest/journalctl.ht=
+ml#--setup-keys">=C2=B6</a></dt><dd><p>Instead of showing journal contents,=
+ generate a new key pair for Forward Secure
+        Sealing (FSS). This will generate a sealing key and a verification =
+key. The sealing key is stored in
+        the journal data directory and shall remain on the host. The verifi=
+cation key should be stored
+        externally. Refer to the <code class=3D"option">Seal=3D</code> opti=
+on in
+        <a href=3D"https://www.freedesktop.org/software/systemd/man/latest/=
+journald.conf.html#"><span class=3D"citerefentry"><span class=3D"refentryti=
+tle">journald.conf</span>(5)</span></a> for
+        information on Forward Secure Sealing and for a link to a refereed =
+scholarly paper detailing the
+        cryptographic theory it is based on.</p><p><a name=3D"v189"></a>Add=
+ed in version 189.</p></dd><dt id=3D"-h"><span class=3D"term"><code class=
+=3D"option">-h</code>, </span><span class=3D"term"><code class=3D"option">-=
+-help</code></span><a class=3D"headerlink" title=3D"Permalink to this term"=
+ href=3D"https://www.freedesktop.org/software/systemd/man/latest/journalctl=
+.html#-h">=C2=B6</a></dt><dd><p><a name=3D"help-text"></a><a name=3D"help-p=
+ara"></a>Print a short help text and exit.
+    </p></dd><dt id=3D"--version"><span class=3D"term"><code class=3D"optio=
+n">--version</code></span><a class=3D"headerlink" title=3D"Permalink to thi=
+s term" href=3D"https://www.freedesktop.org/software/systemd/man/latest/jou=
+rnalctl.html#--version">=C2=B6</a></dt><dd><p>Print a short version string =
+and exit.</p></dd></dl></div></div><div class=3D"refsect1"><a name=3D"id-1.=
+12"></a><h2 id=3D"Exit status">Exit status<a class=3D"headerlink" title=3D"=
+Permalink to this headline" href=3D"https://www.freedesktop.org/software/sy=
+stemd/man/latest/journalctl.html#Exit%20status">=C2=B6</a></h2><p>On succes=
+s, 0 is returned; otherwise, a non-zero failure code is returned.</p></div>=
+<div class=3D"refsect1"><a name=3D"id-1.13"></a><h2 id=3D"Environment">Envi=
+ronment<a class=3D"headerlink" title=3D"Permalink to this headline" href=3D=
+"https://www.freedesktop.org/software/systemd/man/latest/journalctl.html#En=
+vironment">=C2=B6</a></h2><div class=3D"variablelist"><dl class=3D"variable=
+list"><dt id=3D"$SYSTEMD_LOG_LEVEL"><span class=3D"term"><code class=3D"var=
+name">$SYSTEMD_LOG_LEVEL</code></span><a class=3D"headerlink" title=3D"Perm=
+alink to this term" href=3D"https://www.freedesktop.org/software/systemd/ma=
+n/latest/journalctl.html#$SYSTEMD_LOG_LEVEL">=C2=B6</a></dt><dd><p><a name=
+=3D"log-level-body"></a>The maximum log level of emitted messages (messages=
+ with a higher
+      log level, i.e. less important ones, will be suppressed). Takes a com=
+ma-separated list of values. A
+      value may be either one of (in order of decreasing importance) <code =
+class=3D"constant">emerg</code>,
+      <code class=3D"constant">alert</code>, <code class=3D"constant">crit<=
+/code>, <code class=3D"constant">err</code>,
+      <code class=3D"constant">warning</code>, <code class=3D"constant">not=
+ice</code>, <code class=3D"constant">info</code>,
+      <code class=3D"constant">debug</code>, or an integer in the range 0=
+=E2=80=A67. See
+      <a href=3D"https://man7.org/linux/man-pages/man3/syslog.3.html"><span=
+ class=3D"citerefentry"><span class=3D"refentrytitle">syslog</span>(3)</spa=
+n></a>
+      for more information. Each value may optionally be prefixed with one =
+of <code class=3D"constant">console</code>,
+      <code class=3D"constant">syslog</code>, <code class=3D"constant">kmsg=
+</code> or <code class=3D"constant">journal</code> followed by a
+      colon to set the maximum log level for that specific log target (e.g.
+      <code class=3D"constant">SYSTEMD_LOG_LEVEL=3Ddebug,console:info</code=
+> specifies to log at debug level except when
+      logging to the console which should be at info level). Note that the =
+global maximum log level takes
+      priority over any per target maximum log levels.</p></dd><dt id=3D"$S=
+YSTEMD_LOG_COLOR"><span class=3D"term"><code class=3D"varname">$SYSTEMD_LOG=
+_COLOR</code></span><a class=3D"headerlink" title=3D"Permalink to this term=
+" href=3D"https://www.freedesktop.org/software/systemd/man/latest/journalct=
+l.html#$SYSTEMD_LOG_COLOR">=C2=B6</a></dt><dd><p><a name=3D"log-color-body"=
+></a>A boolean. If true, messages written to the tty will be colored
+      according to priority.</p><p>This setting is only useful when message=
+s are written directly to the terminal, because
+      <a href=3D"https://www.freedesktop.org/software/systemd/man/latest/jo=
+urnalctl.html#"><span class=3D"citerefentry"><span class=3D"refentrytitle">=
+journalctl</span>(1)</span></a> and
+      other tools that display logs will color messages based on the log le=
+vel on their own.</p></dd><dt id=3D"$SYSTEMD_LOG_TIME"><span class=3D"term"=
+><code class=3D"varname">$SYSTEMD_LOG_TIME</code></span><a class=3D"headerl=
+ink" title=3D"Permalink to this term" href=3D"https://www.freedesktop.org/s=
+oftware/systemd/man/latest/journalctl.html#$SYSTEMD_LOG_TIME">=C2=B6</a></d=
+t><dd><p><a name=3D"log-time-body"></a>A boolean. If true, console log mess=
+ages will be prefixed with a
+      timestamp.</p><p>This setting is only useful when messages are writte=
+n directly to the terminal or a file, because
+      <a href=3D"https://www.freedesktop.org/software/systemd/man/latest/jo=
+urnalctl.html#"><span class=3D"citerefentry"><span class=3D"refentrytitle">=
+journalctl</span>(1)</span></a> and
+      other tools that display logs will attach timestamps based on the ent=
+ry metadata on their own.</p></dd><dt id=3D"$SYSTEMD_LOG_LOCATION"><span cl=
+ass=3D"term"><code class=3D"varname">$SYSTEMD_LOG_LOCATION</code></span><a =
+class=3D"headerlink" title=3D"Permalink to this term" href=3D"https://www.f=
+reedesktop.org/software/systemd/man/latest/journalctl.html#$SYSTEMD_LOG_LOC=
+ATION">=C2=B6</a></dt><dd><p><a name=3D"log-location-body"></a>A boolean. I=
+f true, messages will be prefixed with a filename
+      and line number in the source code where the message originates.</p><=
+p>Note that the log location is often attached as metadata to journal entri=
+es anyway. Including it
+      directly in the message text can nevertheless be convenient when debu=
+gging programs.</p></dd><dt id=3D"$SYSTEMD_LOG_TID"><span class=3D"term"><c=
+ode class=3D"varname">$SYSTEMD_LOG_TID</code></span><a class=3D"headerlink"=
+ title=3D"Permalink to this term" href=3D"https://www.freedesktop.org/softw=
+are/systemd/man/latest/journalctl.html#$SYSTEMD_LOG_TID">=C2=B6</a></dt><dd=
+><p><a name=3D"log-tid-body"></a>A boolean. If true, messages will be prefi=
+xed with the current
+      numerical thread ID (TID).</p><p>Note that the this information is at=
+tached as metadata to journal entries anyway. Including it
+      directly in the message text can nevertheless be convenient when debu=
+gging programs.</p></dd><dt id=3D"$SYSTEMD_LOG_TARGET"><span class=3D"term"=
+><code class=3D"varname">$SYSTEMD_LOG_TARGET</code></span><a class=3D"heade=
+rlink" title=3D"Permalink to this term" href=3D"https://www.freedesktop.org=
+/software/systemd/man/latest/journalctl.html#$SYSTEMD_LOG_TARGET">=C2=B6</a=
+></dt><dd><p><a name=3D"log-target-body"></a>The destination for log messag=
+es. One of
+      <code class=3D"constant">console</code> (log to the attached tty), <c=
+ode class=3D"constant">console-prefixed</code> (log to
+      the attached tty but with prefixes encoding the log level and "facili=
+ty", see <a href=3D"https://man7.org/linux/man-pages/man3/syslog.3.html"><s=
+pan class=3D"citerefentry"><span class=3D"refentrytitle">syslog</span>(3)</=
+span></a>,
+      <code class=3D"constant">kmsg</code> (log to the kernel circular log =
+buffer), <code class=3D"constant">journal</code> (log to
+      the journal), <code class=3D"constant">journal-or-kmsg</code> (log to=
+ the journal if available, and to kmsg
+      otherwise), <code class=3D"constant">auto</code> (determine the appro=
+priate log target automatically, the default),
+      <code class=3D"constant">null</code> (disable log output).</p></dd><d=
+t id=3D"$SYSTEMD_LOG_RATELIMIT_KMSG"><span class=3D"term"><code class=3D"va=
+rname">$SYSTEMD_LOG_RATELIMIT_KMSG</code></span><a class=3D"headerlink" tit=
+le=3D"Permalink to this term" href=3D"https://www.freedesktop.org/software/=
+systemd/man/latest/journalctl.html#$SYSTEMD_LOG_RATELIMIT_KMSG">=C2=B6</a><=
+/dt><dd><p><a name=3D"log-ratelimit-kmsg-body"></a> Whether to ratelimit km=
+sg or not. Takes a boolean.
+      Defaults to "<code class=3D"literal">true</code>". If disabled, syste=
+md will not ratelimit messages written to kmsg.
+      </p></dd><dt id=3D"$SYSTEMD_LOG_EXECUTABLE"><span class=3D"term"><cod=
+e class=3D"varname">$SYSTEMD_LOG_EXECUTABLE</code></span><a class=3D"header=
+link" title=3D"Permalink to this term" href=3D"https://www.freedesktop.org/=
+software/systemd/man/latest/journalctl.html#$SYSTEMD_LOG_EXECUTABLE">=C2=B6=
+</a></dt><dd><p><a name=3D"log-executable-body"></a>A boolean. If true, mes=
+sages will be prefixed with the current
+      executable name.</p><p>Note that this information is attached as meta=
+data to journal entries anyway. Including it
+      directly in the message text can nevertheless be convenient when debu=
+gging programs.</p></dd><dt id=3D"$SYSTEMD_PAGER"><span class=3D"term"><cod=
+e class=3D"varname">$SYSTEMD_PAGER</code>, </span><span class=3D"term"><cod=
+e class=3D"varname">$PAGER</code></span><a class=3D"headerlink" title=3D"Pe=
+rmalink to this term" href=3D"https://www.freedesktop.org/software/systemd/=
+man/latest/journalctl.html#$SYSTEMD_PAGER">=C2=B6</a></dt><dd><p>Pager to u=
+se when <code class=3D"option">--no-pager</code> is not given.
+      <code class=3D"varname">$SYSTEMD_PAGER</code> is used if set; otherwi=
+se <code class=3D"varname">$PAGER</code> is used.
+      If neither <code class=3D"varname">$SYSTEMD_PAGER</code> nor <code cl=
+ass=3D"varname">$PAGER</code> are set, a set of well-known
+      pager implementations is tried in turn, including
+      <a href=3D"https://man7.org/linux/man-pages/man1/less.1.html"><span c=
+lass=3D"citerefentry"><span class=3D"refentrytitle">less</span>(1)</span></=
+a>
+      and
+      <a href=3D"https://man7.org/linux/man-pages/man1/more.1.html"><span c=
+lass=3D"citerefentry"><span class=3D"refentrytitle">more</span>(1)</span></=
+a>,
+      until one is found. If no pager implementation is discovered, no page=
+r is invoked. Setting those
+      environment variables to an empty string or the value "<code class=3D=
+"literal">cat</code>" is equivalent to passing
+      <code class=3D"option">--no-pager</code>.</p><p>Note: if <code class=
+=3D"varname">$SYSTEMD_PAGERSECURE</code> is not set, <code class=3D"varname=
+">$SYSTEMD_PAGER</code>
+      and <code class=3D"varname">$PAGER</code> can only be used to disable=
+ the pager (with "<code class=3D"literal">cat</code>" or
+      "<code class=3D"literal"></code>"), and are otherwise ignored.</p></d=
+d><dt id=3D"$SYSTEMD_LESS"><span class=3D"term"><code class=3D"varname">$SY=
+STEMD_LESS</code></span><a class=3D"headerlink" title=3D"Permalink to this =
+term" href=3D"https://www.freedesktop.org/software/systemd/man/latest/journ=
+alctl.html#$SYSTEMD_LESS">=C2=B6</a></dt><dd><p>Override the options passed=
+ to <span class=3D"command"><strong>less</strong></span> (by default
+      "<code class=3D"literal">FRSXMK</code>").</p><p>Users might want to c=
+hange two options in particular:</p><div class=3D"variablelist"><dl class=
+=3D"variablelist"><dt id=3D"K"><span class=3D"term"><code class=3D"option">=
+K</code></span><a class=3D"headerlink" title=3D"Permalink to this term" hre=
+f=3D"https://www.freedesktop.org/software/systemd/man/latest/journalctl.htm=
+l#K">=C2=B6</a></dt><dd><p>This option instructs the pager to exit immediat=
+ely when
+            <span class=3D"keycap"><strong>Ctrl</strong></span>+<span class=
+=3D"keycap"><strong>C</strong></span> is pressed. To allow
+            <span class=3D"command"><strong>less</strong></span> to handle =
+<span class=3D"keycap"><strong>Ctrl</strong></span>+<span class=3D"keycap">=
+<strong>C</strong></span>
+            itself to switch back to the pager command prompt, unset this o=
+ption.</p><p>If the value of <code class=3D"varname">$SYSTEMD_LESS</code> d=
+oes not include "<code class=3D"literal">K</code>",
+            and the pager that is invoked is <span class=3D"command"><stron=
+g>less</strong></span>,
+            <span class=3D"keycap"><strong>Ctrl</strong></span>+<span class=
+=3D"keycap"><strong>C</strong></span> will be ignored by the
+            executable, and needs to be handled by the pager.</p></dd><dt i=
+d=3D"X"><span class=3D"term"><code class=3D"option">X</code></span><a class=
+=3D"headerlink" title=3D"Permalink to this term" href=3D"https://www.freede=
+sktop.org/software/systemd/man/latest/journalctl.html#X">=C2=B6</a></dt><dd=
+><p>This option instructs the pager to not send termcap initialization and =
+deinitialization
+            strings to the terminal. It is set by default to allow command =
+output to remain visible in the
+            terminal even after the pager exits. Nevertheless, this prevent=
+s some pager functionality from
+            working, in particular paged output cannot be scrolled with the=
+ mouse.</p></dd></dl></div><p>Note that setting the regular <code class=3D"=
+varname">$LESS</code> environment variable has no effect
+      for <span class=3D"command"><strong>less</strong></span> invocations =
+by systemd tools.</p><p>See
+      <a href=3D"https://man7.org/linux/man-pages/man1/less.1.html"><span c=
+lass=3D"citerefentry"><span class=3D"refentrytitle">less</span>(1)</span></=
+a>
+      for more discussion.</p></dd><dt id=3D"$SYSTEMD_LESSCHARSET"><span cl=
+ass=3D"term"><code class=3D"varname">$SYSTEMD_LESSCHARSET</code></span><a c=
+lass=3D"headerlink" title=3D"Permalink to this term" href=3D"https://www.fr=
+eedesktop.org/software/systemd/man/latest/journalctl.html#$SYSTEMD_LESSCHAR=
+SET">=C2=B6</a></dt><dd><p>Override the charset passed to <span class=3D"co=
+mmand"><strong>less</strong></span> (by default "<code class=3D"literal">ut=
+f-8</code>", if
+      the invoking terminal is determined to be UTF-8 compatible).</p><p>No=
+te that setting the regular <code class=3D"varname">$LESSCHARSET</code> env=
+ironment variable has no effect
+      for <span class=3D"command"><strong>less</strong></span> invocations =
+by systemd tools.</p></dd><dt id=3D"$SYSTEMD_PAGERSECURE"><span class=3D"te=
+rm"><code class=3D"varname">$SYSTEMD_PAGERSECURE</code></span><a class=3D"h=
+eaderlink" title=3D"Permalink to this term" href=3D"https://www.freedesktop=
+.org/software/systemd/man/latest/journalctl.html#$SYSTEMD_PAGERSECURE">=C2=
+=B6</a></dt><dd><p>Common pager commands like <a href=3D"https://man7.org/l=
+inux/man-pages/man1/less.1.html"><span class=3D"citerefentry"><span class=
+=3D"refentrytitle">less</span>(1)</span></a>, in
+      addition to "paging", i.e. scrolling through the output, support open=
+ing of or writing to other files
+      and running arbitrary shell commands. When commands are invoked with =
+elevated privileges, for example
+      under <a href=3D"https://man7.org/linux/man-pages/man8/sudo.8.html"><=
+span class=3D"citerefentry"><span class=3D"refentrytitle">sudo</span>(8)</s=
+pan></a> or
+      <a href=3D"http://linux.die.net/man/1/pkexec"><span class=3D"citerefe=
+ntry"><span class=3D"refentrytitle">pkexec</span>(1)</span></a>, the
+      pager becomes a security boundary. Care must be taken that only progr=
+ams with strictly limited
+      functionality are used as pagers, and unintended interactive features=
+ like opening or creation of new
+      files or starting of subprocesses are not allowed. "Secure mode" for =
+the pager may be enabled as
+      described below, <span class=3D"emphasis"><em>if the pager supports t=
+hat</em></span> (most pagers are not written in a way
+      that takes this into consideration). It is recommended to either expl=
+icitly enable "secure mode" or to
+      completely disable the pager using <code class=3D"option">--no-pager<=
+/code> or <code class=3D"varname">PAGER=3Dcat</code> when
+      allowing untrusted users to execute commands with elevated privileges=
+.</p><p>This option takes a boolean argument. When set to true, the "secure=
+ mode" of the pager is
+      enabled. In "secure mode", <code class=3D"option">LESSSECURE=3D1</cod=
+e> will be set when invoking the pager, which
+      instructs the pager to disable commands that open or create new files=
+ or start new subprocesses.
+      Currently only <a href=3D"https://man7.org/linux/man-pages/man1/less.=
+1.html"><span class=3D"citerefentry"><span class=3D"refentrytitle">less</sp=
+an>(1)</span></a> is known
+      to understand this variable and implement "secure mode".</p><p>When s=
+et to false, no limitation is placed on the pager. Setting
+      <code class=3D"varname">SYSTEMD_PAGERSECURE=3D0</code> or not removin=
+g it from the inherited environment may allow
+      the user to invoke arbitrary commands.</p><p>When <code class=3D"varn=
+ame">$SYSTEMD_PAGERSECURE</code> is not set, systemd tools attempt to autom=
+atically
+      figure out if "secure mode" should be enabled and whether the pager s=
+upports it. "Secure mode" is
+      enabled if the effective UID is not the same as the owner of the logi=
+n session, see
+      <a href=3D"https://man7.org/linux/man-pages/man2/geteuid.2.html"><spa=
+n class=3D"citerefentry"><span class=3D"refentrytitle">geteuid</span>(2)</s=
+pan></a>
+      and
+      <a href=3D"https://www.freedesktop.org/software/systemd/man/latest/sd=
+_pid_get_owner_uid.html#"><span class=3D"citerefentry"><span class=3D"refen=
+trytitle">sd_pid_get_owner_uid</span>(3)</span></a>,
+      or when running under
+      <a href=3D"https://www.freedesktop.org/software/systemd/man/latest/su=
+do.html#"><span class=3D"citerefentry"><span class=3D"refentrytitle">sudo</=
+span>(8)</span></a> or similar
+      tools (<code class=3D"varname">$SUDO_UID</code> is set <a href=3D"htt=
+ps://www.freedesktop.org/software/systemd/man/latest/journalctl.html#ftn.id=
+-1.13.2.12.2.4.6" class=3D"footnote" name=3D"id-1.13.2.12.2.4.6"><sup class=
+=3D"footnote">[1]</sup></a>). In those cases,
+      <code class=3D"varname">SYSTEMD_PAGERSECURE=3D1</code> will be set an=
+d pagers which are not known to implement
+      "secure mode" will not be used at all. Note that this autodetection o=
+nly covers the most common
+      mechanisms to elevate privileges and is intended as convenience. It i=
+s recommended to explicitly set
+      <code class=3D"varname">$SYSTEMD_PAGERSECURE</code> or disable the pa=
+ger.</p><p>Note that if the <code class=3D"varname">$SYSTEMD_PAGER</code> o=
+r <code class=3D"varname">$PAGER</code> variables are to
+      be honoured, other than to disable the pager, <code class=3D"varname"=
+>$SYSTEMD_PAGERSECURE</code> must be set
+      too.</p></dd><dt id=3D"$SYSTEMD_COLORS"><span class=3D"term"><code cl=
+ass=3D"varname">$SYSTEMD_COLORS</code></span><a class=3D"headerlink" title=
+=3D"Permalink to this term" href=3D"https://www.freedesktop.org/software/sy=
+stemd/man/latest/journalctl.html#$SYSTEMD_COLORS">=C2=B6</a></dt><dd><p>Tak=
+es a boolean argument, or a special value. By default (unset), <span class=
+=3D"command"><strong>systemd</strong></span>
+        and related utilities will use colors in their output if possible. =
+If <code class=3D"varname">$COLORTERM</code>
+        is set to "<code class=3D"literal">truecolor</code>" or "<code clas=
+s=3D"literal">24bit</code>", 24-bit colors will be enabled,
+        256 colors otherwise, unless <code class=3D"varname">$NO_COLOR</cod=
+e> or <code class=3D"varname">$TERM</code> indicates
+        colors are disabled.</p><div class=3D"variablelist"><dl class=3D"va=
+riablelist"><dt id=3D"true"><span class=3D"term"><code class=3D"option">tru=
+e</code></span><a class=3D"headerlink" title=3D"Permalink to this term" hre=
+f=3D"https://www.freedesktop.org/software/systemd/man/latest/journalctl.htm=
+l#true">=C2=B6</a></dt><dd><p>Same as unset, except that <code class=3D"var=
+name">$NO_COLOR</code> is ignored.</p></dd><dt id=3D"false"><span class=3D"=
+term"><code class=3D"option">false</code></span><a class=3D"headerlink" tit=
+le=3D"Permalink to this term" href=3D"https://www.freedesktop.org/software/=
+systemd/man/latest/journalctl.html#false">=C2=B6</a></dt><dd><p>The output =
+will be monochrome.</p></dd><dt id=3D"16"><span class=3D"term">"<code class=
+=3D"literal">16</code>", </span><span class=3D"term">"<code class=3D"litera=
+l">256</code>", </span><span class=3D"term">"<code class=3D"literal">24bit<=
+/code>"</span><a class=3D"headerlink" title=3D"Permalink to this term" href=
+=3D"https://www.freedesktop.org/software/systemd/man/latest/journalctl.html=
+#16">=C2=B6</a></dt><dd><p>Always use the base 16 ANSI colors, 256 colors, =
+or 24 bit color,
+            respectively.</p></dd><dt id=3D"auto-16"><span class=3D"term">"=
+<code class=3D"literal">auto-16</code>", </span><span class=3D"term">"<code=
+ class=3D"literal">auto-256</code>", </span><span class=3D"term">"<code cla=
+ss=3D"literal">auto-24bit</code>"</span><a class=3D"headerlink" title=3D"Pe=
+rmalink to this term" href=3D"https://www.freedesktop.org/software/systemd/=
+man/latest/journalctl.html#auto-16">=C2=B6</a></dt><dd><p>Use the given qua=
+ntity of colours, subject to <code class=3D"varname">$TERM</code>, and what
+            the console is connected to.</p></dd></dl></div></dd><dt id=3D"=
+$SYSTEMD_URLIFY"><span class=3D"term"><code class=3D"varname">$SYSTEMD_URLI=
+FY</code></span><a class=3D"headerlink" title=3D"Permalink to this term" hr=
+ef=3D"https://www.freedesktop.org/software/systemd/man/latest/journalctl.ht=
+ml#$SYSTEMD_URLIFY">=C2=B6</a></dt><dd><p>The value must be a boolean. Cont=
+rols whether clickable links should be generated in
+      the output for terminal emulators supporting this. This can be specif=
+ied to override the decision that
+      <span class=3D"command"><strong>systemd</strong></span> makes based o=
+n <code class=3D"varname">$TERM</code> and other conditions.</p></dd></dl><=
+/div></div><div class=3D"refsect1"><a name=3D"id-1.14"></a><h2 id=3D"Exampl=
+es">Examples<a class=3D"headerlink" title=3D"Permalink to this headline" hr=
+ef=3D"https://www.freedesktop.org/software/systemd/man/latest/journalctl.ht=
+ml#Examples">=C2=B6</a></h2><p>Without arguments, all collected logs are sh=
+own unfiltered:</p><pre class=3D"programlisting">journalctl</pre><p>With on=
+e match specified, all entries with a field matching the expression are sho=
+wn:</p><pre class=3D"programlisting">journalctl _SYSTEMD_UNIT=3Davahi-daemo=
+n.service
+journalctl _SYSTEMD_CGROUP=3D/user.slice/user-42.slice/session-c1.scope</pr=
+e><p>If two different fields are matched, only entries matching both expres=
+sions at the same time are
+    shown:</p><pre class=3D"programlisting">journalctl _SYSTEMD_UNIT=3Davah=
+i-daemon.service _PID=3D28097</pre><p>If two matches refer to the same fiel=
+d, all entries matching either expression are shown:</p><pre class=3D"progr=
+amlisting">journalctl _SYSTEMD_UNIT=3Davahi-daemon.service _SYSTEMD_UNIT=3D=
+dbus.service</pre><p>If the separator "<code class=3D"literal">+</code>" is=
+ used, two expressions may be combined in a logical OR. The
+    following will show all messages from the Avahi service process with th=
+e PID 28097 plus all messages from
+    the D-Bus service (from any of its processes):</p><pre class=3D"program=
+listing">journalctl _SYSTEMD_UNIT=3Davahi-daemon.service _PID=3D28097 + _SY=
+STEMD_UNIT=3Ddbus.service</pre><p>To show all fields emitted <span class=3D=
+"emphasis"><em>by</em></span> a unit and <span class=3D"emphasis"><em>about=
+</em></span> the unit,
+    option <code class=3D"option">-u</code>/<code class=3D"option">--unit=
+=3D</code> should be used. <span class=3D"command"><strong>journalctl -u
+    <em class=3D"replaceable"><code>name</code></em></strong></span> expand=
+s to a complex filter similar to
+
+    </p><pre class=3D"programlisting">_SYSTEMD_UNIT=3D<em class=3D"replacea=
+ble"><code>name</code></em>.service
+  + UNIT=3D<em class=3D"replaceable"><code>name</code></em>.service _PID=3D=
+1
+  + OBJECT_SYSTEMD_UNIT=3D<em class=3D"replaceable"><code>name</code></em>.=
+service _UID=3D0
+  + COREDUMP_UNIT=3D<em class=3D"replaceable"><code>name</code></em>.servic=
+e _UID=3D0 MESSAGE_ID=3Dfc2e22bc6ee647b6b90729ab34a250b1</pre><p>
+
+    (see
+    <a href=3D"https://www.freedesktop.org/software/systemd/man/latest/syst=
+emd.journal-fields.html#"><span class=3D"citerefentry"><span class=3D"refen=
+trytitle">systemd.journal-fields</span>(7)</span></a>
+    for an explanation of those patterns).</p><p>Show all logs generated by=
+ the D-Bus executable:</p><pre class=3D"programlisting">journalctl /usr/bin=
+/dbus-daemon</pre><p>Show all kernel logs from previous boot:</p><pre class=
+=3D"programlisting">journalctl -k -b -1</pre><p>Show a live log display fro=
+m a system service <code class=3D"filename">apache.service</code>:</p><pre =
+class=3D"programlisting">journalctl -f -u apache</pre></div><div class=3D"r=
+efsect1"><a name=3D"id-1.15"></a><h2 id=3D"See Also">See Also<a class=3D"he=
+aderlink" title=3D"Permalink to this headline" href=3D"https://www.freedesk=
+top.org/software/systemd/man/latest/journalctl.html#See%20Also">=C2=B6</a><=
+/h2><p><span class=3D"simplelist"><a href=3D"https://www.freedesktop.org/so=
+ftware/systemd/man/latest/systemd.html#"><span class=3D"citerefentry"><span=
+ class=3D"refentrytitle">systemd</span>(1)</span></a>, <a href=3D"https://w=
+ww.freedesktop.org/software/systemd/man/latest/systemd-cat.html#"><span cla=
+ss=3D"citerefentry"><span class=3D"refentrytitle">systemd-cat</span>(1)</sp=
+an></a>, <a href=3D"https://www.freedesktop.org/software/systemd/man/latest=
+/systemd-journald.service.html#"><span class=3D"citerefentry"><span class=
+=3D"refentrytitle">systemd-journald.service</span>(8)</span></a>, <a href=
+=3D"https://www.freedesktop.org/software/systemd/man/latest/systemctl.html#=
+"><span class=3D"citerefentry"><span class=3D"refentrytitle">systemctl</spa=
+n>(1)</span></a>, <a href=3D"https://www.freedesktop.org/software/systemd/m=
+an/latest/coredumpctl.html#"><span class=3D"citerefentry"><span class=3D"re=
+fentrytitle">coredumpctl</span>(1)</span></a>, <a href=3D"https://www.freed=
+esktop.org/software/systemd/man/latest/systemd.journal-fields.html#"><span =
+class=3D"citerefentry"><span class=3D"refentrytitle">systemd.journal-fields=
+</span>(7)</span></a>, <a href=3D"https://www.freedesktop.org/software/syst=
+emd/man/latest/journald.conf.html#"><span class=3D"citerefentry"><span clas=
+s=3D"refentrytitle">journald.conf</span>(5)</span></a>, <a href=3D"https://=
+www.freedesktop.org/software/systemd/man/latest/systemd.time.html#"><span c=
+lass=3D"citerefentry"><span class=3D"refentrytitle">systemd.time</span>(7)<=
+/span></a>, <a href=3D"https://www.freedesktop.org/software/systemd/man/lat=
+est/systemd-journal-remote.service.html#"><span class=3D"citerefentry"><spa=
+n class=3D"refentrytitle">systemd-journal-remote.service</span>(8)</span></=
+a>, <a href=3D"https://www.freedesktop.org/software/systemd/man/latest/syst=
+emd-journal-upload.service.html#"><span class=3D"citerefentry"><span class=
+=3D"refentrytitle">systemd-journal-upload.service</span>(8)</span></a></spa=
+n></p></div><div class=3D"footnotes"><br><hr style=3D"width:100; text-align=
+:left;margin-left: 0"><div id=3D"ftn.id-1.13.2.12.2.4.6" class=3D"footnote"=
+><p><a href=3D"https://www.freedesktop.org/software/systemd/man/latest/jour=
+nalctl.html#id-1.13.2.12.2.4.6" class=3D"para"><sup class=3D"para">[1] </su=
+p></a>It is recommended for other tools to set and check <code class=3D"var=
+name">$SUDO_UID</code> as appropriate,
+      treating it is a common interface.</p></div></div></div>
+</body></html>
+------MultipartBoundary--aXyK61fXXaCzAi2jKeNUyBNZBNKPW5vjJ8Zu3z34PN----
+Content-Type: text/css
+Content-Transfer-Encoding: quoted-printable
+Content-Location: cid:css-f330e9e5-b56c-416c-9fcc-1be5ee060d82@mhtml.blink
+
+@charset "utf-8";
+
+:root { color-scheme: light dark; }
+
+a.headerlink { color: rgb(198, 15, 15); font-size: 0.8em; padding: 0px 4px;=
+ text-decoration: none; visibility: hidden; }
+
+a.headerlink:hover { background-color: rgb(198, 15, 15); color: white; }
+
+h1:hover > a.headerlink, h2:hover > a.headerlink, h3:hover > a.headerlink, =
+dt:hover > a.headerlink { visibility: visible; }
+------MultipartBoundary--aXyK61fXXaCzAi2jKeNUyBNZBNKPW5vjJ8Zu3z34PN------

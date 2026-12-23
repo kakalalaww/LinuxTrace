@@ -60,7 +60,7 @@ cp configs/config.json /etc/linuxtrace/config.json
 chmod 644 /etc/linuxtrace/config.json
 
 # 7) stop current LinuxTrace units before resetting baseline (best effort)
-systemctl stop linuxtrace-web.service linuxtrace-collector.service lt-nginx.service lt-backend.service linuxtrace-bpf.service 2>/dev/null || true
+systemctl stop linuxtrace-web.service linuxtrace-collector.service linuxtrace-bpf.service lt-nginx.service lt-backend.service 2>/dev/null || true
 systemctl disable --now nginx.service 2>/dev/null || true
 
 # refuse to clobber unknown listeners on lab ports (cleanup should have happened)
@@ -100,9 +100,17 @@ install -m 644 configs/systemd/lt-backend.service /etc/systemd/system/lt-backend
 install -m 644 configs/systemd/lt-nginx.service /etc/systemd/system/lt-nginx.service
 install -m 644 configs/systemd/linuxtrace-collector.service /etc/systemd/system/linuxtrace-collector.service
 install -m 644 configs/systemd/linuxtrace-web.service /etc/systemd/system/linuxtrace-web.service
+install -m 644 configs/systemd/linuxtrace-bpf.service /etc/systemd/system/linuxtrace-bpf.service
 systemctl daemon-reload
 systemctl reset-failed linuxtrace-collector.service linuxtrace-web.service lt-nginx.service lt-backend.service 2>/dev/null || true
-systemctl enable lt-backend.service lt-nginx.service linuxtrace-collector.service linuxtrace-web.service >/dev/null 2>&1 || true
+systemctl enable lt-backend.service lt-nginx.service linuxtrace-collector.service linuxtrace-web.service linuxtrace-bpf.service >/dev/null 2>&1 || true
+# build eBPF tracer if toolchain available (optional capability, basic core works without)
+if command -v clang >/dev/null 2>&1 && command -v bpftool >/dev/null 2>&1; then
+  echo "building eBPF bind tracer..."
+  make -C "$REPO_PATH/bpf" all >/tmp/lt_bpf_setup_build.log 2>&1 || { echo "WARN: eBPF build failed:"; tail -5 /tmp/lt_bpf_setup_build.log; }
+else
+  echo "WARN: clang/bpftool missing; eBPF optional build skipped"
+fi
 
 wait_http() { # url expected_body seconds
   local url="$1" expect="$2" secs="${3:-15}" i=0
@@ -119,6 +127,10 @@ wait_http http://127.0.0.1:19090/health linuxtrace-ok 15 || { echo "backend fail
 systemctl restart lt-nginx.service
 wait_http http://127.0.0.1:18080/health linuxtrace-ok 15 || { echo "nginx failed"; tail -30 /var/log/linuxtrace-lab/error.log || true; exit 5; }
 wait_http http://127.0.0.1:18080/static/check.txt linuxtrace-static-ok 10 || { echo "static failed"; exit 6; }
+if [ -x "$REPO_PATH/bpf/lt-bpf-bind" ]; then
+  systemctl restart linuxtrace-bpf.service 2>/dev/null || echo "WARN: bpf service failed to start (optional)"
+  sleep 0.8
+fi
 systemctl restart linuxtrace-collector.service
 sleep 2
 systemctl is-active linuxtrace-collector.service || { echo "collector failed"; journalctl -u linuxtrace-collector -n 40 --no-pager; exit 7; }
@@ -129,5 +141,5 @@ if ! wait_http http://127.0.0.1:18765/api/health '"ok"' 10; then
 fi
 
 echo "== listen ports =="; ss -ltnpH | grep -E '18080|18081|19090|18765' || true
-echo "== service states =="; systemctl is-active lt-backend.service lt-nginx.service linuxtrace-collector.service linuxtrace-web.service
+echo "== service states =="; systemctl is-active lt-backend.service lt-nginx.service linuxtrace-bpf.service linuxtrace-collector.service linuxtrace-web.service 2>&1 || true
 echo "== LinuxTrace setup OK $(date -Ins) =="

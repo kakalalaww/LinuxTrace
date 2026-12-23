@@ -121,7 +121,9 @@ class AuditTail:
         self.cfg = cfg; self.store = store; self.boot = boot or boot_id()
         self.path = cfg["paths"]["audit_log"]
         self.key = cfg["collection"]["audit_key"]
-        self.checkpoint = store.get_checkpoint("audit")
+        raw_cp = store.get_checkpoint("audit")
+        # Store.get_checkpoint returns {"source","cursor","updated_us"}; the cursor payload is nested.
+        self.checkpoint = (raw_cp or {}).get("cursor") or None
         self.carry = b""
         self.pending_groups: dict[int, dict] = {}
 

@@ -53,3 +53,12 @@
 - 新建核心包（stdlib-only）：config/timeutil/nginx_semantics/storage/snapshots/actions/restore/correlation.engine/replay/overview/cli；采集器（inotify/audit/nginx error log/journal/probes/state/ports/bpf_tail/collector）；只读 Web API+UI；lab backend/port_holder/nginx 配置渲染；部署脚本与 systemd 单元模板；测试。
 - 编写 46 个离线单测：45 passed / 1 skipped（root 恢复被拦截测试在 WSL 非 root 跳过，留 VM 实测）；测试命令 `PYTHONPATH=src python3 -m unittest discover -s tests`。覆盖：配置拒未知字段/越权路径/重复端口；Nginx 语义抽取；快照基线/内容/权限/删除重建/symlink；S03/S04/S05/S06/S07/S08/S09/S14 合成事件；跨 boot/时间边界；Audit/日志/SS/探针解析；恢复保护（篡改对象、symlink、并发、删除、对象缺失、确认必需）；inotify 过滤。
 - 状态：**[已实现] [离线通过]**；尚未上 VM 验证真实 Nginx/Audit/systemd 链路。下一步：同步到 VM 并跑 deploy/setup.sh → 真实链路冒烟。
+
+### 2026-12-23 14:27–14:50 CST（06:27–06:50 UTC）— M5 eBPF、M6 基准/文档/UI 修复
+- **eBPF 实现/实测**：新增 bpf/bind_trace.bpf.c（sys_enter/exit_bind tracepoint）、bind_trace.c（libbpf loader/ringbuf/cgroup filter/实时时间/lost报告）、bind_trace.h、Makefile；VM clang18 编译成功，链接 lbpf/lelf/lz。实测：S03 捕获 nginx bind 18081 ret=0 success；S05 捕获 5 次 ret=-98 EADDRINUSE（间隔~500ms、pid nginx master、cgroup 匹配）；--all 诊断会看到 systemctl/ss 等非目标 bind，cgroup 过滤有效。已集成 linuxtrace-bpf.service、config enable_bpf=true、collector BpfEventTail、reset 重启 bpf；S03/S05 完整场景在 bpf 开启下通过。
+- **真实状态 bug 修复**：重启 collector 后旧 Audit/Nginx 日志重放、journal tail TypeError 的根因是 Store.get_checkpoint 返回外层 {"source","cursor","updated_us"} 而各 tail 直接取顶层；已统一 unwrap 内层 cursor（audit/logs/bpf/journal）。清理运行态 DB 后重启验证无重放/无 traceback；UI 最新事件/计数正常，overview 缺 mode 字段已补，/api/events 新增 tail=1 供实时时间线取最新 N 条（默认保持升序分页）。
+- **基准（真实 VM，范围缩短，见 artifacts/bench）**：warmup=3s、measure=12s、repeat=3、concurrency=8、3 组轮换；off rps中位 3409.18/p95 2.57ms/host 152.41%；collector 3234.22/2.68/127.08%，collector CPU 2.75%，RSS 28.96MiB；collector_bpf 3201.30/2.75/124.99%，BPF loader RSS 2.89MiB，CPU 低于 0.01%（显示0.0）；DB增长 off 32KiB/collector ~1.6MB/BPF ~3.0MB，三组错误数 70/89/91（~0.06–0.08% 客户端高连接 churn 错误，基线也有；本轮未做更细分解）。如实报告：负载生成器与 2vCPU 同机竞争近饱和，不能宣称通用性能提升/无损。
+- **文档/参考**：README、docs/DESIGN、UPSTREAM、DEMO、REFERENCES、Makefile、deploy/lab_up/down、scripts/doctor/smoke/bpf_test/benchmark/report 完成；用 Chrome CDP 实测保存 8 份 .mhtml 参考（nginx control/switches、inotify7、auditctl8、libbpf overview、bpf ringbuf、journalctl、Ubuntu24.04）到 references/mhtml/。
+- **截图/UI**：Playwright 已打开 http://127.0.0.1:18765（Windows SSH 本地转发），1366x768 测试截图已存 artifacts/screenshots/test-overview.png；UI 仍继续做场景截图（正式验收后统一补）。
+- 下一步：归档 dev artifacts → 同步 .git 到 VM → 正式 ALL×3（独立 reset、含 eBPF）→ 截图/报告/工作量/导出。
+

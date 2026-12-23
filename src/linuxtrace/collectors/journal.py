@@ -17,7 +17,9 @@ class JournalTail:
     def __init__(self, cfg: dict, store: Store, boot: str | None = None):
         self.cfg = cfg; self.store = store; self.boot = boot or boot_id()
         self.units = [cfg["service"]["unit"], cfg["service"]["backend_unit"]]
-        self.checkpoint = store.get_checkpoint("journal")
+        raw_cp = store.get_checkpoint("journal")
+        # nested: outer checkpoint row -> inner cursor payload {"cursor": "..."}
+        self.checkpoint = (raw_cp or {}).get("cursor") or None
         self.journalctl = shutil.which("journalctl") or "/usr/bin/journalctl"
         self.error = ""
 

@@ -61,7 +61,7 @@
     "enable_inotify": true,
     "enable_audit": true,
     "enable_journal": true,
-    "enable_bpf": false,
+    "enable_bpf": true,
     "heartbeat_gap_ms": 3000
   },
   "analysis": {

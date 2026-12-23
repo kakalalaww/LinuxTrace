@@ -12,7 +12,8 @@ class BpfEventTail:
     def __init__(self, cfg: dict, store: Store, boot: str | None = None):
         self.cfg = cfg; self.store = store; self.boot = boot or boot_id()
         self.path = cfg["paths"]["bpf_events"]
-        self.checkpoint = store.get_checkpoint("bpf")
+        raw_cp = store.get_checkpoint("bpf")
+        self.checkpoint = (raw_cp or {}).get("cursor") or None
         self.carry = ""
 
     def poll(self, now: int | None = None) -> list[dict]:
