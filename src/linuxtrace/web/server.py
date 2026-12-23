@@ -20,7 +20,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from .. import __version__
 from ..config import load_config
-from ..correlation.engine import analyze
+from ..correlation.service import analyze_live
 from ..overview import derive_overview
 from ..snapshots import diff_snapshots
 from ..storage import Store
@@ -243,7 +243,7 @@ class Handler(BaseHTTPRequestHandler):
             st = self._store()
             try:
                 boot = boot_id()
-                incs = analyze(st.fetch_events(boot_id=boot), cfg, boot=boot)
+                incs = analyze_live(st, cfg, boot=boot)
                 ov = derive_overview(st, cfg, incidents=incs)
             finally:
                 st.close()
@@ -258,7 +258,7 @@ class Handler(BaseHTTPRequestHandler):
             st = self._store()
             try:
                 boot = boot_id()
-                incs = analyze(st.fetch_events(boot_id=boot), cfg, boot=boot)
+                incs = analyze_live(st, cfg, boot=boot)
                 ov = derive_overview(st, cfg, incidents=incs)
             finally:
                 st.close()
@@ -412,14 +412,26 @@ class Handler(BaseHTTPRequestHandler):
         range_s = _qint(qs, "range", 3600, 1, 7 * 86400)
         step_s = _qint(qs, "step", 60, 1, 3600)
         now = now_us(); since = now - range_s * 1_000_000
-        rows = st.conn.execute("SELECT ts_us, source, kind FROM events WHERE ts_us>=? ORDER BY ts_us", (since,)).fetchall()
+        step_us = step_s * 1_000_000
+        def bucket(ts: int) -> int:
+            return int(ts // step_us * step_s)
         buckets: dict[int, dict] = {}
+        def bd(b: int) -> dict:
+            return buckets.setdefault(b, {"bucket_us": b * 1_000_000, "events": 0, "probes": 0, "probe_ok": 0,
+                                          "probe_errors": 0, "incidents_opened": 0, "nginx_errors": 0})
+        rows = st.conn.execute("SELECT ts_us, source, kind FROM events WHERE ts_us>=? ORDER BY ts_us", (since,)).fetchall()
         for r in rows:
-            b = int(r["ts_us"] // (step_s * 1_000_000) * step_s)
-            d = buckets.setdefault(b, {"bucket_us": b * 1_000_000, "events": 0, "probes": 0, "probe_ok": 0, "incidents_opened": 0})
+            d = bd(bucket(int(r["ts_us"])))
             d["events"] += 1
             if r["kind"] == "probe.result": d["probes"] += 1
-            if r["kind"] in ("incident.opened",): d["incidents_opened"] += 1
+            if r["kind"] == "nginx.error": d["nginx_errors"] += 1
+        # probe outcome buckets from probes/probe.result (per event)
+        for r in st.conn.execute("SELECT e.ts_us AS ts_us, p.result AS result FROM probes p JOIN events e ON e.event_id=p.event_id WHERE e.ts_us>=?", (since,)).fetchall():
+            d = bd(bucket(int(r["ts_us"])))
+            if r["result"] == "ok": d["probe_ok"] += 1
+            else: d["probe_errors"] += 1
+        for r in st.conn.execute("SELECT opened_us, status FROM incidents WHERE opened_us>=? AND opened_us<=?", (since, now)).fetchall():
+            bd(bucket(int(r["opened_us"])))["incidents_opened"] += 1
         pv = st.conn.execute("SELECT result, COUNT(*) c FROM probes p JOIN events e ON e.event_id=p.event_id WHERE e.ts_us>=? GROUP BY result", (since,)).fetchall()
         probe_results = {r["result"]: int(r["c"]) for r in pv}
         inc = st.conn.execute("SELECT COUNT(*) c, AVG(detected_us-opened_us) a FROM incidents WHERE opened_us>=?", (since,)).fetchone()
@@ -429,6 +441,7 @@ class Handler(BaseHTTPRequestHandler):
             d["ts_iso"] = iso_utc(d["bucket_us"]); out.append(d)
         return self._json(200, {"range_s": range_s, "step_s": step_s, "since_us": since, "now_us": now,
                                 "buckets": out, "probe_results": probe_results,
+                                "probe_ok_rate": round(probe_results.get("ok", 0) / max(1, sum(probe_results.values())) * 100.0, 2),
                                 "incidents_opened": int(inc["c"]), "avg_detection_delay_ms": round((inc["a"] or 0) / 1000.0, 2)})
 
 

@@ -25,6 +25,13 @@ struct bind_exit_ctx {
     __s64 ret;
 };
 
+// Compile-time guard for the tracefs ABI we verified on the lab VM (6.8.0-163).
+_Static_assert(__builtin_offsetof(struct bind_enter_ctx, syscall_nr) == 8, "enter syscall_nr offset");
+_Static_assert(__builtin_offsetof(struct bind_enter_ctx, fd) == 16, "enter fd offset");
+_Static_assert(__builtin_offsetof(struct bind_enter_ctx, umyaddr) == 24, "enter umyaddr offset");
+_Static_assert(__builtin_offsetof(struct bind_enter_ctx, addrlen) == 32, "enter addrlen offset");
+_Static_assert(__builtin_offsetof(struct bind_exit_ctx, ret) == 16, "exit ret offset");
+
 struct {
     __uint(type, BPF_MAP_TYPE_HASH);
     __uint(max_entries, 1024);

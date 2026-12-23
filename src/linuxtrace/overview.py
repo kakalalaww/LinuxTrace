@@ -5,7 +5,7 @@ import json
 import os
 from typing import Any
 
-from .correlation.engine import analyze
+from .correlation.service import analyze_live
 from .storage import Store
 from .timeutil import boot_id, iso_utc, local_time, now_us
 
@@ -45,33 +45,49 @@ def _source_health(store: Store, cfg: dict, now: int) -> dict:
     stale_after_ms = max(3000, sample_ms * 3)
     hb_age = None if not hb else max(0, round((now - int(hb["updated_us"])) / 1000.0, 1))
     ccur = hb.get("cursor", {}) if hb else {}
+    if not isinstance(ccur, dict):
+        ccur = {}
+    hb_stale = (hb_age is None or hb_age > stale_after_ms)
+    tails = ccur.get("tails", {}) if isinstance(ccur.get("tails", {}), dict) else {}
     gaps = store.conn.execute("SELECT COUNT(*), COALESCE(MAX(ts_us),0) FROM events WHERE kind='collector.gap'").fetchone()
     last_gap = store.conn.execute("SELECT ts_us,payload_json FROM events WHERE kind='collector.gap' ORDER BY ts_us DESC LIMIT 1").fetchone()
+    enabled = {
+        "audit": bool(cfg["collection"].get("enable_audit", True)),
+        "nginx_error": True,
+        "journal": bool(cfg["collection"].get("enable_journal", True)),
+        "bpf": bool(cfg["collection"].get("enable_bpf", False)),
+    }
     sources = {}
-    for name, cpname in (("audit", "audit"), ("nginx_error", "nginx_error"), ("journal", "journal"), ("bpf", "bpf")):
-        cp = cps.get(cpname)
-        sources[name] = {"configured": bool(cfg["collection"].get("enable_" + ("audit" if name == "audit" else "journal" if name == "journal" else "bpf" if name == "bpf" else "bpf"), False))
-                         if name in ("audit", "journal", "bpf") else True,
-                         "cursor_present": bool(cp), "last_poll_us": cp["updated_us"] if cp else None,
-                         "last_poll_age_ms": None if not cp else max(0, round((now - int(cp["updated_us"])) / 1000.0, 1))}
-    # inotify reported by heartbeat; bpf file presence
-    sources["inotify"] = {"configured": bool(cfg["collection"].get("enable_inotify", True)), "active": bool(ccur.get("inotify", False))}
-    sources["bpf"]["configured"] = bool(cfg["collection"].get("enable_bpf", False))
+    for name in ("audit", "nginx_error", "journal", "bpf"):
+        cp = cps.get(name)
+        active = bool(tails.get(name, False)) if not hb_stale else False
+        # last poll age: heartbeat age when the tail was polled in a live cycle; else cursor's last event time
+        last_poll_age = hb_age if (active and hb_age is not None) else (None if not cp else max(0, round((now - int(cp["updated_us"])) / 1000.0, 1)))
+        sources[name] = {
+            "configured": enabled[name], "cursor_present": bool(cp),
+            "healthy": bool(enabled[name] and active),
+            "tail_active": active,
+            "last_poll_us": (int(hb["updated_us"]) if active and hb else (cp["updated_us"] if cp else None)),
+            "last_poll_age_ms": last_poll_age,
+        }
+    sources["inotify"] = {"configured": bool(cfg["collection"].get("enable_inotify", True)),
+                          "active": bool(ccur.get("inotify", False)),
+                          "healthy": bool(ccur.get("inotify", False) and not hb_stale)}
     return {
-        "heartbeat": {"present": bool(hb), "age_ms": hb_age, "stale": (hb_age is None or hb_age > stale_after_ms),
+        "heartbeat": {"present": bool(hb), "age_ms": hb_age, "stale": hb_stale,
                       "stale_after_ms": stale_after_ms, "pid": ccur.get("collector_pid"), "cycles": ccur.get("cycles"),
-                      "last_cycle_us": ccur.get("last_cycle_us"), "boot_id": ccur.get("boot_id"), "inotify": bool(ccur.get("inotify", False))},
+                      "last_cycle_us": ccur.get("last_cycle_us"), "boot_id": ccur.get("boot_id"),
+                      "inotify": bool(ccur.get("inotify", False)), "tails": tails},
         "sources": sources,
         "gaps": {"count": int(gaps[0]), "last_gap_us": int(gaps[1]) if gaps[1] else None,
                  "last_gap": json.loads(last_gap[1]) if last_gap else None},
     }
 
-
 def derive_overview(store: Store, cfg: dict, incidents: list[dict] | None = None, now: int | None = None) -> dict:
     now = now or now_us()
     boot = boot_id()
     if incidents is None:
-        incidents = analyze(store.fetch_events(boot_id=boot), cfg, boot=boot)
+        incidents = analyze_live(store, cfg, boot=boot, now=now)
     path = cfg["paths"]["config_file"]
     latest = store.latest_snapshot(role="config", path=path)
     baseline = _first_config_snapshot(store, path)

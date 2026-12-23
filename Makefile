@@ -9,7 +9,7 @@ CASE ?= S03
 LIMIT ?= 30
 SCENARIO_ARGS ?=
 
-.PHONY: help doctor setup test smoke scenario acceptance lab-up start lab-down bpf-build bpf-test benchmark report export status events incidents reset
+.PHONY: help doctor setup test smoke scenario acceptance lab-up start lab-down bpf-build bpf-test profile-live benchmark report export status events incidents reset
 
 help:
 	@echo 'LinuxTrace targets:'
@@ -21,6 +21,7 @@ help:
 	@echo '  sudo make scenario CASE=S03    运行单个真实场景（默认每 run 独立重置运行态）'
 	@echo '  sudo make acceptance REPEAT=3  运行 S01–S14 × REPEAT 正式验收，写 artifacts/runs.csv'
 	@echo '  make bpf-build | sudo make bpf-test 构建/实测 eBPF bind 采集对照'
+	@echo '  make profile-live              当前 DB 上对比全量/回看窗口分析延迟与 RSS（scripts/profile_live.py）'
 	@echo '  sudo make benchmark            采集开销/吞吐基准（见 docs/EXPERIMENTS.md）'
 	@echo '  make report                    从 artifacts 生成本地汇总报告（Markdown）'
 	@echo '  make export                    生成脱敏交付/回放包到 artifacts/exports/'
@@ -59,6 +60,9 @@ bpf-build:
 
 bpf-test:
 	sudo env PYTHONPATH=$(ROOT)/src $(PY) scripts/bpf_test.py
+
+profile-live:
+	sudo env PYTHONPATH=$(ROOT)/src LINUXTRACE_CONFIG=$(CONFIG) $(PY) scripts/profile_live.py
 
 benchmark:
 	sudo env PYTHONPATH=$(ROOT)/src LINUXTRACE_CONFIG=$(CONFIG) $(PY) scripts/benchmark.py

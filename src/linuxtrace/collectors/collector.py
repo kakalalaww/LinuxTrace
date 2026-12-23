@@ -17,7 +17,8 @@ import time
 import traceback
 
 from ..config import load_config
-from ..correlation.engine import analyze, persist_analysis
+from ..correlation.engine import persist_analysis
+from ..correlation.service import analyze_live
 from ..snapshots import SnapshotManager
 from ..storage import Store
 from ..timeutil import boot_id, mono_ns, now_us, stable_event_id
@@ -198,8 +199,7 @@ def run_collector(cfg: dict, once: bool = False, max_seconds: float | None = Non
             # 4) analyze after new evidence or at least once per second
             if new_any or (loop_mono - last_analysis_mono) >= 1.0:
                 try:
-                    events = store.fetch_events(boot_id=boot)
-                    incs = analyze(events, cfg, boot=boot)
+                    incs = analyze_live(store, cfg, boot=boot)
                     persist_analysis(store, incs, cfg)
                 except Exception:
                     traceback.print_exc()
@@ -212,6 +212,12 @@ def run_collector(cfg: dict, once: bool = False, max_seconds: float | None = Non
                         "collector_pid": os.getpid(), "boot_id": boot,
                         "last_cycle_us": last_collect_wall, "cycles": cycles,
                         "inotify": bool(watcher and watcher.available),
+                        "tails": {
+                            "audit": bool(audit_tail) and os.path.exists(cfg["paths"]["audit_log"]),
+                            "nginx_error": os.path.exists(cfg["paths"]["error_log"]),
+                            "journal": bool(journal_tail),
+                            "bpf": bool(bpf_tail) and os.path.exists(cfg["paths"]["bpf_events"]),
+                        },
                     }, now_us())
                 last_hb_mono = loop_mono
 

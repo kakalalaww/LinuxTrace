@@ -1103,9 +1103,15 @@ def scenario_S08(ctx: ScenarioContext):
     ctx.add_assert("no_entry_incident", not [i for i in ctx.incidents_since() if i["domain"] == "business" and i["target"] == "entry"], [], [i["incident_id"] for i in ctx.incidents_since() if i["domain"] == "business" and i["target"] == "entry"])
     ctx.add_assert("no_publish_incident", not [i for i in ctx.incidents_since() if i["domain"] == "publish"], [], [i["incident_id"] for i in ctx.incidents_since() if i["domain"] == "publish"])
     ctx.note("static_incident_id", inc["incident_id"]); ctx.note("top", {"candidate": top["candidate"], "score": top["score"], "rules": sorted({r["rule_id"] for r in top["reasons"]})}); ctx.note("permission_log", {"path": log_ev["payload"].get("path"), "tags": log_ev["payload"].get("tags")}); ctx.note("static_snapshot_before_after", {"before": _snapshot_diff_info(ctx, static_before), "after": _snapshot_diff_info(ctx, new_static)})
-    ctx.chmod_static(0o644)
-    ctx.wait("static incident resolved after chmod restore", lambda: ctx.store.get_incident(inc["incident_id"])["status"] == "resolved", timeout=14.0, interval=0.15)
-    ctx.wait("static direct ok after restoring mode", lambda: ctx.direct("static")["result"] == "ok" and ctx._recent_ok("static", 2), timeout=10.0, interval=0.2)
+    # restore baseline static snapshot through the guarded CLI path (role=static: atomic replace + sha/metadata verify, no reload)
+    rst = restore(ctx.store, ctx.cfg, static_before["snapshot_id"], confirm=True, actor="scenario:S08")
+    rd = rst.get("details") or {}
+    ctx.add_assert("static_restore_via_cli_applied", rst.get("stage") == "applied" and rst.get("ok") is True and rd.get("role") == "static" and rd.get("applied_verified") is True,
+                   {"stage": "applied", "role": "static", "verified": True},
+                   {"stage": rst.get("stage"), "role": rd.get("role"), "verified": rd.get("applied_verified"), "new_mode": rd.get("new_mode"), "new_uid": rd.get("new_uid"), "new_gid": rd.get("new_gid")})
+    ctx.note("static_restore_result", {"stage": rst.get("stage"), "action_id": rst.get("action_id"), "event_id": rst.get("event_id"), "role": rd.get("role"), "applied_verified": rd.get("applied_verified"), "new_mode": _octal(rd.get("new_mode")), "candidate_check": rd.get("candidate_check"), "backup": rd.get("backup")})
+    ctx.wait("static incident resolved after guarded restore", lambda: ctx.store.get_incident(inc["incident_id"])["status"] == "resolved", timeout=14.0, interval=0.15)
+    ctx.wait("static direct ok after restoring snapshot", lambda: ctx.direct("static")["result"] == "ok" and ctx._recent_ok("static", 2), timeout=10.0, interval=0.2)
     ctx.add_assert("permission_restored_resolves_incident", ctx.store.get_incident(inc["incident_id"])["status"] == "resolved" and ctx.direct("static")["result"] == "ok", "resolved+ok", {"status": ctx.store.get_incident(inc["incident_id"])["status"], "static": ctx.direct("static")["result"]})
 
 

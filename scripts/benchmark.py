@@ -111,9 +111,10 @@ def snapshot(cfg):
 
 
 class LoadRunner:
-    def __init__(self, url, concurrency):
+    def __init__(self, url, concurrency, keepalive=True):
         self.url = url
         self.concurrency = concurrency
+        self.keepalive = keepalive
         self.measuring = threading.Event()
         self.stop_evt = threading.Event()
         self.lock = threading.Lock()
@@ -124,18 +125,27 @@ class LoadRunner:
 
     def _worker(self):
         host = "127.0.0.1"; port = 18080; path = "/health"
+        conn = None
+        hdr_conn = "keep-alive" if self.keepalive else "close"
         while not self.stop_evt.is_set():
             t0 = time.monotonic()
             ok = False
             try:
-                conn = http.client.HTTPConnection(host, port, timeout=2.0)
-                conn.request("GET", path, headers={"Host": f"{host}:{port}", "Connection": "close", "User-Agent": "LinuxTrace-bench/1.0"})
+                if conn is None:
+                    conn = http.client.HTTPConnection(host, port, timeout=2.0)
+                conn.request("GET", path, headers={"Host": f"{host}:{port}", "Connection": hdr_conn, "User-Agent": "LinuxTrace-bench/1.0"})
                 resp = conn.getresponse()
                 body = resp.read(1024)
                 ok = resp.status == 200 and body.strip() == b"linuxtrace-ok"
-                conn.close()
+                if not self.keepalive or resp.will_close or not ok:
+                    conn.close(); conn = None
             except Exception:
                 ok = False
+                try:
+                    if conn is not None: conn.close()
+                except Exception:
+                    pass
+                conn = None
             dt = (time.monotonic() - t0) * 1000.0
             if self.measuring.is_set():
                 with self.lock:
@@ -180,14 +190,16 @@ def main(argv=None):
     ap.add_argument("--repeat", type=int, default=3)
     ap.add_argument("--concurrency", type=int, default=8)
     ap.add_argument("--groups", default="off,collector,collector_bpf")
+    ap.add_argument("--no-keepalive", action="store_true", help="reproduce v1 new-connection mode (more client churn)")
     args = ap.parse_args(argv)
+    keepalive = not args.no_keepalive
     if os.geteuid() != 0:
         print("benchmark requires root (systemctl + state reset)", file=sys.stderr); return 2
     cfg = load_config(os.environ.get("LINUXTRACE_CONFIG") or DEFAULT_CONFIG_PATH)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     run_id = f"bench-{stamp}-{rand_suffix(4)}"
     ART.mkdir(parents=True, exist_ok=True)
-    print(f"== LinuxTrace benchmark {run_id} warmup={args.warmup}s measure={args.duration}s repeats={args.repeat} concurrency={args.concurrency} ==", flush=True)
+    print(f"== LinuxTrace benchmark {run_id} warmup={args.warmup}s measure={args.duration}s repeats={args.repeat} concurrency={args.concurrency} conn={'keepalive' if keepalive else 'new'} ==", flush=True)
     # clean state, healthy baseline, all services running first
     reset_operational_state()
     for u in ("lt-backend.service", "lt-nginx.service", "linuxtrace-bpf.service", "linuxtrace-collector.service", "linuxtrace-web.service"):
@@ -200,7 +212,7 @@ def main(argv=None):
         for group in order:
             set_group(group)
             # sanity: lab must serve health
-            runner = LoadRunner("http://127.0.0.1:18080/health", args.concurrency)
+            runner = LoadRunner("http://127.0.0.1:18080/health", args.concurrency, keepalive=keepalive)
             runner.start()
             time.sleep(args.warmup)
             s0 = snapshot(cfg)
@@ -218,7 +230,7 @@ def main(argv=None):
             host_cpu = round((s1["host_ticks"] - s0["host_ticks"]) / hz / elapsed * 100.0, 2)
             col_cpu = round((s1["collector_ticks"] - s0["collector_ticks"]) / hz / elapsed * 100.0, 2) if s1["collector_pid"] else 0.0
             bpf_cpu = round((s1["bpf_ticks"] - s0["bpf_ticks"]) / hz / elapsed * 100.0, 2) if s1["bpf_pid"] else 0.0
-            row = {"run_id": run_id, "group": group, "repeat": rep, "concurrency": args.concurrency,
+            row = {"run_id": run_id, "group": group, "repeat": rep, "concurrency": args.concurrency, "connection_mode": "keepalive" if keepalive else "new",
                    "warmup_s": args.warmup, "measure_s": args.duration,
                    "requests": n, "errors": errs, "rps": round(n / elapsed, 2),
                    "p50_ms": pct(lat, 0.50), "p95_ms": pct(lat, 0.95), "p99_ms": pct(lat, 0.99),
@@ -240,7 +252,7 @@ def main(argv=None):
     with open(ART / "bench.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=fields); w.writeheader(); [w.writerow(r) for r in rows]
     summary = {"run_id": run_id, "warmup_s": args.warmup, "measure_s": args.duration, "repeat": args.repeat,
-               "concurrency": args.concurrency, "groups": {}, "scope_note": "reduced from plan 30s+120s due course time; real VM measurements only",
+               "concurrency": args.concurrency, "connection_mode": "keepalive" if keepalive else "new", "groups": {}, "scope_note": "reduced from plan 30s+120s due course time; real VM measurements only; v2 uses persistent HTTP/1.1 keep-alive per worker to avoid ephemeral-port churn",
                "host": {"cpu_count": os.cpu_count(), "kernel": sh(["uname", "-r"]), "os": sh(["bash", "-lc", ". /etc/os-release; echo $PRETTY_NAME"])}}
     for g in groups:
         gr = [r for r in rows if r["group"] == g]

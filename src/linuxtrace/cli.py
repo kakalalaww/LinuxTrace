@@ -81,11 +81,11 @@ def cmd_status(args) -> int:
     cfg = _cfg(args)
     store = _open_store(cfg, readonly=True)
     try:
-        from .correlation.engine import analyze
+        from .correlation.service import analyze_live
         from .overview import derive_overview
         from .timeutil import boot_id
         boot = boot_id()
-        incs = analyze(store.fetch_events(boot_id=boot), cfg, boot=boot)
+        incs = analyze_live(store, cfg, boot=boot)
         ov = derive_overview(store, cfg, incidents=incs)
     finally:
         store.close()
@@ -142,7 +142,9 @@ def _print_incident(inc: dict, evs: list[dict], tz: str) -> None:
         print(f"     {c['summary']}")
         for r in c.get("reasons", []) or []:
             ev = evmap.get(r["event_id"])
-            print(f"     +{r['points']} [{r['rule_id']}] {r['reason']}  (event={r['event_id']} {ev['kind'] if ev else '?'})")
+            evkind = r.get('event_kind') or (ev['kind'] if ev else '?')
+            points = r.get('points', r.get('weight'))
+            print(f"     +{points} [{r['rule_id']}] {r['reason']}  (event={r['event_id']} {evkind})")
         for ce in c.get("counter_evidence", []) or []:
             print(f"     -反证 [{ce.get('rule_id')}] {ce.get('reason')}")
         for me in c.get("missing_evidence", []) or []:
@@ -161,13 +163,17 @@ def cmd_incidents(args) -> int:
             rows = store.get_incident_evidence(inc["incident_id"])
             reasons_by_c = {}
             for r in rows:
+                r["points"] = r.get("points", r.get("weight"))
+                r["ts_us"] = r.get("ts_us", r.get("event_ts_us"))
                 reasons_by_c.setdefault(r["candidate"], []).append(r)
             for c in cands:
                 c["reasons"] = reasons_by_c.get(c["candidate"], [])
             inc["candidates"] = cands
-            evs = store.fetch_events(limit=5000)
             inc["summary"] = inc.get("summary") or {}
-            _print_incident(inc, evs, cfg["display"]["timezone"])
+            inc["missing_sources"] = inc["summary"].get("missing_sources", [])
+            if args.json:
+                print(json.dumps(inc, ensure_ascii=False, indent=2)); return 0
+            _print_incident(inc, [], cfg["display"]["timezone"])
             return 0
         incs = store.list_incidents(status=args.status, domain=args.domain)
     finally:
@@ -226,14 +232,14 @@ def cmd_restore(args) -> int:
         print(json.dumps(res, ensure_ascii=False, indent=2, default=str)); return 0 if res.get("ok") else 1
     if res["stage"] == "preview":
         p = res["plan"]
-        print(f"恢复预览（未修改任何文件）: snapshot={p['snapshot_id']} → {p['target_path']}")
+        print(f"恢复预览（未修改任何文件）: snapshot={p['snapshot_id']} role={p.get('role')} → {p['target_path']}")
         print(f"  目标 sha={p['target_sha256']} mode={oct(p['target_mode']) if p['target_mode'] is not None else None} uid={p['target_uid']} gid={p['target_gid']}")
         print(f"  当前 state={p['current_state']} sha={p['current_sha256']} mode={oct(p['current_mode']) if p['current_mode'] is not None else None} latest_snapshot={p['latest_snapshot_id']}")
         print(f"  unchanged={p['unchanged']}")
         print("  --- diff (current → target) ---")
         for line in p["diff"]:
             print("  " + line)
-        print("使用 --confirm 才会真正写入并重载。")
+        print("使用 --confirm 才会真正写入；config 角色会重载并验证新 worker 代际，static 角色仅原子替换并校验 sha/mode/uid/gid（无需重载）。")
         return 0
     print(f"恢复结果: stage={res['stage']} ok={res['ok']} action_id={res.get('action_id')} event_id={res.get('event_id')}")
     details = res.get("details") or {}

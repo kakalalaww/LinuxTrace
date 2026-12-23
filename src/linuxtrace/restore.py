@@ -1,7 +1,11 @@
-"""Safe, guarded configuration restore (CLI-only; preview then confirm).
+"""Safe, guarded restore (CLI-only; preview then confirm).
+
+Supported roles (exact whitelist only):
+- config: Nginx config file; candidate nginx -t, atomic replace, HUP reload, new worker generation;
+- static: static test page; content+mode/uid/gid restore, atomic replace, metadata verification, no reload.
 
 Safety checks:
-- target snapshot must be role=config, the exact whitelisted config path, state=present;
+- target snapshot must be role=config|static, the exact whitelisted path, state=present;
 - target object hash must equal snapshot sha256; UTF-8 text; size limit;
 - current file/parent must not be symlinks; current disk version must match the
   latest snapshot (or an explicitly supplied expected hash) to detect concurrent edits;
@@ -57,24 +61,35 @@ def _read_current(path: str) -> dict:
             "uid": st.st_uid, "gid": st.st_gid, "data": data, "size": len(data)}
 
 
-def _ensure_no_symlink_parent(cfg: dict) -> None:
-    cfg_p = cfg["paths"]["config_file"]
-    real_parent = _norm(os.path.dirname(cfg_p))
-    expected_parent = _norm(cfg["paths"]["config_dir"])
-    if real_parent != expected_parent:
-        raise RestoreError("path_escape", "配置文件父目录解析后不在白名单配置目录内")
-    if os.path.islink(os.path.dirname(cfg_p)):
-        raise RestoreError("symlink_parent", "配置目录不能是符号链接")
+def _ensure_no_symlink_parent(target_path: str, expected_dir: str) -> None:
+    parent = os.path.dirname(target_path)
+    if _norm(parent) != _norm(expected_dir):
+        raise RestoreError("path_escape", "目标文件父目录解析后不在白名单目录内")
+    if os.path.islink(parent):
+        raise RestoreError("symlink_parent", "目标文件父目录不能是符号链接")
+
+
+def _allowed_target(cfg: dict, role: str) -> tuple[str, str]:
+    """Return (target_path, canonical parent dir) for an allowed snapshot role."""
+    cfg_file = cfg["paths"]["config_file"]
+    static_file = cfg["paths"]["static_file"]
+    if role == "config" and _norm(cfg_file) == _norm(os.path.join(cfg["paths"]["config_dir"], "nginx.conf")):
+        return cfg_file, cfg["paths"]["config_dir"]
+    if role == "static" and _norm(static_file) == _norm(os.path.join(os.path.dirname(static_file), os.path.basename(static_file))):
+        return static_file, os.path.dirname(static_file)
+    raise RestoreError("target_not_allowed", "只允许恢复白名单内的 config 配置快照或 static 静态页快照，拒绝其他路径/角色")
 
 
 def plan_restore(store: Store, cfg: dict, snapshot_id: str, expected_current_sha: str | None = None) -> dict:
     """Validate a restore request; returns plan (no mutations)."""
-    _ensure_no_symlink_parent(cfg)
     target = store.get_snapshot(snapshot_id)
     if not target:
         raise RestoreError("not_found", f"快照不存在: {snapshot_id}")
-    if target.get("role") != "config" or _norm(target["path"]) != _norm(cfg["paths"]["config_file"]):
-        raise RestoreError("target_not_allowed", "只允许恢复白名单内的 config 快照，拒绝其他路径/角色")
+    role = target.get("role")
+    allowed_path, expected_dir = _allowed_target(cfg, role)
+    if _norm(target["path"]) != _norm(allowed_path):
+        raise RestoreError("target_not_allowed", "快照路径不在当前配置的白名单内，拒绝恢复")
+    _ensure_no_symlink_parent(allowed_path, expected_dir)
     if target.get("state") != "present":
         raise RestoreError("target_not_present", f"目标快照状态为 {target.get('state')}，不可恢复")
     data = None
@@ -98,13 +113,13 @@ def plan_restore(store: Store, cfg: dict, snapshot_id: str, expected_current_sha
     except UnicodeDecodeError as exc:
         raise RestoreError("target_not_utf8", "目标配置不是 UTF-8 文本") from exc
 
-    current = _read_current(cfg["paths"]["config_file"])
+    current = _read_current(allowed_path)
     if current["is_symlink"]:
-        raise RestoreError("current_symlink", "当前配置文件是符号链接，拒绝覆盖（需人工处理）")
+        raise RestoreError("current_symlink", "当前文件是符号链接，拒绝覆盖（需人工处理）")
     if current["exists"] and not current["is_regular"]:
-        raise RestoreError("current_not_regular", "当前配置文件不是普通文件，拒绝覆盖")
+        raise RestoreError("current_not_regular", "当前文件不是普通文件，拒绝覆盖")
     # concurrency guard
-    latest = store.latest_snapshot(role="config", path=cfg["paths"]["config_file"])
+    latest = store.latest_snapshot(role=role, path=allowed_path)
     if expected_current_sha is not None:
         if current["sha256"] != expected_current_sha:
             raise RestoreError("current_mismatch", "当前磁盘 sha256 与 --expected-current-sha 不一致（可能发生并发修改）")
@@ -129,7 +144,8 @@ def plan_restore(store: Store, cfg: dict, snapshot_id: str, expected_current_sha
         diff_lines = diff_lines[:300] + ["... (truncated)"]
     return {
         "snapshot_id": snapshot_id,
-        "target_path": cfg["paths"]["config_file"],
+        "role": role,
+        "target_path": allowed_path,
         "target_sha256": actual_sha,
         "target_mode": target.get("mode"),
         "target_uid": target.get("uid"),
@@ -150,10 +166,9 @@ def plan_restore(store: Store, cfg: dict, snapshot_id: str, expected_current_sha
     }
 
 
-def _write_candidate(cfg: dict, data: bytes, mode: int | None, uid: int | None, gid: int | None, tag: str) -> str:
-    parent = cfg["paths"]["config_dir"]
-    fd, tmp = None, None
-    tmp = os.path.join(parent, f".nginx.conf.restore.{tag}.{rand_suffix(6)}.tmp")
+def _write_candidate(target_path: str, data: bytes, mode: int | None, uid: int | None, gid: int | None, tag: str) -> str:
+    parent = os.path.dirname(target_path)
+    tmp = os.path.join(parent, f".{os.path.basename(target_path)}.restore.{tag}.{rand_suffix(6)}.tmp")
     with open(tmp, "wb") as f:
         f.write(data)
         f.flush()
@@ -191,13 +206,13 @@ def _wait_for_new_generation(cfg: dict, old_generation: str, timeout: float = 4.
     return False, last
 
 
-def _backup_current(cfg: dict, current_data: bytes | None, mode: int | None, uid: int | None, gid: int | None,
+def _backup_current(cfg: dict, target_path: str, current_data: bytes | None, mode: int | None, uid: int | None, gid: int | None,
                     tag: str) -> dict | None:
     if current_data is None:
         return None
     bdir = os.path.join(cfg["paths"]["state_dir"], "restore-backups")
     os.makedirs(bdir, exist_ok=True, mode=0o700)
-    path = os.path.join(bdir, f"nginx.conf.{tag}.bak")
+    path = os.path.join(bdir, f"{os.path.basename(target_path)}.{tag}.bak")
     with open(path, "wb") as f:
         f.write(current_data)
         f.flush()
@@ -206,9 +221,9 @@ def _backup_current(cfg: dict, current_data: bytes | None, mode: int | None, uid
     return {"path": path, "sha256": hashlib.sha256(current_data).hexdigest(), "mode": mode, "uid": uid, "gid": gid}
 
 
-def _atomic_install(cfg: dict, data: bytes, mode: int | None, uid: int | None, gid: int | None, tag: str) -> str:
-    tmp = _write_candidate(cfg, data, mode, uid, gid, tag)
-    target = cfg["paths"]["config_file"]
+def _atomic_install(target_path: str, data: bytes, mode: int | None, uid: int | None, gid: int | None, tag: str) -> str:
+    tmp = _write_candidate(target_path, data, mode, uid, gid, tag)
+    target = target_path
     os.replace(tmp, target)
     try:
         dfd = os.open(os.path.dirname(target), os.O_DIRECTORY)
@@ -229,7 +244,7 @@ def restore(store: Store, cfg: dict, snapshot_id: str, dry_run: bool = False, co
     Raises RestoreError for precondition failures (no live file touched).
     """
     plan = plan_restore(store, cfg, snapshot_id, expected_current_sha=expected_current_sha)
-    preview = {k: plan[k] for k in ("snapshot_id", "target_path", "target_sha256", "target_mode", "target_uid", "target_gid",
+    preview = {k: plan[k] for k in ("snapshot_id", "role", "target_path", "target_sha256", "target_mode", "target_uid", "target_gid",
                                      "target_size", "current_state", "current_sha256", "current_mode", "current_uid", "current_gid",
                                      "latest_snapshot_id", "diff", "unchanged")}
     if dry_run:
@@ -242,30 +257,24 @@ def restore(store: Store, cfg: dict, snapshot_id: str, dry_run: bool = False, co
     start_us = now_us()
     action_id = new_action_id("restore")
     target = snapshot_id
+    role = plan["role"]
+    target_path = plan["target_path"]
     data: bytes = plan["target_data"]
     target_mode = plan["target_mode"]
     target_uid = plan["target_uid"]; target_gid = plan["target_gid"]
     target_sha = plan["target_sha256"]
     backup = None
-    old_state = collect_service_state(cfg["service"]["unit"], cfg["service"]["id"])
-    old_gen = generation_of(old_state)
+    old_gen = None
+    if role == "config":
+        old_state = collect_service_state(cfg["service"]["unit"], cfg["service"]["id"])
+        old_gen = generation_of(old_state)
     payload: dict[str, Any] = {
-        "action_id": action_id, "target_snapshot_id": target, "target_sha256": target_sha,
+        "action_id": action_id, "role": role, "target_snapshot_id": target,
+        "target_path": target_path, "target_sha256": target_sha,
         "current_sha256_before": plan["current_sha256"], "current_mode_before": plan["current_mode"],
         "candidate_check": {}, "result": "unknown", "old_generation": old_gen,
         "actor": actor,
     }
-
-    # 1. candidate check in a sibling temp file
-    cand_path = os.path.join(cfg["paths"]["config_dir"], f".nginx.conf.restore.{rand_suffix(6)}.candidate.tmp")
-    with open(cand_path, "wb") as f:
-        f.write(data); f.flush(); os.fsync(f.fileno())
-    os.chmod(cand_path, (target_mode if target_mode is not None else 0o644) & 0o777)
-    if os.geteuid() == 0 and target_uid is not None and target_gid is not None:
-        try: os.chown(cand_path, target_uid, target_gid)
-        except OSError: pass
-    crc, cout, cerr = _run_candidate_check(cfg, cand_path, timeout=precheck_timeout)
-    payload["candidate_check"] = {"rc": crc, "stdout_tail": cout[-2000:], "stderr_tail": cerr[-2000:], "path": "candidate-temp"}
 
     def _finish(result_stage: str, ok: bool, rc: int, extra: dict | None = None, out: str = "", err: str = "") -> dict:
         pl = dict(payload); pl.update(extra or {})
@@ -274,6 +283,22 @@ def restore(store: Store, cfg: dict, snapshot_id: str, dry_run: bool = False, co
         return {"stage": result_stage, "ok": ok, "action_id": action_id, "event_id": ev["event_id"],
                 "plan": preview, "details": pl, "restore_event": ev["event"]}
 
+    # 1. candidate check in a sibling temp file (config only; static has no syntax/reload step)
+    cand_path = None
+    if role == "config":
+        cand_path = os.path.join(cfg["paths"]["config_dir"], f".nginx.conf.restore.{rand_suffix(6)}.candidate.tmp")
+        with open(cand_path, "wb") as f:
+            f.write(data); f.flush(); os.fsync(f.fileno())
+        os.chmod(cand_path, (target_mode if target_mode is not None else 0o644) & 0o777)
+        if os.geteuid() == 0 and target_uid is not None and target_gid is not None:
+            try: os.chown(cand_path, target_uid, target_gid)
+            except OSError: pass
+        crc, cout, cerr = _run_candidate_check(cfg, cand_path, timeout=precheck_timeout)
+        payload["candidate_check"] = {"rc": crc, "stdout_tail": cout[-2000:], "stderr_tail": cerr[-2000:], "path": "candidate-temp"}
+    else:
+        crc, cout, cerr = 0, "", ""
+        payload["candidate_check"] = {"rc": 0, "skipped": True, "reason": "static role: verify content sha256 + mode/uid/gid after atomic install; no nginx -t/reload required"}
+
     if crc != 0:
         try: os.unlink(cand_path)
         except OSError: pass
@@ -281,7 +306,7 @@ def restore(store: Store, cfg: dict, snapshot_id: str, dry_run: bool = False, co
         return _finish("blocked", False, crc, {"blocked_reason": "candidate_nginx_t_invalid"}, cout, cerr)
 
     # 2. re-verify current immediately before mutation (concurrency guard)
-    cur_now = _read_current(cfg["paths"]["config_file"])
+    cur_now = _read_current(target_path)
     if cur_now["is_symlink"] or (cur_now["exists"] and not cur_now["is_regular"]):
         try: os.unlink(cand_path)
         except OSError: pass
@@ -292,28 +317,68 @@ def restore(store: Store, cfg: dict, snapshot_id: str, dry_run: bool = False, co
         try: os.unlink(cand_path)
         except OSError: pass
         raise RestoreError("current_changed", "当前文件在预览后发生变化（并发覆盖保护），已中止")
-    backup = _backup_current(cfg, plan.get("current_data"), plan["current_mode"], plan["current_uid"], plan["current_gid"],
+    backup = _backup_current(cfg, target_path, plan.get("current_data"), plan["current_mode"], plan["current_uid"], plan["current_gid"],
                              tag=action_id)
     payload["backup"] = backup
     payload["current_sha256_rechecked"] = actual_before
 
-    # 3. atomic install candidate
+    # 3. atomic install candidate / static target
     try:
-        # reuse candidate file: set final metadata then replace
-        os.chmod(cand_path, (target_mode if target_mode is not None else 0o644) & 0o777)
-        if os.geteuid() == 0 and target_uid is not None and target_gid is not None:
-            try: os.chown(cand_path, target_uid, target_gid)
-            except OSError: pass
-        os.replace(cand_path, cfg["paths"]["config_file"])
+        if role == "config":
+            os.chmod(cand_path, (target_mode if target_mode is not None else 0o644) & 0o777)
+            if os.geteuid() == 0 and target_uid is not None and target_gid is not None:
+                try: os.chown(cand_path, target_uid, target_gid)
+                except OSError: pass
+            os.replace(cand_path, target_path)
+        else:
+            _atomic_install(target_path, data, target_mode, target_uid, target_gid, action_id + "-install")
     except OSError as exc:
         payload["result"] = "install_failed"
         return _finish("blocked", False, 1, {"blocked_reason": f"install_failed: {exc}"})
 
-    installed_sha = sha256_file(cfg["paths"]["config_file"])
+    installed_sha = sha256_file(target_path)
+
+    if role == "static":
+        # verify content hash + metadata (no reload/new worker for a static file)
+        try:
+            st = os.lstat(target_path)
+            inst_mode = st.st_mode & 0o7777; inst_uid = st.st_uid; inst_gid = st.st_gid
+        except OSError:
+            inst_mode = inst_uid = inst_gid = None
+        meta_ok = ((target_mode is None or inst_mode == target_mode) and
+                   (target_uid is None or inst_uid == target_uid) and
+                   (target_gid is None or inst_gid == target_gid))
+        applied_ok = bool(installed_sha == target_sha and meta_ok)
+        payload.update({"applied_verified": applied_ok, "verified_sha256": installed_sha if installed_sha == target_sha else None,
+                        "new_mode": inst_mode, "new_uid": inst_uid, "new_gid": inst_gid,
+                        "old_generation": None, "new_generation": None, "new_workers": []})
+        if applied_ok:
+            payload["result"] = "applied"
+            return _finish("applied", True, 0, {"verified_sha256": installed_sha, "verified_mode": inst_mode})
+        # rollback static to pre-restore bytes+metadata
+        payload["result"] = "rolling_back"
+        if backup is not None:
+            rb_data = plan.get("current_data") or b""
+            _atomic_install(target_path, rb_data, plan["current_mode"], plan["current_uid"], plan["current_gid"], action_id + "-rollback")
+            try:
+                st2 = os.lstat(target_path)
+                rb_ok = (sha256_file(target_path) == plan["current_sha256"] and
+                         (st2.st_mode & 0o7777) == plan["current_mode"] and st2.st_uid == plan["current_uid"] and st2.st_gid == plan["current_gid"])
+                payload["rollback"] = {"restored_sha256": sha256_file(target_path), "restored_mode": st2.st_mode & 0o7777}
+            except OSError:
+                rb_ok = False
+            payload["result"] = "rolled_back" if rb_ok else "rollback_failed"
+            return _finish("rolled_back" if rb_ok else "rollback_failed", False, 1 if rb_ok else 2, {})
+        try: os.unlink(target_path)
+        except OSError: pass
+        payload["result"] = "rolled_back_removed"
+        return _finish("rolled_back", False, 1, {})
+
+    # ---- config role: content hash, reload, new worker generation ----
     if installed_sha != target_sha:
         # rollback to backup
         if backup is not None:
-            _atomic_install(cfg, backup_data := (plan.get("current_data") or b""), plan["current_mode"], plan["current_uid"], plan["current_gid"], action_id + "-rb")
+            _atomic_install(target_path, plan.get("current_data") or b"", plan["current_mode"], plan["current_uid"], plan["current_gid"], action_id + "-rb")
             try: reload_nginx(store, cfg, actor=actor)
             except Exception: pass
         payload["result"] = "hash_mismatch_after_install"
@@ -340,13 +405,12 @@ def restore(store: Store, cfg: dict, snapshot_id: str, dry_run: bool = False, co
 
     # 5. rollback: restore pre-restore content + metadata atomically, reload, verify
     payload["result"] = "rolling_back"
-    rb = None
     if backup is not None:
         rb_data = plan.get("current_data") or b""
-        _atomic_install(cfg, rb_data, backup.get("mode"), backup.get("uid"), backup.get("gid"), action_id + "-rollback")
+        _atomic_install(target_path, rb_data, backup.get("mode"), backup.get("uid"), backup.get("gid"), action_id + "-rollback")
         rb_reload = reload_nginx(store, cfg, actor=actor)
         payload["rollback"] = {"action_id": rb_reload["action_id"], "reload_rc": rb_reload["action"]["rc"],
-                               "restored_sha256": sha256_file(cfg["paths"]["config_file"])}
+                               "restored_sha256": sha256_file(target_path)}
         rb_ok, rb_state = _wait_for_new_generation(cfg, payload.get("new_generation") or old_gen, timeout=apply_timeout)
         if rb_ok:
             payload["result"] = "rolled_back"
@@ -354,7 +418,7 @@ def restore(store: Store, cfg: dict, snapshot_id: str, dry_run: bool = False, co
         payload["result"] = "rollback_failed"
         return _finish("rollback_failed", False, 2, {"rollback_reload_action_id": rb_reload["action_id"]})
     # no backup (was deleted): put back absence?
-    try: os.unlink(cfg["paths"]["config_file"])
+    try: os.unlink(target_path)
     except OSError: pass
     payload["result"] = "rolled_back_removed"
     return _finish("rolled_back", False, 1, {})

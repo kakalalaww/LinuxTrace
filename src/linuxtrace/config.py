@@ -89,6 +89,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "late_event_seconds": 10,
         "publish_observe_seconds": 8,
         "rule_version": "v1",
+        "live_lookback_seconds": 900,
     },
     "web": {
         "host": "127.0.0.1",
@@ -220,11 +221,13 @@ def validate_config(cfg: dict) -> dict:
     if not isinstance(coll["audit_key"], str) or not coll["audit_key"]:
         raise ConfigError("collection.audit_key 不可为空")
     an = merged["analysis"]
-    for k in ("window_seconds", "recent_seconds", "fail_count", "recover_count", "late_event_seconds", "publish_observe_seconds"):
+    for k in ("window_seconds", "recent_seconds", "fail_count", "recover_count", "late_event_seconds", "publish_observe_seconds", "live_lookback_seconds"):
         if not isinstance(an[k], int) or an[k] <= 0:
             raise ConfigError(f"analysis.{k} 必须为正整数")
     if an["recent_seconds"] > an["window_seconds"]:
         raise ConfigError("analysis.recent_seconds 不得大于 window_seconds")
+    if an["live_lookback_seconds"] < an["window_seconds"]:
+        raise ConfigError("analysis.live_lookback_seconds 不得小于 window_seconds")
     if an["fail_count"] < 2 or an["recover_count"] < 1:
         raise ConfigError("fail_count 须 >=2，recover_count 须 >=1")
     if merged["web"]["host"] not in ("127.0.0.1", "localhost", "::1"):

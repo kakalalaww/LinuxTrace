@@ -71,10 +71,11 @@ int main(int argc, char **argv) {
     const char *out_path = NULL;
     __u64 target = 0;
     int all = 0;
+    int explicit_id = 0;
     double duration = 0.0;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--cgroup-path") && i + 1 < argc) cgroup_path = argv[++i];
-        else if (!strcmp(argv[i], "--cgroup-id") && i + 1 < argc) target = strtoull(argv[++i], NULL, 0);
+        else if (!strcmp(argv[i], "--cgroup-id") && i + 1 < argc) { target = strtoull(argv[++i], NULL, 0); explicit_id = 1; }
         else if (!strcmp(argv[i], "--out") && i + 1 < argc) out_path = argv[++i];
         else if (!strcmp(argv[i], "--duration") && i + 1 < argc) duration = atof(argv[++i]);
         else if (!strcmp(argv[i], "--all")) all = 1;
@@ -117,12 +118,31 @@ int main(int argc, char **argv) {
             (unsigned long long)target, all ? "all" : "cgroup-filtered", out_path ? out_path : "stdout");
     signal(SIGINT, on_signal); signal(SIGTERM, on_signal);
     struct timespec t0; clock_gettime(CLOCK_MONOTONIC, &t0);
+    struct timespec last_check = {0, 0};
     while (running) {
         int n = ring_buffer__poll(rb, 100);
         if (n < 0 && n != -EINTR) { fprintf(stderr, "[lt-bpf] poll error: %d\n", n); break; }
+        struct timespec tn; clock_gettime(CLOCK_MONOTONIC, &tn);
         if (duration > 0.0) {
-            struct timespec tn; clock_gettime(CLOCK_MONOTONIC, &tn);
             if ((tn.tv_sec - t0.tv_sec) + (tn.tv_nsec - t0.tv_nsec) / 1e9 >= duration) break;
+        }
+        // Follow the service cgroup if systemd recreates it (e.g. systemctl restart lt-nginx).
+        // A SIGHUP reload keeps the same cgroup; restart may allocate a new kernfs id/inode.
+        if (!all && !explicit_id) {
+            double since = (tn.tv_sec - last_check.tv_sec) + (tn.tv_nsec - last_check.tv_nsec) / 1e9;
+            if (since >= 0.25) {
+                last_check = tn;
+                struct stat st;
+                if (stat(cgroup_path, &st) == 0) {
+                    __u64 nt = (__u64)st.st_ino;
+                    if (nt != target) {
+                        if (bpf_map_update_elem(bpf_map__fd(skel->maps.cgroup_filter), &key, &nt, BPF_ANY) == 0) {
+                            fprintf(stderr, "[lt-bpf] cgroup target refreshed: %llu -> %llu (%s)\n", (unsigned long long)target, (unsigned long long)nt, cgroup_path);
+                            target = nt;
+                        }
+                    }
+                }
+            }
         }
     }
     // lost count from per-CPU array

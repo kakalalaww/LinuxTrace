@@ -125,7 +125,7 @@ function renderOverview(ov) {
   // --- collector card
   const col = ov.collector || {}; const hb = col.heartbeat || {}; const srcs = col.sources || {}; const gaps = col.gaps || {};
   const alive = hb.present && !hb.stale;
-  const chip = (name, label) => { const s = srcs[name] || {}; const on = name === 'inotify' ? s.active : (s.cursor_present && s.configured); return h('span', { class: 'srcchip ' + (on ? 'on' : (s.configured ? 'off' : '')) , title: name + ': ' + (on ? '正常' : (s.configured ? '未就绪' : '未启用'))}, (on ? '● ' : '○ ') + label); };
+  const chip = (name, label) => { const s = srcs[name] || {}; const on = (s.healthy !== undefined) ? !!s.healthy : (name === 'inotify' ? !!s.active : !!(s.cursor_present && s.configured)); return h('span', { class: 'srcchip ' + (on ? 'on' : (s.configured ? 'off' : '')), title: name + ': ' + (on ? '正常' : (s.configured ? '未就绪' : '未启用')) }, (on ? '● ' : '○ ') + label); };
   const colCard = h('div', { class: 'ov-card' },
     h('h3', {}, '采集健康', alive ? pill('采集器存活', 'pill-green', true) : pill('采集器停止/心跳过期', 'pill-red', true)),
     h('div', { class: 'healthline' }, h('span', { class: 'big' }, alive ? '实时采集中' : '采集中断/已停止'), h('span', { class: 'meta-line', style: 'margin:0' }, '心跳间隔 ' + fmtRel(hb.age_ms) + ' · 周期 ' + (hb.cycles || 0) + ' · PID ' + (hb.pid || '—'))),

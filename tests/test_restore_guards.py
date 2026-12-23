@@ -58,15 +58,49 @@ class RestoreGuardTests(unittest.TestCase):
             self._plan("config-0001")
         self.assertEqual(cm.exception.code, "target_hash_mismatch")
 
-    def test_static_or_unknown_snapshot_rejected(self):
-        Path(self.cfg["paths"]["static_file"]).write_text("linuxtrace-static-ok\n", encoding="utf-8")
+    def test_static_plan_allowed_and_unknown_rejected(self):
+        sp = Path(self.cfg["paths"]["static_file"])
+        sp.write_text("linuxtrace-static-ok\n", encoding="utf-8")
+        os.chmod(sp, 0o644)
         self.mgr.observe("init", now=1000, roles=["static"])
-        with self.assertRaises(RestoreError) as cm:
-            self._plan("static-0001")
-        self.assertEqual(cm.exception.code, "target_not_allowed")
+        static_snap = self.store.latest_snapshot(role="static")
+        self.assertIsNotNone(static_snap)
+        plan = self._plan(static_snap["snapshot_id"])
+        self.assertEqual(plan["role"], "static")
+        self.assertEqual(plan["target_path"], str(sp))
+        self.assertEqual(plan["target_mode"], 0o644)
+        # dry-run preview for static must not mutate
+        before = sp.read_bytes()
+        res = restore(self.store, self.cfg, static_snap["snapshot_id"], dry_run=True)
+        self.assertEqual(res["stage"], "preview"); self.assertEqual(res["plan"]["role"], "static")
+        self.assertEqual(sp.read_bytes(), before)
         with self.assertRaises(RestoreError) as cm:
             self._plan("does-not-exist")
         self.assertEqual(cm.exception.code, "not_found")
+
+    @unittest.skipIf(os.geteuid() != 0, "static restore apply requires root (runs on VM root)")
+    def test_static_restore_applies_content_and_metadata(self):
+        sp = Path(self.cfg["paths"]["static_file"])
+        sp.write_text("linuxtrace-static-ok\n", encoding="utf-8")
+        os.chmod(sp, 0o644)
+        self.mgr.observe("init", now=1000, roles=["static"])
+        base = self.store.latest_snapshot(role="static")
+        # change mode only, observe as a new static snapshot
+        os.chmod(sp, 0o600)
+        self.mgr.observe("inotify", now=2000, roles=["static"])
+        changed = self.store.latest_snapshot(role="static")
+        self.assertEqual(changed["mode"], 0o600); self.assertEqual(changed["sha256"], base["sha256"])
+        res = restore(self.store, self.cfg, base["snapshot_id"], confirm=True, actor="unit-test")
+        self.assertEqual(res["stage"], "applied"); self.assertTrue(res["ok"])
+        d = res["details"]
+        self.assertEqual(d["role"], "static"); self.assertTrue(d["applied_verified"])
+        self.assertEqual(d["candidate_check"].get("skipped"), True)
+        self.assertEqual(os.stat(sp).st_mode & 0o7777, 0o644)
+        self.assertEqual(sp.read_text(encoding="utf-8"), "linuxtrace-static-ok\n")
+        # static restore must not emit reload action; should record action.restore
+        self.assertNotIn("reload_action_id", d)
+        acts = self.store.conn.execute("SELECT COUNT(*) FROM actions WHERE kind='restore'").fetchone()[0]
+        self.assertGreaterEqual(acts, 1)
 
     def test_current_symlink_rejected(self):
         os.unlink(self.cfg_path)
