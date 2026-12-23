@@ -1,0 +1,4 @@
+# LinuxTrace lab audit rules (owned by this project; key=linuxtrace_lab)
+# Only watch the controlled config dir and static test dir; do not touch other audit policy.
+-w /etc/linuxtrace-lab/ -p wa -k linuxtrace_lab
+-w /var/lib/linuxtrace-lab/www/static/ -p wa -k linuxtrace_lab

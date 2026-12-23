@@ -36,3 +36,8 @@
 - 结果：nginx 1.24.0、auditd 3.1.2(active)、python3-venv、python3-pip、gcc 13.3.0、clang 18.1.3、libbpf-dev 1.3.0、sqlite3 3.45.1 安装完成；发行版默认 nginx.service 已 disable --now；bpftool v7.4.0 既有；根盘 available 约 9.9G。
 - 环境事实校准：auditctl -s 显示 enabled=1 failure=1（待复核 auditd 状态/规则配置）；当前监听仅 22/53。
 - 下一步：deploy 脚本建用户/目录/单元/独立实验实例；随后核心包。
+
+### 2026-12-23 13:55–14:12 CST（05:55–06:12 UTC）— M1 核心代码首版（离线）
+- 新建核心包（stdlib-only）：config/timeutil/nginx_semantics/storage/snapshots/actions/restore/correlation.engine/replay/overview/cli；采集器（inotify/audit/nginx error log/journal/probes/state/ports/bpf_tail/collector）；只读 Web API+UI；lab backend/port_holder/nginx 配置渲染；部署脚本与 systemd 单元模板；测试。
+- 编写 46 个离线单测：45 passed / 1 skipped（root 恢复被拦截测试在 WSL 非 root 跳过，留 VM 实测）；测试命令 `PYTHONPATH=src python3 -m unittest discover -s tests`。覆盖：配置拒未知字段/越权路径/重复端口；Nginx 语义抽取；快照基线/内容/权限/删除重建/symlink；S03/S04/S05/S06/S07/S08/S09/S14 合成事件；跨 boot/时间边界；Audit/日志/SS/探针解析；恢复保护（篡改对象、symlink、并发、删除、对象缺失、确认必需）；inotify 过滤。
+- 状态：**[已实现] [离线通过]**；尚未上 VM 验证真实 Nginx/Audit/systemd 链路。下一步：同步到 VM 并跑 deploy/setup.sh → 真实链路冒烟。

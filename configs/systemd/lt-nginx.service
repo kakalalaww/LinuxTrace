@@ -1,0 +1,19 @@
+[Unit]
+Description=LinuxTrace independent lab Nginx instance (lt-nginx)
+After=network.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+ExecStartPre=/usr/bin/mkdir -p /run/linuxtrace-lab/nginx
+ExecStartPre=/usr/bin/chown -R lt-nginx:lt-nginx /run/linuxtrace-lab/nginx
+ExecStart=/usr/sbin/nginx -c /etc/linuxtrace-lab/nginx.conf -p /run/linuxtrace-lab/nginx/ -g 'daemon off;'
+ExecReload=/bin/kill -HUP $MAINPID
+KillSignal=SIGQUIT
+TimeoutStopSec=5
+Restart=no
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

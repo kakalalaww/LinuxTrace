@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LinuxTrace · 配置变更追踪与故障关联分析</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23102641'/%3E%3Ctext x='32' y='42' font-size='30' text-anchor='middle' fill='%2367e8f9' font-family='monospace'%3ELT%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">LT</div>
+    <div>
+      <h1>LinuxTrace</h1>
+      <p>基于 Linux Audit 与状态快照的配置变更追踪及故障关联分析</p>
+    </div>
+  </div>
+  <div class="topmeta">
+    <span id="modePill" class="pill pill-dark">模式加载中…</span>
+    <span id="collectorPill" class="pill pill-dark">采集器 …</span>
+    <span id="clock" class="clock">—</span>
+  </div>
+</header>
+
+<main class="page">
+  <section id="overview" class="overview" aria-live="polite">
+    <div class="empty">正在读取 LinuxTrace 实时概览…</div>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="LinuxTrace 视图">
+    <button class="tab active" data-tab="timeline" role="tab" aria-selected="true">事件时间线</button>
+    <button class="tab" data-tab="snapshots" role="tab" aria-selected="false">配置版本与差异</button>
+    <button class="tab" data-tab="incidents" role="tab" aria-selected="false">故障分析</button>
+    <button class="tab" data-tab="replay" role="tab" aria-selected="false">只读回放</button>
+    <div class="tab-spacer"></div>
+    <button id="pauseBtn" class="btn ghost" title="暂停自动刷新，便于查看历史">暂停自动刷新</button>
+    <button id="refreshBtn" class="btn ghost">立即刷新</button>
+  </nav>
+
+  <section id="panel-timeline" class="panel active" role="tabpanel">
+    <div class="panel-head">
+      <div>
+        <h2>事件时间线</h2>
+        <p class="hint">按原始发生时间排序，包含配置快照、Audit 身份、服务/端口、HTTP 探针、Nginx 日志与恢复动作；原始 payload 可展开核对。</p>
+      </div>
+      <div class="filters">
+        <label>来源 <select id="eventSource"><option value="">全部来源</option></select></label>
+        <label>条数 <select id="eventLimit"><option value="60">60</option><option value="120">120</option><option value="300">300</option></select></label>
+      </div>
+    </div>
+    <div id="timelineMeta" class="meta-line"></div>
+    <div id="timelineList" class="event-list"></div>
+  </section>
+
+  <section id="panel-snapshots" class="panel" role="tabpanel">
+    <div class="panel-head">
+      <div>
+        <h2>配置版本与差异</h2>
+        <p class="hint">内容 SHA-256、属主、组、权限、状态均按版本记录；选一个快照查看相对上一版（或指定基线）的差异与 Audit 操作身份。</p>
+      </div>
+      <div class="filters">
+        <label>角色 <select id="snapRole"><option value="">全部</option><option value="config">config</option><option value="static">static</option></select></label>
+      </div>
+    </div>
+    <div class="split">
+      <div id="snapList" class="snap-list"></div>
+      <div id="snapDetail" class="snap-detail"><div class="empty">从左侧选择一个配置快照查看差异。</div></div>
+    </div>
+  </section>
+
+  <section id="panel-incidents" class="panel" role="tabpanel">
+    <div class="panel-head">
+      <div>
+        <h2>故障分析</h2>
+        <p class="hint">业务故障与发布失败分域展示；候选按证据分值排序，展示支持证据、反证、缺失证据与恢复动作。分数是规则排序权重，不是概率。</p>
+      </div>
+      <div class="filters">
+        <label>状态 <select id="incStatus"><option value="">全部</option><option value="open">未关闭</option><option value="resolved">已恢复</option></select></label>
+        <label>域 <select id="incDomain"><option value="">全部</option><option value="business">业务</option><option value="publish">发布</option></select></label>
+      </div>
+    </div>
+    <div class="split">
+      <div id="incList" class="inc-list"></div>
+      <div id="incDetail" class="inc-detail"><div class="empty">从左侧选择一个故障，查看候选原因、证据、反证与恢复记录。</div></div>
+    </div>
+  </section>
+
+  <section id="panel-replay" class="panel" role="tabpanel">
+    <div class="panel-head">
+      <div>
+        <h2>只读回放 / 历史复盘</h2>
+        <p class="hint">回放使用事件原始时间与已记录证据，不随实时采集推进；切换为只读回放时顶部自动刷新暂停，便于课堂复盘。</p>
+      </div>
+      <div class="filters">
+        <label>故障 <select id="replaySelect"></select></label>
+        <label>窗口范围 <select id="replayRange"><option value="incident">首次失败前120s→检测（诊断时冻结）</option><option value="resolved">首次失败前120s→恢复时刻（含恢复后）</option><option value="wide">首次失败前120s→至今（全部记录）</option></select></label>
+      </div>
+    </div>
+    <div id="replayBanner" class="replay-banner">历史实测回放（只读）— 尚未选择故障</div>
+    <div id="replayBody" class="replay-body"><div class="empty">没有可回放的故障记录。</div></div>
+  </section>
+</main>
+<footer class="footer">
+  <span>LinuxTrace · 只读本地界面（127.0.0.1:18765）· 无命令/恢复入口</span>
+  <span class="footer-note">时间显示：Asia/Shanghai；存储：UTC 微秒</span>
+</footer>
+<div id="toast" class="toast" role="status"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

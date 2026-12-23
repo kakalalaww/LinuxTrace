@@ -1,0 +1,19 @@
+[Unit]
+Description=LinuxTrace collector and evidence correlation loop
+After=network.target lt-backend.service lt-nginx.service
+Wants=lt-backend.service
+
+[Service]
+Type=simple
+User=root
+Group=lt-web
+UMask=0002
+WorkingDirectory=/opt/linuxtrace
+Environment=PYTHONPATH=/opt/linuxtrace/src
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/linuxtrace/.venv/bin/linuxtrace collector run --config /etc/linuxtrace/config.json
+Restart=no
+TimeoutStopSec=5
+
+[Install]
+WantedBy=multi-user.target

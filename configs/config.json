@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "mode": "lab",
+  "paths": {
+    "config_dir": "/etc/linuxtrace-lab",
+    "config_file": "/etc/linuxtrace-lab/nginx.conf",
+    "static_file": "/var/lib/linuxtrace-lab/www/static/check.txt",
+    "error_log": "/var/log/linuxtrace-lab/error.log",
+    "access_log": "/var/log/linuxtrace-lab/access.log",
+    "runtime_dir": "/run/linuxtrace-lab",
+    "nginx_prefix": "/run/linuxtrace-lab/nginx/",
+    "nginx_pid": "/run/linuxtrace-lab/nginx.pid",
+    "state_dir": "/var/lib/linuxtrace",
+    "db_path": "/var/lib/linuxtrace/linuxtrace.sqlite3",
+    "objects_dir": "/var/lib/linuxtrace/objects",
+    "exports_dir": "/var/lib/linuxtrace/exports",
+    "audit_log": "/var/log/audit/audit.log",
+    "bpf_events": "/run/linuxtrace-lab/bpf-events.jsonl"
+  },
+  "service": {
+    "id": "lt-nginx",
+    "unit": "lt-nginx.service",
+    "backend_id": "lt-backend",
+    "backend_unit": "lt-backend.service",
+    "collector_unit": "linuxtrace-collector.service",
+    "web_unit": "linuxtrace-web.service",
+    "bpf_unit": "linuxtrace-bpf.service",
+    "nginx_binary": "/usr/sbin/nginx",
+    "nginx_user": "lt-nginx",
+    "backend_port": 19090,
+    "expected_port": 18080,
+    "candidate_port": 18081,
+    "expected_entry": {
+      "name": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "expected_body": "linuxtrace-ok"
+    },
+    "candidate_entry": {
+      "name": "candidate",
+      "url": "http://127.0.0.1:18081/health",
+      "expected_body": "linuxtrace-ok"
+    },
+    "backend_probe": {
+      "name": "backend",
+      "url": "http://127.0.0.1:19090/health",
+      "expected_body": "linuxtrace-ok"
+    },
+    "static_probe": {
+      "name": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "expected_body": "linuxtrace-static-ok"
+    }
+  },
+  "collection": {
+    "sample_ms": 1000,
+    "timeout_ms": 700,
+    "debounce_ms": 300,
+    "reconcile_seconds": 30,
+    "max_snapshot_bytes": 1048576,
+    "audit_key": "linuxtrace_lab",
+    "enable_inotify": true,
+    "enable_audit": true,
+    "enable_journal": true,
+    "enable_bpf": false,
+    "heartbeat_gap_ms": 3000
+  },
+  "analysis": {
+    "window_seconds": 120,
+    "recent_seconds": 30,
+    "fail_count": 2,
+    "recover_count": 3,
+    "late_event_seconds": 10,
+    "publish_observe_seconds": 8,
+    "rule_version": "v1"
+  },
+  "web": {
+    "host": "127.0.0.1",
+    "port": 18765,
+    "page_size": 50,
+    "max_page_size": 200
+  },
+  "display": {
+    "timezone": "Asia/Shanghai"
+  }
+}

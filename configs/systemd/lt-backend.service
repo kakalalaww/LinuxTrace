@@ -1,0 +1,18 @@
+[Unit]
+Description=LinuxTrace lab backend (contract body linuxtrace-ok)
+After=network.target
+
+[Service]
+Type=simple
+User=lt-backend
+Group=lt-backend
+WorkingDirectory=/opt/linuxtrace
+Environment=PYTHONPATH=/opt/linuxtrace/src
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/linuxtrace/.venv/bin/python -m linuxtrace.lab.backend --host 127.0.0.1 --port 19090
+Restart=on-failure
+RestartSec=0.5
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
