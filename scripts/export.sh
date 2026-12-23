@@ -14,7 +14,7 @@ if [ -d "$ROOT/report" ]; then cp -a "$ROOT/report"/. "$OUT/1.实验报告"/; fi
 if [ -d "$ROOT/references" ]; then cp -a "$ROOT/references"/. "$OUT/2.参考资料"/; fi
 cp -a "$ROOT/docs/REFERENCES.md" "$OUT/2.参考资料/REFERENCES.md" 2>/dev/null || true
 # 3. source project (no .git/.venv/build outputs/env; keep tests/fixtures/docs/configs/deploy)
-rsync -a   --exclude '.git' --exclude '.venv' --exclude '__pycache__' --exclude '*.pyc' --exclude '.pytest_cache'   --exclude 'artifacts' --exclude '.dev' --exclude 'bpf/lt-bpf-bind' --exclude 'bpf/*.o' --exclude 'bpf/*.skel.h'   "$ROOT/" "$OUT/3.项目文件/"
+rsync -a   --exclude '.git' --exclude '.github' --exclude '.venv' --exclude '__pycache__' --exclude '*.pyc' --exclude '.pytest_cache'   --exclude 'artifacts' --exclude '.dev' --exclude 'bpf/lt-bpf-bind' --exclude 'bpf/*.o' --exclude 'bpf/*.skel.h'   "$ROOT/" "$OUT/3.项目文件/"
 # 4. other evidence: all formal runs, screenshots, bpf, bench, csv/summary
 cp -a "$ROOT/artifacts/runs" "$OUT/4.其他/artifacts/runs"
 cp -a "$ROOT/artifacts/screenshots" "$OUT/4.其他/artifacts/screenshots"
