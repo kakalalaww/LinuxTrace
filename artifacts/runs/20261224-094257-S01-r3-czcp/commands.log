@@ -1,6 +1,0 @@
-[2026-12-24T09:42:58.771Z] === ensure baseline for S01 ===
-[2026-12-24T09:42:58.783Z] CMD ensure backend active rc=0 argv=['systemctl', 'start', 'lt-backend.service']
-[2026-12-24T09:42:59.877Z] baseline ready: snapshot=config-0001 sha=6510872ca9c0 worker_gen=workers:474315:4672024 t_start=1798105379877798
-[2026-12-24T09:42:59.884Z] wrote config content sha=6510872ca9c0 mode=0644 atomic replace
-[2026-12-24T09:43:02.581Z] CMD systemctl start linuxtrace-bpf.service rc=0 argv=['systemctl', 'start', 'linuxtrace-bpf.service']
-[2026-12-24T09:43:02.587Z] cleanup result ok=True errors=[]

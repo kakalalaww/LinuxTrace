@@ -12,8 +12,11 @@
 - `scripts/verify_runs.py` 增加 4 类变质检查：输入倒序、时间整体平移+换 boot、去 bpf、去 audit 后的结论不变性；R5 48 runs × 4 = 192 项，全部通过。
 - 前端合同测试补充 tie 展示契约；`test_engine_semantics.py` 增加双根因 100/100 并列回归测试。
 
+### Fixed
+- 重载证据匹配改为按 action 的 `start_us..end_us` 窗口：collector 可能在 `systemctl reload` 返回（action end）前几毫秒就采样到新 worker 代际；此前只看 `ts_us >= action.ts` 会判 unknown，导致 S04 恢复后发布故障不关闭。`_applied_after_reload`、`_reload_outcome`、overview 的 applied 历史均统一修正；新增回归测试。
+
 ### Tests
-- 本地离线 126 → 128 tests；coverage 53%（5,045 statements / 2,384 missed）；ruff、mypy 31 files 通过。
+- 本地离线 126 → 129 tests；coverage 53%（5,059 statements / 2,388 missed）；ruff、mypy 31 files 通过。
 
 ## [1.10.0] - 2026-12-24
 

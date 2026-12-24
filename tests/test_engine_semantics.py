@@ -10,6 +10,7 @@ from linuxtrace.replay import replay_events
 from linuxtrace.storage import Store
 from tests.helpers import (
     T0,
+    action_check,
     action_reload,
     cfg_for,
     config_changed,
@@ -133,6 +134,19 @@ class CausalCutoffTests(unittest.TestCase):
         self.assertEqual(top['score'], 100)
         self.assertEqual(field['event_id'], stop['event_id'])
         self.assertNotEqual(indep['event_id'], field['event_id'])
+
+    def test_state_observed_during_reload_command_still_resolves_publish_incident(self):
+        b = T0
+        # systemctl reload returns at b+1.005s; collector already saw the new worker
+        # generation at b+1.000s, inside the helper command's start_us..end_us window.
+        evs = [action_check(b, ok=False),
+               state_nginx_reload(b + 1_000_000),
+               action_reload(b + 1_005_000)]
+        incs = analyze(evs, self.cfg)
+        pub = next(i for i in incs if i['domain'] == 'publish')
+        self.assertEqual(pub['status'], 'resolved')
+        self.assertIsNotNone(pub['resolved_us'])
+        self.assertLess(pub['resolved_us'], evs[2]['ts_us'])
 
 
 class TieTests(unittest.TestCase):

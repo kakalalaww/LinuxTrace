@@ -127,6 +127,20 @@ def _reload_after(events: list[dict], config_ts: int, hi: int, service: str = "l
                   and config_ts <= int(e["ts_us"]) <= hi])
 
 
+def _reload_start_us(act: dict) -> int:
+    """Earliest time at which a reload command could have changed generation.
+
+    action events carry both start_us/end_us; systemctl reload can return (thus end_us)
+    a few ms after the collector already observed the new worker generation."""
+    end = int(act["ts_us"])
+    raw = (act.get("payload") or {}).get("start_us")
+    try:
+        start = int(raw) if raw is not None else end
+    except (TypeError, ValueError):
+        start = end
+    return min(end, start)
+
+
 def _applied_after_reload(evs: list[dict], act: dict, hi: int | None = None,
                           observe_us: int | None = None) -> dict | None:
     """Find first service.state event after *act* evidencing a new worker generation.
@@ -134,17 +148,18 @@ def _applied_after_reload(evs: list[dict], act: dict, hi: int | None = None,
     If a bind-failure log exists just after the reload, it is not an application.
     """
     a_ts = int(act["ts_us"])
+    start_ts = _reload_start_us(act)
     end = hi if hi is not None else a_ts + (observe_us or 0)
-    if _bind_failed_logs(evs, a_ts - 1_000_000, min(end, a_ts + (observe_us or 10_000_000))):
+    if _bind_failed_logs(evs, start_ts - 1_000_000, min(end, a_ts + (observe_us or 10_000_000))):
         return None
     states = _sort([e for e in evs if e.get("kind") == "service.state" and e.get("service") == "lt-nginx"
-                    and a_ts <= int(e["ts_us"]) <= end
+                    and start_ts <= int(e["ts_us"]) <= end
                     and bool((e.get("payload") or {}).get("generation_changed"))
                     and bool((e.get("payload") or {}).get("workers_added"))])
     if states:
         return states[0]
     # fallback: a new nginx-owned port opened after a reload
-    port_evs = _sort([e for e in evs if e.get("kind") == "port.state" and a_ts <= int(e["ts_us"]) <= end
+    port_evs = _sort([e for e in evs if e.get("kind") == "port.state" and start_ts <= int(e["ts_us"]) <= end
                       and any(str(o.get("comm", "")).startswith("nginx") for o in (e.get("payload") or {}).get("opened", []))])
     return port_evs[0] if port_evs else None
 
@@ -624,21 +639,22 @@ def _evaluate_business_incident(inc: dict, evs: list[dict], cfg: dict) -> dict:
 def _reload_outcome(act: dict, evs: list[dict], cfg: dict) -> tuple[str, dict | None, list[dict]]:
     """Return (outcome, evidence_event, bind_logs). outcome in applied/failed_bind/failed_command/unknown."""
     a_ts = int(act["ts_us"])
+    start_ts = _reload_start_us(act)
     p = act.get("payload") or {}
     if not p.get("ok", p.get("rc") == 0):
         return "failed_command", act, []
     obs = int(cfg["analysis"]["publish_observe_seconds"]) * 1_000_000
     end = a_ts + obs
-    binds = _bind_failed_logs(evs, a_ts - 1_000_000, end)
+    binds = _bind_failed_logs(evs, start_ts - 1_000_000, end)
     if binds:
         return "failed_bind", binds[0], binds
     gens = _sort([e for e in evs if e.get("kind") == "service.state" and e.get("service") == "lt-nginx"
-                  and a_ts <= int(e["ts_us"]) <= end
+                  and start_ts <= int(e["ts_us"]) <= end
                   and bool((e.get("payload") or {}).get("generation_changed"))
                   and bool((e.get("payload") or {}).get("workers_added"))])
     if gens:
         return "applied", gens[0], []
-    ports = _sort([e for e in evs if e.get("kind") == "port.state" and a_ts <= int(e["ts_us"]) <= end
+    ports = _sort([e for e in evs if e.get("kind") == "port.state" and start_ts <= int(e["ts_us"]) <= end
                    and any(str(o.get("comm", "")).startswith("nginx") for o in (e.get("payload") or {}).get("opened", []))])
     if ports:
         return "applied", ports[0], []

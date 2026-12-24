@@ -1,2 +1,0 @@
-run_id,case_id,repeat,mode,seed,commit,rule_version,expected,observed,top1,alert_ms,recover_ms,result,cleanup,assertions_pass,assertions_fail
-20261224-094313-S02-r3-c4dg,S02,3,lab,799423,a7d4e4d,v3,存在新磁盘版本，原入口健康，生效未确认,,,,,pass,ok,17,0

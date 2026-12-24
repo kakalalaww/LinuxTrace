@@ -1,9 +1,0 @@
-{
-  "case": "S10",
-  "repeat": 1,
-  "run_id": "20261224-094618-S10-r1-jujg",
-  "name": "rename_delete_recreate",
-  "intent": "临时文件替换配置，再删除重建",
-  "expected": "记录替换/删除/重建，重建后继续监控",
-  "note": "standard answer — used only by acceptance assertions, never passed to analyzer"
-}

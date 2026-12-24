@@ -10,7 +10,7 @@ cd LinuxTrace
 python3 -m venv .venv
 . .venv/bin/activate
 pip install -e ".[dev]"
-make test                        # 128 offline tests (2 root/bpf tests skipped when non-root)
+make test                        # 129 offline tests (2 root/bpf tests skipped when non-root)
 make lint typecheck syntax
 make coverage                    # coverage.py; fail-under=50
 make check                       # lint + types + syntax + tests + repo-check + replay-check

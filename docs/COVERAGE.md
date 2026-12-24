@@ -9,7 +9,7 @@ coverage report -m --fail-under=50
 
 Raw table: `artifacts/quality/coverage.txt`. Last run: 2026-12-24, v1.11.0.
 
-**Result: 128 tests, OK (2 root/bpf tests skipped when non-root). Statement coverage 53% — 5,045 statements, 2,384 missed. Threshold: 50% in CI and Makefile.**
+**Result: 129 tests, OK (2 root/bpf tests skipped when non-root). Statement coverage 53% — 5,059 statements, 2,388 missed. Threshold: 50% in CI and Makefile.**
 
 | Area | Coverage | Notes |
 |---|---:|---|

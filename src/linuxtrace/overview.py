@@ -112,8 +112,12 @@ def derive_overview(store: Store, cfg: dict, incidents: list[dict] | None = None
             if action_boot_id not in state_by_boot:
                 state_by_boot[action_boot_id] = store.fetch_events(boot_id=action_boot_id, kind="service.state")
             state_events = state_by_boot[action_boot_id]
+            try:
+                cmd_start = min(int(a["ts_us"]), int(a["payload"].get("start_us", a["ts_us"])))
+            except (TypeError, ValueError):
+                cmd_start = int(a["ts_us"])
             g = next((e for e in state_events if e["service"] == cfg["service"]["id"]
-                      and a["ts_us"] <= e["ts_us"] <= a["ts_us"] + observe_us
+                      and cmd_start <= e["ts_us"] <= a["ts_us"] + observe_us
                       and (e.get("payload") or {}).get("generation_changed")
                       and (e.get("payload") or {}).get("workers_added")), None)
             outcome = "applied" if g else "unknown"

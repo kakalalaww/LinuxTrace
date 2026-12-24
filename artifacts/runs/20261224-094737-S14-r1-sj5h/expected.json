@@ -1,9 +1,0 @@
-{
-  "case": "S14",
-  "repeat": 1,
-  "run_id": "20261224-094737-S14-r1-sj5h",
-  "name": "jitter_vs_sustained",
-  "intent": "短暂探测失败与连续失败对比",
-  "expected": "单次抖动不报持续故障，连续失败只开一个事件",
-  "note": "standard answer — used only by acceptance assertions, never passed to analyzer"
-}
