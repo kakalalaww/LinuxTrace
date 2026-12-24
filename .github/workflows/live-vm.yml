@@ -66,6 +66,10 @@ jobs:
         run: |
           set -euo pipefail
           cd /home/lh034/LinuxTrace
+          # A systemd-launched runner starts with an unset audit loginuid. The S02/S03/...
+          # Audit identity assertions model a human sudo session, so seed the kernel's
+          # loginuid with the lab login uid for child audit records (UID stays root).
+          echo "$(id -u lh034)" > /proc/self/loginuid
           rm -rf artifacts/runs artifacts/runs.csv
           env PYTHONPATH=/home/lh034/LinuxTrace/src LINUXTRACE_CONFIG=/etc/linuxtrace/config.json \
             .venv/bin/python -m linuxtrace.lab.scenarios --case ALL --repeat "${{ inputs.repeat }}" \
