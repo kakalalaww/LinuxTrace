@@ -1,0 +1,96 @@
+name: Live VM verification
+
+# Manual self-hosted verification on the real lab VM.
+# Only maintainers can dispatch it; it runs the checked-out main SHA in the
+# deployed checkout at /home/lh034/LinuxTrace, then uploads the raw results.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Verification scope"
+        type: choice
+        required: true
+        default: "smoke+acceptance"
+        options:
+          - smoke
+          - smoke+acceptance
+      repeat:
+        description: "Acceptance repeats per scenario"
+        type: choice
+        required: true
+        default: "1"
+        options:
+          - "1"
+          - "3"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linuxtrace-live-vm
+  cancel-in-progress: false
+
+jobs:
+  live-vm:
+    if: github.repository == 'kakalalaww/LinuxTrace' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Linux, X64, linuxtrace-vm]
+    timeout-minutes: 45
+    steps:
+      - name: Checkout requested main commit
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Deploy exact commit to lab checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -u)" = "0"
+          rsync -a --delete --exclude '.venv' --exclude 'artifacts/dev-runs' "$GITHUB_WORKSPACE/" /home/lh034/LinuxTrace/
+          chown -R lh034:lh034 /home/lh034/LinuxTrace
+          cp /home/lh034/LinuxTrace/configs/config.json /etc/linuxtrace/config.json
+          chmod 644 /etc/linuxtrace/config.json
+          echo "deployed $(git -C /home/lh034/LinuxTrace rev-parse HEAD)"
+
+      - name: Unit tests and smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /home/lh034/LinuxTrace
+          make test 2>&1 | tail -n 8
+          make smoke 2>&1 | tee /tmp/lt-live-smoke.log
+
+      - name: Live acceptance
+        if: inputs.mode == 'smoke+acceptance'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /home/lh034/LinuxTrace
+          rm -rf artifacts/runs artifacts/runs.csv
+          env PYTHONPATH=/home/lh034/LinuxTrace/src LINUXTRACE_CONFIG=/etc/linuxtrace/config.json \
+            .venv/bin/python -m linuxtrace.lab.scenarios --case ALL --repeat "${{ inputs.repeat }}" \
+            > /tmp/lt-live-acceptance.log 2>&1
+          tail -n 50 /tmp/lt-live-acceptance.log
+
+      - name: Collect live evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/live-vm-evidence"
+          for f in /tmp/lt-live-acceptance.log /tmp/lt-live-smoke.log; do
+            if [ -f "$f" ]; then cp "$f" "$RUNNER_TEMP/live-vm-evidence/"; fi
+          done
+          for f in artifacts/runs.csv artifacts/SUMMARY.md; do
+            if [ -f "/home/lh034/LinuxTrace/$f" ]; then cp "/home/lh034/LinuxTrace/$f" "$RUNNER_TEMP/live-vm-evidence/"; fi
+          done
+          printf 'sha=%s\nrepeat=%s\nmode=%s\n' "$GITHUB_SHA" "${{ inputs.repeat }}" "${{ inputs.mode }}" > "$RUNNER_TEMP/live-vm-evidence/context.txt"
+
+      - name: Upload live VM evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-vm-${{ github.run_id }}
+          path: ${{ runner.temp }}/live-vm-evidence
+          if-no-files-found: warn
+          retention-days: 14

@@ -70,6 +70,13 @@ Each run executes setup → baseline → action → observe → assert → clean
 
 R7 is the current recorded acceptance baseline: v1.12.0, commit `e098cd6`, 48 runs across S01–S16, 873 passed assertions, rule version v3. R6 (v1.11.0) and earlier maintain the historical rule-v3/v2 baselines, early-release notes and failure samples in [EXPERIMENTS.md](EXPERIMENTS.md) and `development/UPGRADE*.md`.
 
+
+## Self-hosted live VM verification
+
+`.github/workflows/live-vm.yml` is a manual (`workflow_dispatch`) workflow that runs on the registered Ubuntu 24.04 lab VM (`self-hosted`, `Linux`, `X64`, `linuxtrace-vm`). It deploys the dispatched commit to `/home/lh034/LinuxTrace`, runs root unit tests + smoke, optionally runs S01–S16 live acceptance, and uploads raw logs plus `runs.csv`/`SUMMARY.md` as the `live-vm-<run_id>` artifact. It never commits results or modifies rule data on main. Only dispatch it from `main`; the workflow is restricted to the canonical repository and the runner holds no repository write token beyond the checkout read scope.
+
+Runner install is a one-time VM administration step (`actions-runner` under `/home/lh034` as a systemd service); it is not provisioned by this repository and is not needed for offline CI. GitHub-hosted `CI` remains the merge gate; the self-hosted result is an additional on-demand evidence run.
+
 ## CI and release
 
 `.github/workflows/ci.yml` runs on every push and pull request:
