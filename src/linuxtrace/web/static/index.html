@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0b0e14">
-<title>LinuxTrace · Operations Console</title>
+<title>LinuxTrace · 操作台</title>
 <link rel="preload" href="/static/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/fonts/jetbrains-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/style.css">
@@ -22,7 +22,7 @@
         </span>
         <span class="brand-copy">
           <span class="brand-name">LinuxTrace</span>
-          <span class="brand-sub">变更追踪 · 故障归因</span>
+          <span class="brand-sub">配置变更追踪与故障归因</span>
         </span>
       </a>
     </div>
@@ -51,9 +51,9 @@
     </nav>
     <div class="side-foot">
       <div class="side-status-row"><span id="collectorPill" class="pill pill-dark">采集器 …</span></div>
-      <div class="side-readonly"><span class="lock-dot" aria-hidden="true"></span>只读观察 · 恢复与清理仅 root CLI</div>
+      <div class="side-readonly"><span class="lock-dot" aria-hidden="true"></span>只读控制台 · 恢复与清理请使用 root CLI</div>
       <div class="side-meta"><span id="sideVersion">LinuxTrace</span><span>127.0.0.1:18765</span></div>
-      <div class="side-tip">第一次用？在 VM 终端运行 <code>sudo make scenario CASE=S03</code>，然后在“故障分析”看结果。</div>
+      <div class="side-tip">快速开始：<code>sudo make scenario CASE=S03</code></div>
     </div>
   </aside>
 
@@ -61,7 +61,7 @@
     <header class="topbar">
       <div class="topbar-title">
         <div class="crumb"><span id="viewCrumb">态势总览</span></div>
-        <div class="topbar-sub" id="viewSub">一次配置修改有没有真正生效？它能否解释用户看到的故障？</div>
+        <div class="topbar-sub" id="viewSub">配置是否生效？它是否解释了当前故障？</div>
       </div>
       <div class="topbar-actions">
         <span id="liveIndicator" class="live-indicator" title="页面自动刷新状态"><span class="live-dot" aria-hidden="true"></span><span id="liveText">实时同步</span></span>
@@ -72,30 +72,30 @@
     </header>
 
     <main id="main" class="content">
-      <h1 class="sr-only">LinuxTrace — Linux 配置变更追踪与故障关联分析（只读操作台）</h1>
+      <h1 class="sr-only">LinuxTrace — Linux 配置变更追踪与故障关联分析</h1>
 
       <section id="view-overview" class="view active" aria-label="态势总览">
-        <div id="overview"><div class="empty">正在读取 LinuxTrace 实时概览…</div></div>
+        <div id="overview"><div class="empty">正在读取概览…</div></div>
       </section>
 
       <section id="view-timeline" class="view" aria-label="事件时间线">
         <div class="view-head">
           <div>
             <h2>事件时间线</h2>
-            <p class="hint">汇聚配置快照、Audit 身份、服务与端口、HTTP 探针、Nginx 日志、eBPF bind 与恢复动作。搜索走服务端全库 q（payload / kind / source / service / event_id）；展开任意一行查看原始 payload。</p>
+            <p class="hint">配置快照、Audit、服务与端口、HTTP 探针、Nginx 日志、eBPF 与恢复动作的统一时间轴。支持全库搜索；展开任意一行查看原始 payload。</p>
           </div>
           <div class="head-stats" id="timelineHeadStats"></div>
         </div>
         <div class="filter-bar">
           <div class="search-field">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
-            <input id="eventSearch" type="search" placeholder="全库搜索事件：target / payload / kind / source / event_id…（按 / 聚焦）" autocomplete="off" aria-label="全库搜索事件">
+            <input id="eventSearch" type="search" placeholder="搜索全部事件：target、payload、kind、source、event_id" autocomplete="off" aria-label="全库搜索事件">
           </div>
           <div class="filters-right">
             <label>类型 <select id="eventKind"><option value="">全部类型</option></select></label>
             <label>顺序 <select id="eventOrder"><option value="newest">最新在前</option><option value="oldest">时间升序</option></select></label>
             <label>条数 <select id="eventLimit"><option value="60">60</option><option value="120" selected>120</option><option value="300">300</option></select></label>
-            <button id="exportEvents" class="btn small" type="button" title="导出当前时间线结果（含过滤条件）为 JSON">导出 JSON</button>
+            <button id="exportEvents" class="btn small" type="button" title="导出当前结果与过滤条件（JSON）">导出 JSON</button>
           </div>
         </div>
         <div id="eventSources" class="chip-row" role="group" aria-label="按来源筛选事件"></div>
@@ -107,7 +107,7 @@
         <div class="view-head">
           <div>
             <h2>配置版本</h2>
-            <p class="hint">内容 SHA-256、属主、组、权限与状态均按版本记录。选择一个快照查看相对上一版的差异、语义字段变化与 Audit 操作身份；inotify 仅负责触发，版本以稳定快照为准。</p>
+            <p class="hint">按版本记录内容 SHA-256、属主、权限与状态。选择快照查看相对上一版的差异、语义字段变化与 Audit 操作身份。</p>
           </div>
           <div class="head-stats" id="snapHeadStats"></div>
         </div>
@@ -118,7 +118,7 @@
         </div>
         <div class="split">
           <div id="snapList" class="snap-list" aria-label="快照列表"></div>
-          <div id="snapDetail" class="detail-panel"><div class="empty">从左侧选择一个配置快照，查看差异与操作身份。</div></div>
+          <div id="snapDetail" class="detail-panel"><div class="empty">选择左侧快照查看差异与操作身份。</div></div>
         </div>
       </section>
 
@@ -126,7 +126,7 @@
         <div class="view-head">
           <div>
             <h2>故障分析</h2>
-            <p class="hint">业务故障与发布失败分域。候选按证据权重排序，每条理由绑定真实事件，并显式展示反证、缺失证据、恢复动作与修订历史。分数是规则排序权重，不是概率。</p>
+            <p class="hint">业务故障与发布失败分别记录。候选按证据权重排序，每条理由绑定真实事件，并列示反证、缺失证据与恢复动作。分数为规则权重，不是发生概率。</p>
           </div>
           <div class="head-stats" id="incHeadStats"></div>
         </div>
@@ -138,7 +138,7 @@
         </div>
         <div class="split">
           <div id="incList" class="inc-list" aria-label="故障列表"></div>
-          <div id="incDetail" class="detail-panel"><div class="empty">从左侧选择一条故障，查看候选原因、证据链、反证与恢复记录。</div></div>
+          <div id="incDetail" class="detail-panel"><div class="empty">选择左侧故障查看候选、证据、反证与恢复记录。</div></div>
         </div>
       </section>
 
@@ -146,16 +146,16 @@
         <div class="view-head">
           <div>
             <h2>只读回放</h2>
-            <p class="hint">使用原始事件时间与已冻结证据，不随采集推进；进入回放时自动暂停自动刷新。可逐步播放事件链，核对候选在判定时刻为何排第一。</p>
+            <p class="hint">按原始事件时间复演故障窗口。候选与证据冻结于判定时刻，回放期间暂停自动刷新。</p>
           </div>
         </div>
         <div class="filter-bar">
           <div class="filters-right">
             <label>故障 <select id="replaySelect"></select></label>
-            <label>窗口 <select id="replayRange"><option value="incident">首次失败前120s → 判定（冻结）</option><option value="resolved">首次失败前120s → 恢复时刻（含恢复后）</option><option value="wide">首次失败前120s → 至今（全部记录）</option></select></label>
+            <label>窗口 <select id="replayRange"><option value="incident">失败前120s → 判定</option><option value="resolved">失败前120s → 恢复</option><option value="wide">失败前120s → 至今</option></select></label>
           </div>
         </div>
-        <div id="replayBanner" class="replay-banner">历史实测回放（只读）— 尚未选择故障</div>
+        <div id="replayBanner" class="replay-banner">历史回放 · 请选择故障</div>
         <div id="replayControls" class="replay-controls"></div>
         <div id="replayFocus" class="replay-focus"></div>
         <div id="replayBody" class="replay-body"><div class="empty">没有可回放的故障记录。</div></div>
@@ -163,8 +163,8 @@
     </main>
 
     <footer class="footer">
-      <span>LinuxTrace · 只读观察台</span>
-      <span class="footer-note"><span id="footerUpdated">—</span> · Asia/Shanghai (UTC+8) · 恢复与清理仅 root CLI</span>
+      <span>LinuxTrace · 只读控制台</span>
+      <span class="footer-note"><span id="footerUpdated">—</span> · Asia/Shanghai (UTC+8) · 恢复与清理请使用 root CLI</span>
     </footer>
   </div>
 </div>

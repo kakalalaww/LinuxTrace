@@ -301,7 +301,7 @@ def main() -> int:
               focusPayload: (document.querySelector('#replayFocus .rf-payload')?.innerText || '').length})""")
             check(rp["selected"] == ENTRY_ID and rp["events"] == 368, "replay deep link loads full 368-event chain (cursor pagination)", str(rp["events"]))
             check(rp["cands"] == 1 and rp["focusPayload"] > 10 and rp["active"] == 1, "replay renders frozen candidate, active row and payload focus")
-            check("规则 v2" in rp["banner"] and "不随采集器推进" in rp["banner"], "replay banner states frozen rule v2 semantics")
+            check("规则 v2" in rp["banner"] and "历史回放" in rp["banner"], "replay banner shows historical mode and rule version")
             check(rp["live"] == "回放冻结" and rp["pauseDisabled"], "replay freezes auto refresh", rp["live"])
             page.locator("#replayControls .play-btn.main").click()
             page.wait_for_timeout(1000)

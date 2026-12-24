@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   offline-checks:
-    name: lint + mypy + 114 offline tests + R3 replay + integrity + packaging
+    name: Offline checks (lint, types, tests, replay, packaging)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -25,29 +25,29 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install dev tools (ruff, coverage, build, mypy, pyyaml)
+      - name: Install dev tools
         run: python3 -m pip install --upgrade pip ruff coverage build mypy pyyaml
-      - name: Ruff lint (E/F/I baseline)
+      - name: Ruff lint
         run: ruff check src tests scripts
-      - name: mypy (full package, zero module exemptions)
+      - name: mypy
         run: mypy
-      - name: Syntax checks (compileall, bash -n, node --check)
+      - name: Syntax checks
         run: |
           python3 -m compileall -q src/linuxtrace scripts
           bash -n deploy/*.sh scripts/*.sh
           node --check src/linuxtrace/web/static/app.js
-      - name: Offline unit tests with coverage (gate >= 50%)
+      - name: Tests and coverage (minimum 50%)
         env:
           PYTHONPATH: src
         run: |
           python3 -W ignore::ResourceWarning -m coverage run --source=linuxtrace -m unittest discover -s tests -v
           python3 -m coverage report -m --fail-under=50
           python3 -m coverage xml -o coverage.xml
-      - name: Recorded R3 replay gate (48 runs, deterministic rule-v2 reproduction)
+      - name: R3 replay gate
         run: python3 scripts/verify_runs.py
       - name: Repository integrity check
         run: python3 scripts/check_repo.py
-      - name: Package build check (wheel/sdist + bundled static assets)
+      - name: Package build
         run: |
           python3 -m build --sdist --wheel --outdir dist
           python3 -m pip install --force-reinstall --no-deps dist/*.whl
@@ -79,7 +79,7 @@ jobs:
           retention-days: 14
 
   ui-e2e:
-    name: Playwright browser E2E — Chromium + Firefox (fixture DB)
+    name: Browser E2E (Chromium and Firefox)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -89,21 +89,21 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install Playwright + Chromium/Firefox + CJK fonts
+      - name: Install Playwright browsers and CJK fonts
         run: |
           python3 -m pip install --upgrade pip playwright
           python3 -m playwright install --with-deps chromium firefox
           sudo apt-get install -y -qq fonts-noto-cjk
-      - name: Run real-browser E2E — Chromium (67 checks incl. all-view a11y/contrast + related incidents)
+      - name: Run E2E (Chromium)
         env:
           PYTHONPATH: src
         run: python3 scripts/ui_e2e.py
-      - name: Run real-browser E2E — Firefox (cross-browser)
+      - name: Run E2E (Firefox)
         env:
           PYTHONPATH: src
           LT_E2E_BROWSER: firefox
         run: python3 scripts/ui_e2e.py
-      - name: Upload E2E screenshots and report
+      - name: Upload E2E reports and screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -113,7 +113,7 @@ jobs:
           retention-days: 14
 
   bpf-object-build:
-    name: eBPF bind object compiles (clang, compile-only)
+    name: eBPF object build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

@@ -1,55 +1,47 @@
-# LinuxTrace 开发纪律与工作约定（AGENTS）
+# LinuxTrace 开发约定（AGENTS）
 
-> 本文件是 LinuxTrace 项目的施工纪律，所有参与者（人/Agent）在改动前先读；与计划书冲突时，以教师最新正式通知为准，并在 docs/PROGRESS.md 记录。
+本文件供在本仓库工作的开发者与编码代理参考。项目说明见 [README](README.md)，文档索引见 [docs/README.md](docs/README.md)。
 
-## 1. 目标与范围
+## 范围
 
-- 目标：交付《Linux 管理与应用》期末大作业——LinuxTrace：基于 Linux Audit、inotify/快照、服务/端口/HTTP 探针、日志与可选 eBPF 的配置变更追踪与故障关联分析系统。
-- 实验环境：Ubuntu 24.04.5 LTS VM（192.168.41.159，主机名 lh034；2 vCPU / ~7.7 GiB / 19G root）。计划书的 4 vCPU/40GB 只是建议，不当作实测。
-- 规范文件：`docs/PROGRESS.md`（真实进度）、`docs/DESIGN.md`（架构/规则/数据表）、`docs/UPSTREAM.md`（来源/许可/复用边界）、`docs/EXPERIMENTS.md`（场景、真实结果、失败样本、口径）、`docs/WORKLOAD.md`（功能→文件→测试→证据→截图）、`docs/DEMO.md`、`docs/REFERENCES.md`。
-- 不把任何计划、样例、估算写成实测结论。所有分数/耗时/性能/通过率必须能回溯到 `artifacts/` 原始文件。
+- 项目：LinuxTrace — Linux 配置变更追踪与可解释故障分析（Linux 管理与应用课程项目）。
+- 实验环境：单台 Ubuntu 24.04 LTS VM（主机名 lh034），独立 Nginx 实例、Python 后端、只读 Web、可选 eBPF bind 追踪。
+- 架构与数据模型见 docs/DESIGN.md；API 见 docs/API.md；运维见 docs/OPERATIONS.md；实验协议与结果见 docs/EXPERIMENTS.md。
 
-## 2. 真实数据与证据等级（强制）
+## 数据与陈述
 
-每次报告/进度必须标记：
-- **已实现**：代码在仓库中并有自动化测试；
-- **已在真实 VM 验证**：在 192.168.41.159 上由实际采集/服务产生的运行结果（evidence 路径、run_id、命令、退出码）；
-- **仅离线测试/回放**：只经过临时目录、fixture 或 WSL 单元测试；
-- **待验证/未完成**：必须如实标注。
+- 所有性能、覆盖率、通过率与分值结论必须能追溯到 artifacts/ 中的原始文件或已记录的 VM 命令。
+- 区分四种状态：已实现并有自动化测试；已在真实 VM 验证；仅离线测试或回放；待验证。
+- 不把计划值写成实测，不把离线回放写成现场性能，不把未运行的命令写成通过。
+- 开发过程记录在 docs/development/PROGRESS.md；工作对应表见 docs/development/WORKLOAD.md。
 
-禁止：手写/拼接/改数值冒充真实运行；用计划阈值冒充实测；把离线回放当性能实测；把第三方依赖/工具行数算个人贡献；把未运行的命令写成已通过。
+## 工作流程
 
-## 3. 开发与提交纪律
+1. 先写最小实现，再补离线测试（tests/），通过后同步到 VM 做真实验证（需要时），保留 artifacts 证据，最后更新文档并提交。
+2. 一个提交只处理一个主题：feat / fix / docs / test / chore / ci(scope): summary；完整规则遵守 CHANGELOG 与 CONTRIBUTING。
+3. 每次修复缺陷都补一条回归测试；修改规则、权重、阈值或窗口语义时提升 analysis.rule_version，并重新记录相关验收。
+4. 不直接修改 VM 上的代码而不落库；所有部署变更来自仓库。
+5. 场景 run 写入 artifacts/runs/<run_id>/；场景按 setup → baseline → action → observe → assert → cleanup 执行，清理失败须停止后续并记录人工恢复步骤。
 
-1. 仓库根：`D:\LinuxFinal\LinuxTrace`（WSL 路径 `/mnt/d/LinuxFinal/LinuxTrace`）；VM 部署副本：`/opt/linuxtrace`；工作副本：`/home/lh034/LinuxTrace`。
-2. 开发流程：先写最小实现 → 本地/WSL 离线测试 → 同步/部署到 VM → 真实场景验证 → 保存 artifacts → 更新 PROGRESS → Git 提交。失败也记录。
-3. 每个 commit 只做一个内聚主题；message 写清：`feat/fix/docs/test/devops(scope): summary`。禁止无说明的大杂烩提交；不重写/伪造历史。
-4. 每次工作结束（或阶段切换）在 `docs/PROGRESS.md` 追加：时间（Asia/Shanghai + UTC）、做了什么、改动文件、命令、真实结果/退出码、证据路径、失败/受阻、下一步。至少每个里程碑一次。
-5. 测试优先：核心纯函数（解析、去重、状态机、评分、路径校验、恢复失败）必须有离线单测；真实场景必须留 run 目录。每修一个缺陷补回归测试。
-6. 不直接在 VM 上“即兴改代码不落库”；任何 VM 上的脚本/配置修改都同步/记录到仓库。
-7. 运行 ID 格式：`<YYYYMMDD-HHMMSS>-<case>-r<repeat>-<rand4>`，所有 artifacts 写入 `artifacts/runs/<run_id>/`。
-8. 每个场景必须：`setup → baseline → action → observe → assert → cleanup`；清理失败要停后续并写明人工恢复步骤；所有临时进程记录 PID+启动时间，只清理本项目资源。
-9. VM 变更范围：只动 `/etc/linuxtrace-lab`、`/var/lib/linuxtrace-lab`、`/var/lib/linuxtrace`、`/run/linuxtrace-lab`、`/var/log/linuxtrace-lab`、`/etc/linuxtrace`、`/opt/linuxtrace`、本项目 systemd 单元（`lt-*`/`linuxtrace-*`）与审计规则 key `linuxtrace_lab`；**禁止**动宿主机、SSH、防火墙、系统现有业务/审计策略。禁止停系统 auditd；禁止杀掉未知进程。
-10. 凭据：VM 明文口令只存在于本地管理员临时文件（`~/.lt_vm_pass`，chmod 600）与原始计划书；**不得**写入仓库、脚本、报告、日志、截图、导出包。提交前全仓 grep 检查。
-11. 备份/回滚：改配置前先有快照；恢复必须 preview → confirm；恢复失败要回滚并保留现场；不覆盖用户已有文件。
-12. 端口/路径归属：实验实例为独立 Nginx（非发行版默认实例），端口 18080/18081/19090/18765；启动前确认端口归属；仅清理本项目创建的进程/单元。
-13. 代码风格：Python 3.12 标准库优先、无强制第三方依赖；subprocess 一律数组参数，禁止把用户输入拼 shell；Web 只读、仅本机监听、输出转义；日志/导出脱敏。
-14. 页面与文档：中文界面；UTC 存储、界面标注 Asia/Shanghai；状态不仅靠颜色，还配文字；截图保留真实时间/服务名，关闭无关终端与凭据。
-15. 事实口径：实测 VM 为 Ubuntu 24.04.5、6.8.0-163、2 vCPU、7894 MiB、19G root（可用约 10G）；计划建议值不写成实际。
-16. 范围管理：P0 主线优先（真实采集→关联→恢复→证据包→可复现实验→文档/报告）；eBPF/基准/装饰性 UI 可降级但必须诚实标注。已开工后若时间不足，按计划 L346 的削减顺序：主题美化 → 多服务扩展 → 额外图表；保留审计、状态判定、反例、复现实验。
+## 环境与安全
 
-## 4. 里程碑与状态
+- VM：192.168.41.159（lh034），Ubuntu 24.04，2 vCPU / ~7.7 GiB / 19G root，系统时区 UTC，界面显示 Asia/Shanghai。
+- 独立 Nginx：/usr/sbin/nginx -c /etc/linuxtrace-lab/nginx.conf -p /run/linuxtrace-lab/nginx/，systemd 单元 lt-nginx.service。不要使用发行版默认 nginx 服务或裸 nginx -s reload。
+- 端口：入口 18080，候选/新入口 18081，后端 19090，Web 127.0.0.1:18765。
+- 仅可改动本项目路径（/etc/linuxtrace*、/var/lib/linuxtrace*、/run/linuxtrace-lab、/var/log/linuxtrace-lab、/opt/linuxtrace、/home/lh034/LinuxTrace）、本项目 systemd 单元与审计规则 key linuxtrace_lab；不要操作系统 auditd、无关服务、防火墙或 SSH 配置。
+- 凭据不得写入仓库、文档、日志、截图或导出包；提交前运行 scripts/check_repo.py 并检查敏感文件。原始计划书中的明文凭据不属于仓库，公开前须脱敏。
+- 恢复仅通过 root CLI：先 --dry-run 再 --confirm；受保护路径白名单、备份、候选校验、原子替换与失败回滚必须保留。Web 保持只读且仅监听 127.0.0.1。
+- 保留策略 prune 仅删除未被故障证据引用的旧 probe 结果；执行前备份。
 
-见 `docs/PROGRESS.md` 顶部；阶段 M0–M6 按计划书第 08 节，但以实际时间为准。
+## 验证
 
-## 5. 当前环境事实（只读实测，2026-12-23）
+~~~bash
+make check         # ruff + mypy + 语法 + 114 离线测试 + repo-check + R3 回放门禁
+make coverage      # 行覆盖率阈值 50%
+make e2e           # Chromium E2E（67 checks）
+LT_E2E_BROWSER=firefox make e2e
+~~~
 
-- VM：192.168.41.159；lh034；Ubuntu 24.04.5 LTS；6.8.0-163-generic x86_64；2 vCPU；7894 MiB；19G root（余约 10G）；UTC；sudo 可用；PID1 systemd。
-- 2026-12-23 13:48 CST 已安装：nginx 1.24.0、auditd 3.1.2、python3-venv、python3-pip、gcc 13.3、clang 18.1、libbpf-dev 1.3.0、sqlite3 3.45.1；已禁用发行版默认 nginx.service；auditd active（enabled 1, failure 1? 需复核）。
-- BTF 可读；tracefs 挂载；sys_enter_bind / sys_exit_bind 存在；unprivileged_bpf_disabled=2；bpftool v7.4.0。
-- 项目运行数据路径尚未建立（由部署脚本创建）。
-
-## 6. 协作约定
-
-- 若多个 Agent 并行：各自只改自己写作用域中的文件；共享任务先 claim；接口/数据模型变更先写 DESIGN 并在 PROGRESS 记录。
-- 主负责人（root/lead）负责最终集成、审查 diff、跑验收与对外口径。
+- 真实验收需要 VM：sudo make setup && make doctor && make smoke；sudo make acceptance REPEAT=3 为正式 R3（48 runs）。
+- 浏览器 E2E 使用仓库内的 VM 快照 fixture；日常离线开发不需要 VM 或 root。
+- CI 见 .github/workflows/ci.yml；tag v* 由 .github/workflows/release.yml 构建并发布 Release。

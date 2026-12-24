@@ -3,11 +3,11 @@
 
 const TZ = 'Asia/Shanghai';
 const VIEWS = {
-  overview: { label: '态势总览', sub: '一次配置修改有没有真正生效？它能否解释用户看到的故障？' },
-  timeline: { label: '事件时间线', sub: '从原始事件出发：配置、身份、探针、日志、端口、eBPF 与动作都在同一条时间轴上。' },
-  snapshots: { label: '配置版本', sub: '内容与元数据双轨快照：同内容重写不产生版本，权限变化也会留下版本与审计身份。' },
-  incidents: { label: '故障分析', sub: '可解释规则：每条候选都绑定真实事件，并显式展示反证、缺失证据与修订历史。' },
-  replay: { label: '只读回放', sub: '冻结判定时刻的候选与证据，按原始时间复演事件链；不随采集推进、不重新归因。' }
+  overview: { label: '态势总览', sub: '配置是否生效？它是否解释了当前故障？' },
+  timeline: { label: '事件时间线', sub: '配置、身份、探针、日志、端口、eBPF 与恢复动作的统一时间轴。' },
+  snapshots: { label: '配置版本', sub: '按版本记录内容哈希、属主、权限与状态，查看差异与操作身份。' },
+  incidents: { label: '故障分析', sub: '候选按证据权重排序，理由绑定真实事件，并列示反证、缺失证据与恢复动作。' },
+  replay: { label: '只读回放', sub: '冻结判定时刻的候选与证据，按原始事件时间复演故障窗口。' }
 };
 const SOURCE_FILTERS = [
   ['', '全部来源'], ['probe', '探针'], ['inotify', 'inotify'], ['reconcile', 'reconcile'], ['audit', 'audit'],
@@ -18,7 +18,7 @@ const SOURCE_LABEL = { probe: 'probe', inotify: 'inotify', reconcile: 'reconcile
 const CANDIDATE_ZH = {
   listen_port_changed: 'Nginx 监听端口变更', upstream_changed: 'Nginx 上游地址变更', backend_stopped: '后端进程停止',
   static_permission_changed: '静态页权限/属主变更', nginx_stopped: 'Nginx 服务停止', static_content_changed: '静态页内容变更',
-  config_changed_unrelated: '近期配置改动（关联不足）', invalid_configuration: '候选配置无效（nginx -t 失败）',
+  config_changed_unrelated: '近期配置改动 · 关联不足', invalid_configuration: '候选配置无效 · nginx -t 失败',
   bind_conflict: '新端口被占用，发布失败', reload_command_failed: '重载命令执行失败', config_apply_failed: '重载应用失败'
 };
 function candidateLabel(name) { return CANDIDATE_ZH[name] || name || '无候选'; }
@@ -127,14 +127,14 @@ function autoPaused() { return state.view === 'replay' || state.userPaused; }
 function updateLiveIndicator() {
   const el = $('#liveIndicator'); if (!el) return;
   const txt = $('#liveText');
-  if (state.view === 'replay') { el.classList.add('paused'); txt.textContent = '回放冻结'; el.title = '回放视图不自动刷新'; }
-  else if (state.userPaused) { el.classList.add('paused'); txt.textContent = '自动刷新已暂停'; el.title = '点击“继续自动刷新”恢复'; }
+  if (state.view === 'replay') { el.classList.add('paused'); txt.textContent = '回放冻结'; el.title = '回放期间暂停自动刷新'; }
+  else if (state.userPaused) { el.classList.add('paused'); txt.textContent = '自动刷新已暂停'; el.title = '自动刷新已暂停'; }
   else { el.classList.remove('paused'); txt.textContent = '实时同步 · 2s'; el.title = '每 2 秒刷新当前视图'; }
 }
 function updatePauseBtn() {
   const b = $('#pauseBtn'); if (!b) return;
-  if (state.view === 'replay') { b.textContent = '回放中'; b.disabled = true; b.title = '回放期间自动刷新已暂停；离开回放后恢复'; }
-  else { b.disabled = false; b.textContent = state.userPaused ? '继续' : '暂停'; b.title = state.userPaused ? '恢复每 2 秒自动刷新 (P)' : '暂停自动刷新，便于阅读历史 (P)'; }
+  if (state.view === 'replay') { b.textContent = '回放中'; b.disabled = true; b.title = '回放期间暂停自动刷新'; }
+  else { b.disabled = false; b.textContent = state.userPaused ? '继续' : '暂停'; b.title = state.userPaused ? '恢复自动刷新 (P)' : '暂停自动刷新 (P)'; }
   updateLiveIndicator();
 }
 
@@ -175,7 +175,7 @@ function miniIncident(i) {
     h('div', { class: 'mini-inc-left' },
       h('div', { class: 'mini-inc-line' }, h('span', { class: 'inc-badge ' + domainClass(i.domain) }, domainLabel(i.domain)), h('span', { class: 'inc-badge ' + statusCls }, statusLabel), h('span', { class: 'mini-inc-meta' }, fmtShort(i.opened_us))),
       h('div', { class: 'mini-inc-title' }, i.title || i.kind || i.incident_id),
-      h('div', { class: 'mini-inc-meta' }, (s.top_candidate ? candidateLabel(s.top_candidate) + ' · ' + ({ strong: '强候选', moderate: '待核实', insufficient: '证据不足' }[s.classification] || '—') : '未生成达到门槛的候选 · 证据不足'))
+      h('div', { class: 'mini-inc-meta' }, (s.top_candidate ? candidateLabel(s.top_candidate) + ' · ' + ({ strong: '强候选', moderate: '待核实', insufficient: '证据不足' }[s.classification] || '—') : '暂无候选 · 证据不足'))
     ),
     h('div', { class: 'mini-inc-right' }, h('span', { class: 'mini-inc-score' }, s.top_candidate ? (s.top_score || 0) + '/100' : '—'), h('span', {}, i.status === 'open' ? '查看 →' : '复盘 →'))
   );
@@ -205,7 +205,7 @@ function buildPulse(met) {
   );
   wrap.append(sum);
   const legend = h('div', { class: 'pulse-legend' }, h('span', { class: 'pulse-key' }, h('i'), '事件 / 分钟'), h('span', { class: 'pulse-key' }, h('i', { class: 'err' }), 'nginx 错误'), h('span', { class: 'pulse-key' }, h('i', { class: 'inc' }), '新开故障'));
-  if (!totalEvents) { wrap.append(h('div', { class: 'pulse-empty' }, '当前窗口内暂无事件（采集器可能刚刚重启或尚未运行）')); wrap.append(legend); return wrap; }
+  if (!totalEvents) { wrap.append(h('div', { class: 'pulse-empty' }, '当前窗口内暂无事件')); wrap.append(legend); return wrap; }
   const W = 720, H = 136, left = 6, right = 714, top = 14, bottom = 104;
   const X = i => left + (i / (slots - 1)) * (right - left);
   const Y = v => bottom - (v / maxE) * (bottom - top);
@@ -238,7 +238,7 @@ function buildPulse(met) {
 }
 function renderOverview() {
   const root = $('#overview'); if (!root) return;
-  const o = state.overview; if (!o) { clear(root); root.append(h('div', { class: 'empty' }, '正在读取 LinuxTrace 实时概览…')); return; }
+  const o = state.overview; if (!o) { clear(root); root.append(h('div', { class: 'empty' }, '正在读取概览…')); return; }
   const counts = o.counts || {}; const inc = o.incidents || {}; const col = o.collector || {}; const hb = col.heartbeat || {}; const biz = o.business || {}; const met = state.metrics || {};
   const openTotal = Number(inc.open_total || 0); const alive = !!hb.present && !hb.stale;
   const entryOk = !!biz.entry_ok; const staticOk = !!biz.static_ok; const backendOk = !!biz.backend_ok;
@@ -246,26 +246,26 @@ function renderOverview() {
   let tone = 'hero-good'; let glyph = '✓'; let title = '业务运行平稳，配置与运行一致'; let descParts = [];
   if (openTotal > 0) {
     tone = 'hero-bad'; glyph = '!'; title = '发现 ' + openTotal + ' 条未关闭故障';
-    descParts.push('未关闭：' + (inc.open || []).slice(0, 2).map(i => i.title || i.kind).join(' / ') + (openTotal > 2 ? ' 等' : '') + '。请进入故障分析查看候选证据、反证与恢复动作。');
+    descParts.push('未关闭：' + (inc.open || []).slice(0, 2).map(i => i.title || i.kind).join(' / ') + (openTotal > 2 ? ' 等' : '') + '。前往故障分析查看候选、反证与恢复动作。');
   } else if (o.config_state === 'publish_failed' || o.config_state === 'check_failed' || o.config_state === 'unreadable' || o.config_state === 'unknown') {
     tone = 'hero-bad'; glyph = '!'; title = '发布链路需要关注：' + o.config_state_label;
-    descParts.push('配置状态为 ' + o.config_state_label + '；旧运行实例可能仍在服务，发布失败与业务故障分开记录。');
+    descParts.push('配置状态：' + o.config_state_label + '。旧实例可能仍在服务；发布失败与业务故障分别记录。');
   } else if (o.config_state === 'modified_unapplied') {
     tone = 'hero-warn'; glyph = '△'; title = '配置已修改，尚未观察到生效';
-    descParts.push('磁盘版本 ' + ((o.disk && o.disk.snapshot_id) || '—') + ' 与运行版本 ' + ((o.running && o.running.snapshot_id) || '暂无') + ' 不一致；在观察到重载与新代际证据前，不认定生效。');
+    descParts.push('磁盘版本 ' + ((o.disk && o.disk.snapshot_id) || '—') + ' 与运行版本 ' + ((o.running && o.running.snapshot_id) || '暂无') + ' 不一致；观察到重载与新 worker 代际前，不视为生效。');
   } else if (!(entryOk && staticOk)) {
     tone = 'hero-warn'; glyph = '!'; title = '业务探针出现异常，尚未达到故障阈值';
-    descParts.push('固定入口' + (entryOk ? '正常' : '异常') + '、静态页' + (staticOk ? '正常' : '异常') + '；连续失败达到阈值后才会打开故障。');
+    descParts.push('固定入口' + (entryOk ? '正常' : '异常') + '，静态页' + (staticOk ? '正常' : '异常') + '。连续失败达到阈值后创建故障。');
   } else if (!alive) {
     tone = 'hero-bad'; glyph = '!'; title = '采集器心跳异常，数据可能已陈旧';
-    descParts.push('最近心跳 ' + fmtRel(hb.age_ms) + '；请检查 linuxtrace-collector 服务与采集链路。');
+    descParts.push('最近心跳 ' + fmtRel(hb.age_ms) + '。检查 linuxtrace-collector 服务与采集链路。');
   } else {
     descParts.push('入口、静态页与后端直连均返回预期正文，运行版本与磁盘一致，采集器心跳 ' + fmtRel(hb.age_ms) + '。');
   }
   if (openTotal === 0 && (o.config_state === 'baseline' || o.config_state === 'applied') && entryOk && staticOk && alive) {
-    descParts = ['入口与静态页返回预期正文，后端直连正常；运行版本与磁盘一致（' + shortSha(o.running && o.running.sha256) + '）；采集器心跳 ' + fmtRel(hb.age_ms) + '，' + (alive ? '五源链路就绪' : '采集链路异常') + '。'];
+    descParts = ['入口与静态页正常，后端直连正常，运行版本与磁盘一致：' + shortSha(o.running && o.running.sha256) + '；采集器心跳 ' + fmtRel(hb.age_ms) + '。'];
   } else {
-    descParts.push('配置 ' + o.config_state_label + ' · 运行 ' + shortSha(o.running && o.running.sha256) + ' ← 磁盘 ' + shortSha(o.disk && o.disk.sha256) + ' · 采集器' + (alive ? '心跳 ' + fmtRel(hb.age_ms) : '心跳异常') + '。');
+    descParts.push('配置：' + o.config_state_label + ' · 运行 ' + shortSha(o.running && o.running.sha256) + ' ← 磁盘 ' + shortSha(o.disk && o.disk.sha256) + ' · 采集器' + (alive ? '心跳 ' + fmtRel(hb.age_ms) : '心跳异常') + '。');
   }
   const heroActions = h('div', { class: 'hero-actions' });
   if (openTotal > 0) heroActions.append(h('button', { class: 'btn primary small', type: 'button', onclick: () => setView('incidents') }, '查看故障 →'));
@@ -276,7 +276,7 @@ function renderOverview() {
       h('div', { class: 'hero-title' }, h('span', { class: 'hero-glyph', 'aria-hidden': 'true' }, glyph), h('span', {}, title)),
       h('p', { class: 'hero-desc' }, ...descParts.flatMap((t, i) => i ? [' ', t] : [t]))
     ),
-    h('div', { class: 'hero-right' }, heroActions, h('div', { class: 'hero-meta' }, '更新于 ' + fmtShort(o.generated_at_us), h('br'), 'rule ' + (o.rule_version || '—') + ' · ' + (o.mode || '—')))
+    h('div', { class: 'hero-right' }, heroActions, h('div', { class: 'hero-meta' }, '更新于 ' + fmtShort(o.generated_at_us), h('br'), '规则 ' + (o.rule_version || '—') + ' · ' + (o.mode || '—')))
   );
   const kpis = h('div', { class: 'kpi-grid' },
     kpiCard('业务目标', (entryOk ? 1 : 0) + (staticOk ? 1 : 0) + '/2', '正常', '入口 /health ' + (entryOk ? '正常' : '异常') + ' · 静态页 ' + (staticOk ? '正常' : '异常'), (entryOk && staticOk) ? 'good' : 'bad'),
@@ -298,10 +298,10 @@ function renderOverview() {
     );
   });
   const probesCard = h('section', { class: 'card card-probes' },
-    h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'card-title' }, '业务与依赖探测'), h('div', { class: 'card-sub' }, '1s 采样 · 每个目标都发新连接，校验 HTTP 200 与精确正文')),
+    h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'card-title' }, '业务与依赖探测'), h('div', { class: 'card-sub' }, '1s 采样 · 独立连接 · 校验 HTTP 200 与响应正文')),
       h('div', { class: 'card-head-right' }, h('span', { class: 'pill ' + ((entryOk && staticOk) ? 'pill-green' : 'pill-red') }, '业务 ', (entryOk && staticOk) ? '正常' : '异常'))),
     h('div', { class: 'probe-grid' }, ...probeNodes),
-    h('div', { class: 'probe-note' }, h('b', {}, '判读口径：'), '业务目标 = 固定入口 + 静态页；后端直连只作诊断证据；候选入口只用于验证迁移/生效，不作为业务约定入口（基线时拒绝连接是预期）。')
+    h('div', { class: 'probe-note' }, h('b', {}, '判读口径：'), '业务目标为固定入口与静态页；后端直连用于诊断；候选入口用于验证新版本生效，基线状态下未监听属正常。')
   );
 
   /* config */
@@ -319,7 +319,7 @@ function renderOverview() {
       verCard('运行版本', running.snapshot_id || '未确认', running.sha256, '来源 ' + (running.source || 'unknown') + ' · ' + (o.rule_version || ''))
     ),
     h('div', { class: 'state-banner ' + stateClass }, h('span', { class: 'sb-icon', 'aria-hidden': 'true' }, stateIcon), h('span', {}, o.config_state_label || o.config_state)),
-    h('div', { class: 'config-note' }, h('b', {}, '生效判据：'), '磁盘快照 → 重载动作 → 新 worker 代际 → 入口 / 静态页结果。仅 nginx -t 通过不等于生效。'),
+    h('div', { class: 'config-note' }, h('b', {}, '生效判据：'), '磁盘快照 → 重载动作 → 新 worker 代际 → 入口与静态页结果。nginx -t 通过不代表生效。'),
     h('div', { class: 'config-foot' }, h('span', { class: 'cfg-relaod-line' }, '最近发布：', h('b', {}, reloadText)), h('button', { class: 'link-btn', type: 'button', onclick: () => setView('snapshots') }, '查看差异 →'))
   );
 
@@ -332,7 +332,7 @@ function renderOverview() {
     return h('span', { class: 'source-pill ' + cls, title: title }, h('span', { class: 'sdot', 'aria-hidden': 'true' }), label);
   });
   const collectorCard = h('section', { class: 'card card-collector' },
-    h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'card-title' }, '采集链路'), h('div', { class: 'card-sub' }, '五个采集源的健康、心跳与缺口'))),
+    h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'card-title' }, '采集链路'), h('div', { class: 'card-sub' }, '五个采集源的健康状态、心跳与缺口'))),
     h('div', { class: 'collector-state' }, h('span', { class: 'big' + (alive ? '' : ' bad') }, alive ? '实时采集中' : '心跳过期'), h('span', { class: 'collector-meta' }, '2s 刷新窗口 · 1s 探针周期')),
     h('div', { class: 'source-grid' }, ...srcPills),
     h('div', { class: 'collector-meta' }, '心跳 ' + fmtRel(hb.age_ms) + ' · PID ' + (hb.pid ?? '—') + ' · ' + (hb.cycles ?? '—') + ' 周期' + (col.heartbeat && col.heartbeat.stale_after_ms ? ' · 过期阈值 ' + fmtRel(col.heartbeat.stale_after_ms) : '')),
@@ -341,7 +341,7 @@ function renderOverview() {
 
   /* pulse */
   const pulseCard = h('section', { class: 'card card-pulse' },
-    h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'card-title' }, '系统活动 · 近 60 分钟'), h('div', { class: 'card-sub' }, '每分钟事件量；红点 = nginx 错误，黄点 = 新开故障'))),
+    h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'card-title' }, '系统活动 · 近 60 分钟'), h('div', { class: 'card-sub' }, '每分钟事件量 · 红点 nginx 错误 · 黄点 新开故障'))),
     buildPulse(met)
   );
 
@@ -349,13 +349,13 @@ function renderOverview() {
   const openIncs = (inc.open || []);
   const incChildren = [];
   if (openIncs.length) { for (const i of openIncs.slice(0, 4)) incChildren.push(miniIncident(i)); }
-  else incChildren.push(h('div', { class: 'zero-state' }, h('span', { class: 'ok-ring', 'aria-hidden': 'true' }, '✓'), h('span', {}, '当前没有未关闭故障。业务探针连续健康，发布链路无失败。')));
+  else incChildren.push(h('div', { class: 'zero-state' }, h('span', { class: 'ok-ring', 'aria-hidden': 'true' }, '✓'), h('span', {}, '当前无未关闭故障。')));
   if (resolvedInc.length) {
-    incChildren.push(h('div', { class: 'mini-section-label' }, '最近已解决 / 已关闭（' + (counts.incidents || resolvedInc.length) + ' 条历史）'));
+    incChildren.push(h('div', { class: 'mini-section-label' }, '最近已解决 / 已关闭 · ' + (counts.incidents || resolvedInc.length) + ' 条历史'));
     for (const i of resolvedInc.slice(0, 2)) incChildren.push(miniIncident(i));
   }
   const incidentsCard = h('section', { class: 'card card-incidents' },
-    h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'card-title' }, openIncs.length ? '需要关注' : '故障态势'), h('div', { class: 'card-sub' }, '业务故障与发布失败分开记；分数是规则权重，不是概率')),
+    h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'card-title' }, openIncs.length ? '需要关注' : '故障态势'), h('div', { class: 'card-sub' }, '业务故障与发布失败分域 · 分数为规则权重')),
       h('button', { class: 'link-btn', type: 'button', onclick: () => setView('incidents') }, '全部故障 →')),
     h('div', { class: 'mini-list' }, ...incChildren)
   );
@@ -368,7 +368,7 @@ function renderOverview() {
     h('span', { class: 'recent-sum' }, (ev.summary || ev.kind || '').replace(/\s+/g, ' ').slice(0, 160))
   )) : [h('div', { class: 'empty' }, '暂无事件。')];
   const recentCard = h('section', { class: 'card card-recent' },
-    h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'card-title' }, '最近动态'), h('div', { class: 'card-sub' }, '最近 7 条事件；点击进入时间线查看上下文')),
+    h('div', { class: 'card-head' }, h('div', {}, h('div', { class: 'card-title' }, '最近动态'), h('div', { class: 'card-sub' }, '最近 7 条事件 · 点击查看时间线')),
       h('button', { class: 'link-btn', type: 'button', onclick: () => setView('timeline') }, '打开时间线 →')),
     h('div', { class: 'recent-list' }, ...recentChildren)
   );
@@ -450,7 +450,7 @@ function renderEvents() {
   renderEventList(list, evs, state.expanded, state.eventOrder !== 'oldest');
   const latest = state.events.length ? state.events[state.events.length - 1].ts_us : null;
   const meta = needle
-    ? ('全库搜索 “' + needle + '” · 匹配 ' + state.events.length + ' 条（' + (state.eventOrder === 'oldest' ? '时间升序' : '最新匹配在前') + '，上限 ' + state.eventLimit + ' 条） · 服务端 q')
+    ? ('全库搜索 “' + needle + '” · 匹配 ' + state.events.length + ' 条 · ' + (state.eventOrder === 'oldest' ? '时间升序' : '最新在前') + ' · 上限 ' + state.eventLimit + ' 条')
     : ('返回 ' + state.events.length + ' 条（' + (state.eventOrder === 'oldest' ? '时间升序' : '最新在前') + '） · 最新事件 ' + fmtFull(latest) + (state.expanded.size ? ' · 展开中，列表自动刷新暂缓' : ' · 每 2 秒自动拉取最新'));
   $('#timelineMeta').textContent = meta;
   const hs = $('#timelineHeadStats'); if (hs) { clear(hs); hs.append(statChip(state.events.length, '条已加载'), statChip(state.eventOrder === 'oldest' ? 'ASC' : 'NEWEST', ''), statChip(state.eventLimit + ' 上限', '')); }
@@ -516,10 +516,10 @@ async function loadSnapshotDetail(id) {
 }
 function operatorNode(d) {
   const op = d.operator;
-  if (!op) return h('div', { class: 'actor-box none' }, '未找到与该快照匹配的 Audit 文件写记录 → 操作身份：未知（不猜测为 root，也不把缺失当无操作）。');
+  if (!op) return h('div', { class: 'actor-box none' }, '未找到与该快照匹配的 Audit 文件写记录，操作身份未知。缺失记录不会推断为 root。');
   const who = (op.auid === null || op.auid === undefined ? 'auid 未知' : 'auid=' + op.auid + (op.auid_name ? ' (' + op.auid_name + ')' : '')) + ' → euid=' + op.euid + (op.euid_name ? ' (' + op.euid_name + ')' : '');
   return h('div', { class: 'actor-box' },
-    h('div', { class: 'who' }, 'Audit 操作身份（登录用户 → 有效用户）：' + who + (d.ambiguous ? ' · 存在多个候选操作者' : '')),
+    h('div', { class: 'who' }, 'Audit 操作身份 · 登录用户 → 有效用户：' + who + (d.ambiguous ? ' · 存在多个候选操作者' : '')),
     h('div', { class: 'sub' }, '进程 ' + (op.exe || '—') + ' comm=' + (op.comm || '—') + ' pid=' + (op.pid ?? '—') + ' · syscall ' + (op.syscall || '—') + ' · serial ' + (op.audit_serial ?? '—') + ' · ' + fmtFull(op.ts_us)),
     h('div', { class: 'sub' }, 'Audit 路径: ' + ((op.paths || []).join('  ;  ') || '—'))
   );
@@ -567,8 +567,8 @@ function renderSnapshotDetail(d) {
     box.append(h('div', { class: cls }, line === '' ? ' ' : line));
   }
   root.append(box);
-  if (d.diff.text_diff_truncated) root.append(h('div', { class: 'cfg-sub' }, '（diff 过长，已截断至 400 行；原始快照内容在对象库中）'));
-  root.append(h('div', { class: 'cfg-sub' }, '语义抽取仅针对受控单文件直接的 listen / proxy_pass；未展开 include 或变量，遇到不支持结构只展示原始 diff。inotify 仅负责触发，版本以稳定快照为事实。'));
+  if (d.diff.text_diff_truncated) root.append(h('div', { class: 'cfg-sub' }, '差异较长，显示前 400 行；完整快照保存在对象库中。'));
+  root.append(h('div', { class: 'cfg-sub' }, '语义抽取仅解析受控单文件中直接的 listen 与 proxy_pass；未展开 include 或变量，其余内容以原始 diff 展示。'));
 }
 
 /* ---------------- incidents ---------------- */
@@ -589,7 +589,7 @@ async function loadIncidents(forceDetail) {
     if (!state.activeInc || !ids.includes(state.activeInc)) { state.activeInc = state.incidents.length ? state.incidents[0].incident_id : null; state.activeIncRev = null; state.incDetail = null; }
     renderIncidentList();
     if (state.activeInc) { if (forceDetail || !state.incDetail || state.incDetail.incident_id !== state.activeInc) await loadIncidentDetail(state.activeInc, false); else renderIncidentDetail(state.incDetail); }
-    else { clear($('#incDetail')); $('#incDetail').append(h('div', { class: 'empty' }, '当前过滤条件下没有故障。S02“只改未重载”只产生 modified_unapplied，不产生故障；连续失败达到阈值才会打开故障。')); }
+    else { clear($('#incDetail')); $('#incDetail').append(h('div', { class: 'empty' }, '当前过滤条件下没有故障。')); }
     syncHash(false);
   } catch (e) { console.error(e); $('#incList').innerHTML = '<div class="empty">故障加载失败</div>'; }
 }
@@ -618,11 +618,11 @@ function renderIncidentList() {
     const active = i.incident_id === state.activeInc;
     const statusLabel = i.status === 'open' ? '未关闭' : (unconfirmed ? '重启后未确认关闭' : '已恢复');
     const statusCls = i.status === 'open' ? 'open' : (unconfirmed ? 'unconfirmed' : 'resolved');
-    const score = Number(s.top_score || 0);
+    const score = Number(s.top_score || 0); const hasTop = !!s.top_candidate;
     root.append(h('button', { class: 'inc-item' + (active ? ' active' : ''), type: 'button', 'aria-pressed': active ? 'true' : 'false', onclick: () => { state.activeInc = i.incident_id; state.activeIncRev = null; state.incDetail = null; renderIncidentList(); loadIncidentDetail(i.incident_id, false); syncHash(true); } },
       h('div', { class: 'inc-top-row' }, h('span', { class: 'inc-badge ' + domainClass(i.domain) }, domainLabel(i.domain)), h('span', { class: 'inc-badge ' + statusCls }, statusLabel), h('span', { class: 'inc-ts' }, i.opened_local || fmtShort(i.opened_us))),
       h('div', { class: 'inc-title' }, i.title || i.kind || i.incident_id),
-      h('div', { class: 'inc-cand-line', title: '规则候选标识：' + (s.top_candidate || '') }, h('span', {}, '首要候选 ', h('b', {}, candidateLabel(s.top_candidate))), h('span', {}, '· ' + score + '/100'), h('span', { class: 'inc-score-mini', 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.max(0, Math.min(100, score)) + '%' })), kindChip({ classification: s.classification || 'insufficient' })),
+      hasTop ? h('div', { class: 'inc-cand-line', title: '规则候选标识：' + s.top_candidate }, h('span', {}, '首要候选 ', h('b', {}, candidateLabel(s.top_candidate))), h('span', {}, '· ' + score + '/100'), h('span', { class: 'inc-score-mini', 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.max(0, Math.min(100, score)) + '%' })), kindChip({ classification: s.classification || 'insufficient' })) : h('div', { class: 'inc-cand-line' }, h('span', {}, '暂无候选 · 证据不足'), kindChip({ classification: s.classification || 'insufficient' })),
       h('div', { class: 'inc-bottom' }, h('span', { class: 'inc-id' }, i.incident_id), h('span', { class: 'inc-ts' }, unconfirmed ? 'resolved_by=boot_changed' : (i.resolved_local ? '恢复 ' + fmtShort(i.resolved_us) : (i.status === 'open' ? '进行中' : ''))))
     ));
   }
@@ -702,7 +702,7 @@ function renderIncidentDetail(inc) {
       h('div', { class: 'inc-meta' }, inc.incident_id + ' · service=' + (inc.service || '—') + ' · kind=' + (inc.kind || '—') + ' · rule ' + (inc.rule_version || '—'))
     ),
     h('div', { class: 'inc-actions' },
-      h('button', { class: 'btn small', type: 'button', onclick: () => openReplay(inc.incident_id) }, '在只读回放中打开 →'),
+      h('button', { class: 'btn small', type: 'button', onclick: () => openReplay(inc.incident_id) }, '在回放中查看 →'),
       h('button', { class: 'btn small', type: 'button', onclick: () => downloadJson(inc, inc.incident_id + '.json') }, '下载 JSON')
     )
   );
@@ -712,40 +712,40 @@ function renderIncidentDetail(inc) {
   timebar.append(tp('首次失败 / opened', fmtFull(inc.opened_us)), tp('判定 / detected', fmtFull(inc.detected_us)), tp(inc.status === 'open' ? '恢复 / resolved' : (s.resolved_by === 'boot_changed' ? '关闭 / boot_changed' : '恢复 / resolved'), inc.resolved_us ? fmtFull(inc.resolved_us) : '尚未恢复'));
   const delay = h('div', { class: 'tp-delay' }, h('span', {}, '检测延迟 ', h('b', {}, s.detection_delay_ms !== undefined ? fmtRel(s.detection_delay_ms) : '—')), h('span', {}, '·'), h('span', {}, '候选 ', h('b', {}, s.candidate_count ?? cands.length)), h('span', {}, '·'));
   if (hasTop) delay.append(h('span', {}, '首位 ', h('b', {}, candidateLabel(s.top_candidate)), ' ' + (s.top_score ?? 0) + '/100'));
-  else delay.append(h('span', {}, '未生成达到门槛的候选'));
+  else delay.append(h('span', {}, '暂无候选'));
   delay.append(h('span', {}, '·'), h('span', {}, '修订 r' + shownRev + (inc.revisions && inc.revisions.length > 1 ? ' / 最新 r' + latestRev : '')));
   timebar.append(delay);
   root.append(timebar);
   if (s.resolved_by === 'boot_changed' || s.resolution_confirmed === false) {
     root.append(h('div', { class: 'notice warn' }, h('b', {}, '重启后未确认关闭：'), '该故障因系统重启 / boot_id 变化被标记为 ', h('b', {}, 'resolved_by=boot_changed'), '、', h('b', {}, 'resolution_confirmed=false'), '。旧 boot 的连续成功恢复未被观察到；证据与候选保留供复盘，不代表已确认恢复。' + (s.resolved_reason ? ' 原因：' + s.resolved_reason : '')));
   }
-  if ((inc.missing_sources || []).length) root.append(h('div', { class: 'notice warn' }, h('b', {}, '缺失来源：'), inc.missing_sources.join(', ') + '（显示为未知；不把缺失证据当反证）'));
+  if ((inc.missing_sources || []).length) root.append(h('div', { class: 'notice warn' }, h('b', {}, '缺失来源：'), inc.missing_sources.join(', ') + '。相关字段按未知处理。'));
   const related = relatedIncidents(inc);
   if (related.length) {
-    const rel = h('div', { class: 'related-box' }, h('div', { class: 'section-title' }, '同时间窗的其他故障（可能同一根因）'));
+    const rel = h('div', { class: 'related-box' }, h('div', { class: 'section-title' }, '同时段的其他故障'));
     for (const o of related) {
       const os = o.summary || {};
       rel.append(h('button', { class: 'related-item', type: 'button', title: '打开 ' + o.incident_id, onclick: () => openIncident(o.incident_id) },
         h('span', { class: 'related-title' }, o.title || o.kind || o.incident_id),
-        h('span', { class: 'related-meta' }, (o.status === 'open' ? '未关闭' : (os.resolved_by === 'boot_changed' ? '重启后未确认关闭' : '已恢复')) + ' · ' + (os.top_candidate ? candidateLabel(os.top_candidate) + ' ' + Number(os.top_score || 0) + '/100' : '未生成候选') + ' →')));
+        h('span', { class: 'related-meta' }, (o.status === 'open' ? '未关闭' : (os.resolved_by === 'boot_changed' ? '重启后未确认关闭' : '已恢复')) + ' · ' + (os.top_candidate ? candidateLabel(os.top_candidate) + ' ' + Number(os.top_score || 0) + '/100' : '暂无候选') + ' →')));
     }
     root.append(rel);
   }
   if ((inc.revisions || []).length > 1) {
-    const rp = h('div', { class: 'rev-picker' }, h('span', {}, '证据修订历史：'));
+    const rp = h('div', { class: 'rev-picker' }, h('span', {}, '修订：'));
     for (const r of inc.revisions) {
       const isActive = Number(r) === Number(shownRev);
       rp.append(h('button', { class: 'rev-btn' + (isActive ? ' active' : ''), type: 'button', title: '查看 revision ' + r, onclick: () => loadIncidentDetail(inc.incident_id, false, Number(r) === Number(latestRev) ? null : r) }, 'r' + r + (Number(r) === Number(latestRev) ? ' · 最新' : '')));
     }
     root.append(rp);
-    root.append(h('div', { class: 'cfg-sub' }, '修订由迟到或更完整的证据触发；旧 revision 保留不被覆盖。当前显示 r' + shownRev + '。'));
+    root.append(h('div', { class: 'cfg-sub' }, '修订由迟到或新增证据触发，旧版本保留。当前显示 r' + shownRev + '。'));
   }
   if (cands.length > 1) {
     const compat = h('div', { class: 'inc-compat' }, h('div', { class: 'compat-head' }, '候选对比（按证据分排序）'));
     for (const c of cands) compat.append(h('span', { class: 'pill ' + (c.classification === 'strong' ? 'pill-green' : c.classification === 'moderate' ? 'pill-amber' : 'pill-grey'), title: '规则候选标识：' + c.candidate }, '#' + c.rank + ' ' + candidateLabel(c.candidate) + ' · ' + c.score + '/100'));
     root.append(compat);
   }
-  if (!cands.length) root.append(h('div', { class: 'zero-evidence' }, h('span', { class: 'ze-icon', 'aria-hidden': 'true' }, '–'), h('div', {}, h('b', {}, '未生成达到门槛的候选（证据不足，不等于系统正常）'), h('p', {}, '这个时间窗内没有匹配到配置变更或服务状态变化，或者故障落在启动/恢复的瞬态窗口。可用上方“在只读回放中打开”核对原始事件；没有候选不代表归因结论。'))));
+  if (!cands.length) root.append(h('div', { class: 'zero-evidence' }, h('span', { class: 'ze-icon', 'aria-hidden': 'true' }, '–'), h('div', {}, h('b', {}, '暂无候选'), h('p', {}, '当前时间窗内没有匹配的配置变更或服务状态变化。请通过上方“在回放中查看”核对原始事件。'))));
   else for (const c of cands) root.append(renderCandidate(c));
   const acts = (inc.recovery_actions || []).filter(a => a.ts_us >= inc.opened_us - 2_000_000 && a.ts_us <= (inc.resolved_us || Date.now() * 1000) + 20_000_000 && ['reload', 'restore', 'check'].includes(a.kind));
   if (acts.length) {
@@ -773,7 +773,7 @@ async function loadReplayOptions() {
   try {
     const data = await api('/api/incidents?limit=200'); const incs = data.items || []; const sel = $('#replaySelect');
     clear(sel);
-    if (!incs.length) { sel.append(h('option', { value: '' }, '（暂无历史故障）')); state.replayId = null; $('#replayBanner').textContent = '历史实测回放（只读）— 暂无历史故障可回放'; clear($('#replayBody')).append(h('div', { class: 'empty' }, '没有可回放的故障记录。')); return; }
+    if (!incs.length) { sel.append(h('option', { value: '' }, '暂无历史故障')); state.replayId = null; $('#replayBanner').textContent = '历史回放 · 暂无故障'; clear($('#replayBody')).append(h('div', { class: 'empty' }, '没有可回放的故障记录。')); return; }
     for (const i of incs) sel.append(h('option', { value: i.incident_id }, '[' + domainLabel(i.domain) + '] ' + (i.opened_local || fmtShort(i.opened_us)) + ' · ' + (i.title || i.kind) + ' · ' + (i.status === 'open' ? '未关闭' : '已解决')));
     const ids = incs.map(i => i.incident_id); if (!state.replayId || !ids.includes(state.replayId)) state.replayId = ids[0]; sel.value = state.replayId;
     await loadReplay(); syncHash(false);
@@ -788,7 +788,7 @@ async function loadReplay() {
   stopReplayPlayback();
   const id = state.replayId || $('#replaySelect').value;
   const banner = $('#replayBanner'); const body = $('#replayBody'); const focus = $('#replayFocus'); const controls = $('#replayControls');
-  if (!id) { banner.textContent = '历史实测回放（只读）— 暂无历史故障可回放'; clear(controls); clear(focus); clear(body).append(h('div', { class: 'empty' }, '没有可回放的故障记录。')); return; }
+  if (!id) { banner.textContent = '历史回放 · 暂无故障'; clear(controls); clear(focus); clear(body).append(h('div', { class: 'empty' }, '没有可回放的故障记录。')); return; }
   try {
     const inc = await api('/api/incidents/' + encodeURIComponent(id)); state.replayDetail = inc;
     const range = state.replayRange;
@@ -798,16 +798,16 @@ async function loadReplay() {
     const evs = await fetchEventsRange(from, to, 1600);
     state.replayEvents = evs; state.replayIndex = 0; state.replayPlaying = false;
     clear(banner);
-    banner.append(h('span', { class: 'rb-tag' }, '历史实测回放 · 只读'), h('b', {}, inc.incident_id), ' · ' + (inc.title || inc.kind), h('span', { class: 'rb-meta' }, '窗口 ' + fmtShort(from) + ' → ' + fmtShort(to) + ' · ' + evs.length + ' 条真实事件 · 规则 ' + inc.rule_version + ' · 不随采集器推进'));
+    banner.append(h('span', { class: 'rb-tag' }, '历史回放 · 只读'), h('b', {}, inc.incident_id), ' · ' + (inc.title || inc.kind), h('span', { class: 'rb-meta' }, '窗口 ' + fmtShort(from) + ' → ' + fmtShort(to) + ' · ' + evs.length + ' 条事件 · 规则 ' + inc.rule_version));
     buildReplayControls();
     clear(body);
     const left = h('div', { class: 'evbox' }, h('h4', {}, '事件链 · 原始时间顺序（' + evs.length + ' 条）'), h('div', { class: 'event-list', id: 'replayEvents' }));
-    const right = h('div', { class: 'evbox' }, h('h4', {}, '冻结于判定时刻的候选与证据'), h('div', { class: 'inc-meta', style: 'margin-bottom:7px' }, '首次失败 ' + fmtFull(inc.opened_us) + ' → 判定 ' + fmtFull(inc.detected_us) + (inc.resolved_us ? ' → 恢复/关闭 ' + fmtFull(inc.resolved_us) : '') + ' · 修订 r' + inc.revision));
-    if (!inc.candidates || !inc.candidates.length) right.append(h('div', { class: 'empty' }, '冻结时刻无候选'));
+    const right = h('div', { class: 'evbox' }, h('h4', {}, '判定时刻的候选与证据'), h('div', { class: 'inc-meta', style: 'margin-bottom:7px' }, '首次失败 ' + fmtFull(inc.opened_us) + ' → 判定 ' + fmtFull(inc.detected_us) + (inc.resolved_us ? ' → 恢复/关闭 ' + fmtFull(inc.resolved_us) : '') + ' · 修订 r' + inc.revision));
+    if (!inc.candidates || !inc.candidates.length) right.append(h('div', { class: 'empty' }, '暂无候选'));
     for (const c of (inc.candidates || [])) right.append(renderCandidate(c));
     if (inc.recovery_actions && inc.recovery_actions.length) {
       const acts = inc.recovery_actions.filter(a => ['reload', 'restore', 'check'].includes(a.kind));
-      if (acts.length) { right.append(h('div', { class: 'section-title' }, '动作记录（与判定独立）')); const tl = h('div', { class: 'action-timeline' }); for (const a of acts) tl.append(h('div', { class: 'action-item', title: '动作标识：' + (a.action_id || '') }, h('span', {}, fmtShort(a.ts_us)), ' · ', h('b', {}, actionLabel(a.kind)), ' · rc=' + a.rc + ' ok=' + Boolean(a.ok) + ' · ' + (a.action_id || ''))); right.append(tl); }
+      if (acts.length) { right.append(h('div', { class: 'section-title' }, '动作记录')); const tl = h('div', { class: 'action-timeline' }); for (const a of acts) tl.append(h('div', { class: 'action-item', title: '动作标识：' + (a.action_id || '') }, h('span', {}, fmtShort(a.ts_us)), ' · ', h('b', {}, actionLabel(a.kind)), ' · rc=' + a.rc + ' ok=' + Boolean(a.ok) + ' · ' + (a.action_id || ''))); right.append(tl); }
     }
     body.append(left, right);
     renderReplayEventList();
@@ -967,7 +967,7 @@ function bind() {
     state.eventSearch = e.target.value; clearTimeout(searchTimer);
     const v = e.target.value.trim();
     if (!v) { loadEvents(); return; }
-    const m = $('#timelineMeta'); if (m) m.textContent = '正在全库搜索 “' + v + '” …（匹配 payload / kind / source / service / event_id）';
+    const m = $('#timelineMeta'); if (m) m.textContent = '正在全库搜索 “' + v + '”…';
     searchTimer = setTimeout(() => loadEvents(), 320);
   });
   es.addEventListener('keydown', (e) => { if (e.key === 'Escape') { es.value = ''; state.eventSearch = ''; clearTimeout(searchTimer); loadEvents(); e.stopPropagation(); } });

@@ -19,11 +19,10 @@
 
 ## 2. 非网页/本地资料
 
-- 课程通知：`D:\LinuxFinal\25-26-1期末大作业(Linux).pdf`（2 页；往届参考，当前正式通知待确认）。
-- 项目计划书：`D:\LinuxFinal\LinuxTrace_项目开发计划书.md`（748 行，内部施工参考）。
+- 课程资料：《Linux 管理与应用》期末大作业说明（课程文件，不在仓库内）。
 - 本机实测 tracefs 格式：/sys/kernel/tracing/events/syscalls/sys_{enter,exit}_bind/format（未单独存档；关键字段在 docs/DESIGN.md 第 10 节与 artifacts/bpf/ 记录）。
 - 系统版权/许可证：/usr/share/doc/nginx/copyright、/usr/share/doc/auditd/copyright、/usr/share/doc/libbpf1/copyright 等（VM 本地）。
-- 本仓库文档：docs/DESIGN.md（设计）、docs/EXPERIMENTS.md（场景/实测）、docs/UPSTREAM.md（来源/许可）、docs/PROGRESS.md（真实过程）等。
+- 本仓库文档：docs/DESIGN.md（设计）、docs/EXPERIMENTS.md（场景与实测）、docs/UPSTREAM.md（来源与许可）、docs/development/PROGRESS.md（开发记录）等。
 
 ## 3. 计划书「优先查阅」但未在本报告直接引用的来源（阅读清单）
 

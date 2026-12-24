@@ -1,6 +1,6 @@
 # 实验设计与实测结果（EXPERIMENTS）
 
-> 原则：所有数字来自真实 VM 运行 artifacts；不写计划估算/预期为实测；失败样本保留并解释。对应原始文件：artifacts/runs.csv、artifacts/runs/<run_id>/、artifacts/bpf/summary.json、artifacts/bench/bench_20261223-064413.csv。
+> 数据来源：artifacts/runs.csv、artifacts/runs/<run_id>/、artifacts/bpf/summary.json、artifacts/bench/bench_20261223-064413.csv。以下数字均取自真实 VM 运行记录；失败样本一并保留。
 
 ## 1. 实验环境（实测，2026-12-23）
 
@@ -92,7 +92,7 @@
 
 - 解读/限制：三组错误率约 0.06–0.08%（70/89/91 于约 11.4–11.9 万请求）且 off 也有，不能归因于采集器；本次未细分客户端关闭/端口 TIME_WAIT/超时原因；吞吐差约 5–6% 与 host CPU 下降同时出现，生成器与采集器同机竞争使该差不能直接外推为 collector 落地开销；collector 自身 CPU 中位约 2.7%（一核百分比量级），RSS 约 29 MiB；BPF loader RSS≈2.9 MiB、CPU 观测 <0.01%（0.0 显示）；DB 增长 collector≈1.6MB/12s、+bpf≈3.0MB/12s（含 4 探针/秒 + 事件/日志/DB WAL）。结论：应报告为「在本 2vCPU 同机饱和负载下可观测到小幅吞吐/延迟变化与额外存储增长，无法证明无损或通用开销」，后续需要独立负载机与完整时长再测。
 
-## 7. 失败样本与修正（保留真实过程；dev-runs 在 VM artifacts/dev-runs）
+## 7. 失败样本与修正
 
 | 阶段 | 现象 | 根因/处理 | 结果 |
 |---|---|---|---|
@@ -113,7 +113,7 @@
 - 正式一次重跑：sudo make acceptance REPEAT=3（会重置每 run 运行态 DB，约 5–6 分钟）；单场景：sudo make scenario CASE=S03；离线：./.venv/bin/linuxtrace replay --input tests/fixtures/port-change-with-audit.jsonl。
 - 独立复算脚本：scripts/report.py 从 runs.csv 生成 artifacts/SUMMARY.md；scripts/bpf_test.py 从 events/actual 重新提取 eBPF 对照；scripts/benchmark.py 从 /proc 与 CSV 原始值算中位数。所有原始文件在 artifacts/ 下可核；无手工改数。
 - S12 fixture 生成：取 S03 r3（或早期真实 S03 run）events.jsonl 中 [opened−25s, detected+0.5s] 的事件，保留全部 source=audit 为 with-audit，删除所有 audit 为 no-audit；fixture 文件时间戳/事件 ID 保持原样（tests/fixtures/）。
-- 正式实验完成后 DB 状态留在最后 S14/base；UI 截图演示另做手工序列（S02→S03→S05→S09，见 artifacts/screenshots 与 docs/WORKLOAD.md）；演示 DB 与正式 42 runs 不混，正式结果以 runs.csv 为准。
+- 正式实验完成后 DB 状态留在最后 S14/base；UI 截图演示另做手工序列（S02→S03→S05→S09，见 artifacts/screenshots 与 docs/development/WORKLOAD.md）；演示 DB 与正式 42 runs 不混，正式结果以 runs.csv 为准。
 
 ## 9. 限制（与结论边界）
 
@@ -186,6 +186,6 @@
 - eBPF R3：S03 r3 20261223-121452-S03-r3-dvne，bpf_events=2，bind 18081 ret=0 success=true（另 binds 18080 on restore）；missing=[]。S05 r3 20261223-121541-S05-r3-gprf，bpf_events=5，5×ret=-98 errno=98；publish bind_conflict 100、missing=[]。make bpf-test PASS。
 - R3 新场景关键 run：S15 r1 121926-juw4 / r2 121934-75rw / r3 121941-ewq6；S16 r1 121949-v34a / r2 121957-dr2v / r3 122005-98ju；S03 r3 121452-dvne；S05 r3 121541-gprf。完整 runs.csv 48 行。
 - 新候选/health/boot 变化对正式结果的影响：rule v2 评分权重未变；S01–S14 全部继续通过且断言数不变（证明新候选不干扰旧场景）；S08 static-only missing 从 [bpf] 变 [] 不影响断言；S15/S16 各 3 次稳定通过。
-- 整机重启实测（独立于 48 runs 的验收证据）：见 docs/UPGRADE3.md 第 4 节与 artifacts/upgrade3/：boot f052cded→7620e41c，六服务 enabled/active，audit 规则、bpf cgroup=2734 心跳、旧 open incident resolved_by=boot_changed/unconfirmed、collector.boot_changed 与 gap(boot_changed=true)、历史/快照保留、API 五源 healthy、smoke 11/11。
+- 整机重启实测（独立于 48 runs 的验收证据）：见 docs/development/UPGRADE3.md 第 4 节与 artifacts/upgrade3/：boot f052cded→7620e41c，六服务 enabled/active，audit 规则、bpf cgroup=2734 心跳、旧 open incident resolved_by=boot_changed/unconfirmed、collector.boot_changed 与 gap(boot_changed=true)、历史/快照保留、API 五源 healthy、smoke 11/11。
 - 长稳观察：v1.1 lookback 代码运行约 2h37m（至 12:03 UTC）：36,230 events/32MB、collector RSS 38,988KiB（HWM 同）、cycles 9052、无 warning/err；R1 2h 时 RSS 186,024KiB。时长/代码不同，仅方向性。
 

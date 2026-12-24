@@ -27,7 +27,7 @@ LinuxTrace 业务代码（Python、C/eBPF、前端、测试、脚本、文档）
 | Python 3.12.3 标准库（sqlite3/http.server/unittest/difflib/ctypes/zoneinfo/subprocess…） | 全部后端、采集、分析、Web、测试 | PSF License；SQLite public domain | 自编代码使用标准库，不 vendor 第三方 Python 包 |
 | 浏览器/前端 | 原生 HTML/CSS/JS | 自编；无 CDN、无第三方 JS 库 | 是（自编） |
 
-- 我们的自编代码：src/linuxtrace/**（Python，约 5k+ 行）、bpf/bind_trace.bpf.c + bind_trace.c + bind_trace.h、tests/**、scripts/**、deploy/** 等；详见 docs/WORKLOAD.md 的逐文件统计。
+- 我们的自编代码：src/linuxtrace/**（Python，约 5k+ 行）、bpf/bind_trace.bpf.c + bind_trace.c + bind_trace.h、tests/**、scripts/**、deploy/** 等；详见 docs/development/WORKLOAD.md 的逐文件统计。
 - 没有将上游源码/整仓复制进项目；未修改上游源码，因此无 fork diff 交付。许可证说明仅列依赖，不把第三方行数算作个人贡献。
 - 明确署名/引用：Nginx 官方文档（控制/信号）、Linux man pages（inotify、auditctl）、systemd journalctl、libbpf 文档、BPF ring buffer 文档、Ubuntu 24.04 镜像；详见 docs/REFERENCES.md 与实际 .mhtml 归档。
 - eBPF tracepoint 上下文结构依据本机 /sys/kernel/tracing/events/syscalls/sys_{enter,exit}_bind/format 实测字段偏移编写，不是复制 BCC 样例；skeleton 由 bpftool 自动生成（生成物不入库，make bpf-build 重现）。

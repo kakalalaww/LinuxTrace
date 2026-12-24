@@ -30,9 +30,13 @@ def main() -> int:
     # 1) required files
     required = [
         "README.md", "LICENSE", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "AGENTS.md",
-        "pyproject.toml", "Makefile", "docs/DESIGN.md", "docs/EXPERIMENTS.md", "docs/UPGRADE2.md",
-        "docs/UPGRADE3.md", "docs/UPGRADE4.md", "docs/UPGRADE5.md", "docs/UPGRADE6.md", "docs/UPGRADE7.md", "docs/UPGRADE8.md", "docs/UPGRADE9.md", "docs/UPGRADE10.md", "docs/TESTING.md", "docs/TYPECHECK.md",
-        "docs/REFERENCES.md", "docs/WORKLOAD.md", "docs/API.md", "docs/OPERATIONS.md", "docs/COVERAGE.md",
+        "pyproject.toml", "Makefile", "docs/README.md", "docs/DESIGN.md", "docs/EXPERIMENTS.md",
+        "docs/development/README.md", "docs/development/UPGRADE2.md", "docs/development/UPGRADE3.md",
+        "docs/development/UPGRADE4.md", "docs/development/UPGRADE5.md", "docs/development/UPGRADE6.md",
+        "docs/development/UPGRADE7.md", "docs/development/UPGRADE8.md", "docs/development/UPGRADE9.md",
+        "docs/development/UPGRADE10.md", "docs/development/PROGRESS.md", "docs/development/WORKLOAD.md",
+        "docs/TESTING.md", "docs/TYPECHECK.md", "docs/REFERENCES.md", "docs/DEMO.md",
+        "docs/API.md", "docs/OPERATIONS.md", "docs/COVERAGE.md", "tests/test_timeutil.py", "tests/test_journal_tail.py", "tests/test_state_generation.py",
         "CODE_OF_CONDUCT.md", ".github/PULL_REQUEST_TEMPLATE.md", ".github/ISSUE_TEMPLATE/bug_report.md",
         ".github/ISSUE_TEMPLATE/feature_request.md", ".github/dependabot.yml", ".github/workflows/release.yml",
         "scripts/ui_e2e.py", "scripts/verify_runs.py", "tests/test_web_ui.py", "tests/test_prune.py",

@@ -1,6 +1,6 @@
 # LinuxTrace 设计说明（DESIGN）
 
-> 与实现同步维护。真实环境事实、实测偏差和验证证据见 [EXPERIMENTS.md](EXPERIMENTS.md)；施工过程见 [PROGRESS.md](PROGRESS.md)。
+> 本文档与实现同步维护。实验协议与实测结果见 [EXPERIMENTS.md](EXPERIMENTS.md)；迭代记录见 [development/PROGRESS.md](development/PROGRESS.md)。
 
 ## 1. 目标与不做什么
 
@@ -11,7 +11,7 @@
 
 **不做：** 任意 Nginx 语法树/include/变量展开/多层代理、全系统文件监控、全系统自动恢复、远程管理/多租户/跨机时钟同步、大模型/微服务/额外数据库。
 
-## 2. 实测环境（2026-12-23，非计划假设）
+## 2. 实验环境（2026-12-23）
 
 | 项 | 实测 |
 |---|---|
@@ -190,7 +190,7 @@ event_id = sha1(boot_id|source|source_id) 截断的稳定 ID；UNIQUE(boot_id, s
 - **CLI：** status/events/incidents/replay/restore/action/collector/web/doctor；v1.1.0 修复 incidents <id> 证据 points/ts_us 归一化与崩溃，并支持 incidents <id> --json；restore exit 0 applied、1 blocked/rolled_back、3 guard error；action root only。
 - **权限：** collector root（需要 audit.log、systemctl、ss -p、写 state）；bpf root；web lt-web（组 lt-web 可读/写 WAL 需求，API 只读）；restore root（CLI）。
 
-## 13. 与计划书的偏差/修订（诚实记录）
+## 13. 与初始设计的差异与修订
 
 1. **配置格式：** 计划示例 YAML；实现用 JSON（stdlib，无 PyYAML 依赖）；字段语义基本一致并扩展了路径/项目配置；configs/config.json 是生产配置。
 2. **Web 框架：** 计划建议 FastAPI+Jinja2；实现为 stdlib HTTP + 原生 JS/CSS（零第三方 Python 依赖、离线部署更稳）；功能覆盖计划页面与 API。
@@ -219,11 +219,11 @@ event_id = sha1(boot_id|source|source_id) 截断的稳定 ID；UNIQUE(boot_id, s
 
 ## 15. 第二轮升级（v1.1.0，2026-12-23 17:00 后）
 
-完整问题清单、改动、真实 A/B profile、eBPF cgroup 自动跟随、静态恢复、keep-alive benchmark v2 与测试见 [UPGRADE2.md](UPGRADE2.md)；正式验收 R2 结果见 EXPERIMENTS 第 10 节。
+完整问题清单、改动、真实 A/B profile、eBPF cgroup 自动跟随、静态恢复、keep-alive benchmark v2 与测试见 [UPGRADE2.md](development/UPGRADE2.md)；正式验收 R2 结果见 EXPERIMENTS 第 10 节。
 
 ## 16. 第三轮升级（v1.2.0 / rule_version v2，2026-12-23 20:00 后）
 
 - 新增候选 nginx_stopped（S15：仅停 lt-nginx，服务 inactive + 18080 closed + entry/static 故障 + 后端直连健康 → 100 strong）与 static_content_changed（S16：check.txt 内容篡改，200 但 body_mismatch，无需重载 → 100 strong；guarded static restore 恢复内容后 resolved）；旧 14 场景 + 新 2 场景 = S01–S16；规则版本升至 v2（权重不变），旧 R1/R2 artifacts 保持 v1。
 - 证据语义：static-only 变更不再要求 bpf 来源；场景证据对象归一化 points/ts_us；cleanup_default 可在异常中止后重启 nginx/bpf、按 static 快照恢复被篡改内容；collector 启动检测 boot_id 变化，旧 boot 仍 open 的 incident 标记 resolved 但 summary.resolved_by=boot_changed / resolution_confirmed=false，并发 collector.boot_changed，避免“重启=已恢复”的假象。
 - eBPF loader 增加 out + ".heartbeat"（每次 ≥0.5s，优雅退出 unlink）；collector tails.bpf 要求心跳新鲜 ≤2.5s，停止 bpf 后 API healthy=false、恢复后 true（实测）。
-- 完整问题表（G1–G9）、真实 S15/S16 首跑/失败与修复、长稳证据、整机重启实测见 [UPGRADE3.md](UPGRADE3.md)；正式 R3 结果见 EXPERIMENTS 第 11 节。
+- 完整问题表（G1–G9）、真实 S15/S16 首跑/失败与修复、长稳证据、整机重启实测见 [UPGRADE3.md](development/UPGRADE3.md)；正式 R3 结果见 EXPERIMENTS 第 11 节。

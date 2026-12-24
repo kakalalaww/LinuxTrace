@@ -229,3 +229,11 @@
 - **Release run 51474569612 completed/success**（tag v1.9.0 → release.yml）：https://github.com/kakalalaww/LinuxTrace/releases/tag/v1.9.0 7 资产 uploaded：wheel 262,300B、sdist 308,349B、PDF 2,595,195B（30 页）、DOCX 2,470,300B、submission zip 34,254,345B、tar.gz 33,915,641B（20261224-003802）、SHA256SUMS.txt 762B。
 - **真 VM 在线**：v1.9.0；root make test 114 OK、smoke 11/11、六服务 active、/api/overview version=1.9.0；重开 WSL SSH UI 隧道，http://127.0.0.1:18765/ 可访问 v1.9.0；真机数据 4 条 incident 关于联/零候选验证，截图 ui-v1.9-*.png。
 - 最终本地导包 LinuxTrace_submission_20261224-083334（最终 docs commit 后重新导出，时间戳以最新目录为准）；报告 30 页（10.10 v1.9）。收尾：清理 VM authorized_keys 两条自动化公钥（旧+新；用户仍可密码登录）、WSL ~/.lt_vm_pass ~/.ssh/lt_ed25519* ~/lt_vm_exec.py、D:/LinuxFinal/.dev；隧道保持运行。
+### 2026-12-24 08:50–09:10 CST — 第十一轮（v1.9.1）：面向标准 GitHub 项目的文档与文案重构
+- README 重写（35KB → 8.4KB）：按标准开源项目结构（概览/截图/功能/架构/快速开始/使用/质量/目录结构/文档/适用范围/贡献与许可/致谢），移除逐轮迭代长文、内部状态表、说明性废话与重复叙述；截图改为 docs/images/screenshots/ 当前界面。
+- docs/ 结构整理：UPGRADE2–10、PROGRESS、WORKLOAD 移至 docs/development/（保留原始开发记录）；新增 docs/README.md 文档索引与 docs/development/README.md；公开文档仅保留使用/设计/实验/质量类。check_repo 必需文件同步（50 files，74 links OK）。
+- 重写 CHANGELOG（Keep a Changelog 格式，全部版本精简条目；新增 1.9.1）；重写 CONTRIBUTING、SECURITY、TESTING、COVERAGE、TYPECHECK、AGENTS.md；清理 DESIGN/EXPERIMENTS/REFERENCES 的元叙述与过期路径；更新 PR 模板测试数。
+- UI 文案精简：标题/侧栏/顶栏/五个页面说明与空状态、Hero、卡片副标题、候选/理由/快照/回放/回放条幅等；去掉括号式解释、重复强调与口语；修复 0 候选故障在列表仍显示“首要候选 无候选 · 0/100”的残留显示（改为“暂无候选 · 证据不足”，与详情一致）；E2E 回放条幅断言同步。
+- CI job/step 名称改为标准简洁命名；pyproject description 精简；version 1.9.0 → **1.9.1**。
+- 真 VM 重新部署 v1.9.1（08:56 CST）；真机重拍 9 张截图（overview light/dark/mobile、incidents、zero-candidate、timeline、timeline-search、snapshots、replay）；真实数据验证新文案与列表 0 候选显示（events 14,064→…、4 条已恢复 incident）；root 114 tests 待最终命令复核（此前 v1.9.0 已 114 OK）。
+- 待收尾：重跑 114 tests/coverage/ruff/mypy/R3 replay/E2E 双浏览器 → 重建 30 页报告（路径更新）→ commit/push → CI → tag v1.9.1 → Release → 最终导出 → 清理自动化 key/.dev，保留 UI 隧道。

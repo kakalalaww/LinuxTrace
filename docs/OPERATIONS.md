@@ -94,7 +94,7 @@ resolution_confirmed=false (evidence/revisions retained), and continues with a
 fresh real-time window for the new boot.  This is unconfirmed bookkeeping, not
 a claim of recovery.  Old-boot evidence remains queryable; replay works over
 saved events.jsonl.  Verified by a real systemctl reboot on 2026-12-23
-(artifacts/upgrade3/, docs/UPGRADE3.md section 4).
+(artifacts/upgrade3/, docs/development/UPGRADE3.md section 4).
 
 ## Incident response / troubleshooting
 
