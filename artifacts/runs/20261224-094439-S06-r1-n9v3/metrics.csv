@@ -1,0 +1,2 @@
+run_id,case_id,repeat,mode,seed,commit,rule_version,expected,observed,top1,alert_ms,recover_ms,result,cleanup,assertions_pass,assertions_fail
+20261224-094439-S06-r1-n9v3,S06,1,lab,880482,a7d4e4d,v3,代理失败，后端直连正常，定位上游配置,upstream_changed,1,1011.79,4048.77,pass,ok,24,0

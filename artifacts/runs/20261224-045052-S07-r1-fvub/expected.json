@@ -1,9 +1,0 @@
-{
-  "case": "S07",
-  "repeat": 1,
-  "run_id": "20261224-045052-S07-r1-fvub",
-  "name": "backend_stopped",
-  "intent": "仅停止实验后端",
-  "expected": "代理与直连均异常，识别后端停止，不归咎旧配置",
-  "note": "standard answer — used only by acceptance assertions, never passed to analyzer"
-}

@@ -1,9 +1,0 @@
-{
-  "case": "S13",
-  "repeat": 1,
-  "run_id": "20261224-045304-S13-r1-qdfm",
-  "name": "restore_then_invalid_blocked",
-  "intent": "恢复正常版本，再尝试无效版本",
-  "expected": "正常恢复可验证，无效版本被拦截，原环境不变",
-  "note": "standard answer — used only by acceptance assertions, never passed to analyzer"
-}

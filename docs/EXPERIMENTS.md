@@ -156,7 +156,7 @@
 
 ## 11. 升级迭代 R3 正式验收（v1.2.0，rule_version v2，commit a3f1500，2026-12-23 20:14–20:20 CST）
 
-> 第 3–5 节为 R1（v1，commit 114516c，42/42、741 断言）；第 10 节为 R2（v1，commit c3d86c9，42/42、744 断言）；本节为第三轮优化后的 R3 历史结果（v1.2.0）。R1/R2 artifacts 保留在 VM artifacts/dev-runs（本地 dev-runs/formal-r3-prev、formal-r2-prev）；当前 artifacts/runs.csv 为 v1.9.2 的 R4（见第 12 节），R3 原包归档在 artifacts/dev-runs/formal-r3-20261224-prev。
+> 第 3–5 节为 R1（v1，commit 114516c，42/42、741 断言）；第 10 节为 R2（v1，commit c3d86c9，42/42、744 断言）；本节为第三轮优化后的 R3 历史结果（v1.2.0）。R1/R2 artifacts 保留在 VM artifacts/dev-runs（本地 dev-runs/formal-r3-prev、formal-r2-prev）；当前 artifacts/runs.csv 为 v1.10.0 的 R5（见第 13 节），R3/R4 原包归档在 artifacts/dev-runs/formal-r3-20261224-prev、formal-r4-20261224-prev。
 
 - 时间：2026-12-23 12:14:06–12:20:13 UTC（20:14:06–20:20:13 CST），约 6 分 07 秒；commit a3f1500；rule_version **v2**；eBPF enabled；每 run 独立 reset 运行态。
 - 结果：**48/48 run pass（S01–S16 × 3），0 failed assertions，48/48 cleanup ok，断言合计 873/873 通过**；runs.csv 48 行 commit 均 a3f1500、rule v2。
@@ -199,3 +199,14 @@ R4 是在 v1.9.2 正确性修复（跨 boot 回放隔离、重启后运行版本
 - eBPF R4：S03 r3 **20261224-044923-S03-r3-h3tj**，bpf_events=2，nginx bind 18081 ret=0 success=true，missing=[]；S05 r3 **20261224-045014-S05-r3-2y7a**，bpf_events=5，5×ret=-98 errno=98，bind_conflict 100，missing=[]；`scripts/bpf_test.py` PASS。
 - 新回归测试：118 tests（WSL 116 pass+2 skip；VM root 118 pass）；coverage 52%（4,964/2,383；engine 93%、overview 93%）；ruff/mypy 31 files passed。
 - 说明：R3 的规则 v2 历史结果仍完整保存在 `artifacts/dev-runs/formal-r3-20261224-prev`（未进 Git）；本文件第 3–11 节是历史记录，不代表当前 artifacts/runs。
+
+## 13. v1.10.0 R5 正式验收（rule_version v3，commit a7d4e4d，2026-12-24 17:42:48–17:48:59 CST）
+
+R5 是在 rule v3（因果截止、迟到证据 horizon、证据独立性）与 v1.10.0 audit 轮转修复后的完整现场复验，也是当前 `artifacts/runs.csv` 基线。
+
+- 时间与范围：2026-12-24 09:42:48–09:48:59 UTC（17:42:48–17:48:59 CST），约 6 分 11 秒；S01–S16 × 3；**rule_version v3**；eBPF enabled；每 run 独立 reset。
+- 结果：**48/48 run pass，873/873 断言，48/48 cleanup ok**；runs.csv 48 行 commit 均 **a7d4e4d**、rule v3；每场景断言数与 R3/R4 相同。S03 检测/恢复中位 1011.6/4044.3ms，S06 1014.1/4048.8ms，S15 1065.8/4162.6ms（完整见 `artifacts/SUMMARY.md`）。
+- 回放/证据契约：48 runs、2,577 events、33/33 候选/分数结论复现；新增证据契约审计对 51 个候选项逐项检查 分值加和、runtime/classification、reason/counter 事件存在、business field_match ≤ opened、field_match 与 independent_evidence 不复用事件，failures=0。
+- eBPF R5：S03 r3 **20261224-094334-S03-r3-b7p8**（bpf_events=2，bind 18081 ret=0 success=true，missing=[]）；S05 r3 **20261224-094425-S05-r3-zxzq**（bpf_events=5，5×ret=-98 errno=98，bind_conflict 100，missing=[]）；bpf_test PASS。
+- 首次 R5 尝试（09:31–09:37 UTC，commit 4facc1f）S06-r1 唯一失败：审计身份事件未在 6s 内出现（47/48 pass、870/873）。根因是 auditd 在该次写入瞬间把 audit.log 轮转为 audit.log.1；旧 AuditTail 只看新 inode，丢掉了旧文件未读尾部。修复 `AuditTail`（切换前按 inode 找并读完旧文件、checkpoint 按已读字节、缺失 PATH 的 keyed 组保持 pending）后同版本重跑 48/48；失败包保留在 VM `artifacts/dev-runs/formal-r5-flaky-*`，未混入正式 R5。
+- 验证边界：R5 在真实 VM 运行 126 tests（root，OK）、smoke 11/11、六服务 active；API version=1.10.0、rule_version=v3、config_state=baseline。当前 R4/R3 原始证据分别归档 `artifacts/dev-runs/formal-r4-20261224-prev`、`formal-r3-20261224-prev`（gitignored）。

@@ -1,7 +1,0 @@
-[2026-12-24T04:51:01.243Z] === ensure baseline for S07 ===
-[2026-12-24T04:51:01.252Z] CMD ensure backend active rc=0 argv=['systemctl', 'start', 'lt-backend.service']
-[2026-12-24T04:51:02.147Z] baseline ready: snapshot=config-0001 sha=6510872ca9c0 worker_gen=workers:314469:2954949 t_start=1798087862147401
-[2026-12-24T04:51:02.219Z] CMD systemctl stop lt-backend.service rc=0 argv=['systemctl', 'stop', 'lt-backend.service']
-[2026-12-24T04:51:05.568Z] CMD systemctl start lt-backend.service rc=0 argv=['systemctl', 'start', 'lt-backend.service']
-[2026-12-24T04:51:08.392Z] CMD systemctl start linuxtrace-bpf.service rc=0 argv=['systemctl', 'start', 'linuxtrace-bpf.service']
-[2026-12-24T04:51:08.399Z] cleanup result ok=True errors=[]

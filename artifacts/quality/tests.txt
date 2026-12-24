@@ -1,4 +1,20 @@
+/mnt/d/LinuxFinal/LinuxTrace/src/linuxtrace/timeutil.py:24: ResourceWarning: unclosed file <_io.TextIOWrapper name='/proc/sys/kernel/random/boot_id' mode='r' encoding='utf-8'>
+  return open("/proc/sys/kernel/random/boot_id", encoding="utf-8").read().strip()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+..................................................................................s.....s........................./mnt/d/LinuxFinal/LinuxTrace/src/linuxtrace/timeutil.py:104: ResourceWarning: unclosed file <_io.TextIOWrapper name='/proc/26152/stat' mode='r' encoding='utf-8'>
+  raw = open(f"/proc/{pid}/stat", encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./mnt/d/LinuxFinal/LinuxTrace/src/linuxtrace/web/server.py:262: ResourceWarning: unclosed file <_io.BufferedReader name='/mnt/d/LinuxFinal/LinuxTrace/src/linuxtrace/web/static/index.html'>
+  data = open(fp, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+...../mnt/d/LinuxFinal/LinuxTrace/src/linuxtrace/web/server.py:262: ResourceWarning: unclosed file <_io.BufferedReader name='/mnt/d/LinuxFinal/LinuxTrace/src/linuxtrace/web/static/app.js'>
+  data = open(fp, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/mnt/d/LinuxFinal/LinuxTrace/src/linuxtrace/web/server.py:262: ResourceWarning: unclosed file <_io.BufferedReader name='/mnt/d/LinuxFinal/LinuxTrace/src/linuxtrace/web/static/style.css'>
+  data = open(fp, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+......
 ----------------------------------------------------------------------
-Ran 118 tests in 2.703s
+Ran 126 tests in 3.092s
 
 OK (skipped=2)

@@ -1,0 +1,2 @@
+run_id,case_id,repeat,mode,seed,commit,rule_version,expected,observed,top1,alert_ms,recover_ms,result,cleanup,assertions_pass,assertions_fail
+20261224-094412-S05-r2-pj3p,S05,2,lab,671205,a7d4e4d,v3,绑定失败证据，旧服务继续运行，发布失败单列,,,,,pass,ok,27,0

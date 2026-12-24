@@ -1,0 +1,998 @@
+{
+  "captured_at_us": 1798105723417910,
+  "elapsed_s": 7.436,
+  "observations": {
+    "nginx_stopped_entry": {
+      "incident_id": "inc-entry-1798105717677919",
+      "top": {
+        "candidate": "nginx_stopped",
+        "score": 100,
+        "classification": "strong"
+      },
+      "reasons": [
+        {
+          "rule_id": "field_match",
+          "points": 25,
+          "event_id": "evt-0d3eddeaa812200505a4",
+          "reason": "服务状态 active→inactive 且固定入口端口 18080 从监听集合关闭（closed），与入口连接失败一致"
+        },
+        {
+          "rule_id": "independent_evidence",
+          "points": 25,
+          "event_id": "evt-45cab3e2aa7fd1096fdb",
+          "reason": "后端直连 lt-backend 仍返回 200 且正文匹配，说明故障在 Web 服务本身而非上游/配置"
+        },
+        {
+          "rule_id": "activation",
+          "points": 20,
+          "event_id": "evt-70c04ae8d571b7b3e2e3",
+          "reason": "观察到 lt-nginx 服务状态转换 active→inactive（旧 worker 退出）"
+        },
+        {
+          "rule_id": "service_match",
+          "points": 20,
+          "event_id": "evt-70c04ae8d571b7b3e2e3",
+          "reason": "观察对象是受影响服务本身 lt-nginx（lt-nginx.service），非其依赖组件"
+        },
+        {
+          "rule_id": "time_proximity",
+          "points": 10,
+          "event_id": "evt-70c04ae8d571b7b3e2e3",
+          "reason": "服务停止早于首次失败 0.00s（同启动周期，阈值 30s）"
+        }
+      ]
+    },
+    "nginx_stopped_static": {
+      "incident_id": "inc-static-1798105717677919",
+      "top": {
+        "candidate": "nginx_stopped",
+        "score": 100
+      },
+      "reasons": [
+        "field_match",
+        "independent_evidence",
+        "activation",
+        "service_match",
+        "time_proximity"
+      ]
+    },
+    "stop_state_event": {
+      "event_id": "evt-70c04ae8d571b7b3e2e3",
+      "previous": "active",
+      "active": "inactive"
+    },
+    "after_restart": {
+      "nginx_gen": "workers:483743:4742011",
+      "nginx_active": true,
+      "entry": "ok",
+      "static": "ok"
+    }
+  },
+  "incidents": [
+    {
+      "incident_id": "inc-static-1798105717677919",
+      "domain": "business",
+      "target": "static",
+      "kind": "static_unavailable",
+      "title": "静态页 /static/check.txt 连续不可用",
+      "status": "resolved",
+      "opened_us": 1798105717677919,
+      "detected_us": 1798105718743731,
+      "resolved_us": 1798105722906378,
+      "revision": 5,
+      "summary": {
+        "candidate_count": 1,
+        "classification": "strong",
+        "detected_us": 1798105718743731,
+        "detection_delay_ms": 1065.812,
+        "fingerprint": "3b36a51a26f1c8491657c6f313877377bcb4fd6e7e00a923bacc348f6a32f95b",
+        "first_failure_us": 1798105717677919,
+        "missing_sources": [],
+        "target_label": "静态页 /static/check.txt",
+        "top_candidate": "nginx_stopped",
+        "top_score": 100
+      },
+      "candidates": [
+        {
+          "rank": 1,
+          "candidate": "nginx_stopped",
+          "score": 100,
+          "max_score": 100,
+          "classification": "strong",
+          "runtime_evidence": true,
+          "summary": "lt-nginx 服务由 active 变为 inactive；固定入口端口 18080 已关闭、static 探测失败，后端直连仍正常（Web 服务本身停止）",
+          "counter_evidence": [],
+          "missing_evidence": [],
+          "reasons": [
+            {
+              "incident_id": "inc-static-1798105717677919",
+              "revision": 5,
+              "candidate": "nginx_stopped",
+              "event_id": "evt-0d3eddeaa812200505a4",
+              "rule_id": "field_match",
+              "weight": 25,
+              "reason": "服务状态 active→inactive 且固定入口端口 18080 从监听集合关闭（closed），与入口连接失败一致",
+              "event_ts_us": 1798105717677919,
+              "event_kind": "port.state",
+              "event_source": "port",
+              "event_payload": {
+                "changed": true,
+                "closed": [
+                  {
+                    "comm": "nginx",
+                    "pid": 483610,
+                    "port": 18080
+                  },
+                  {
+                    "comm": "nginx",
+                    "pid": 483611,
+                    "port": 18080
+                  }
+                ],
+                "initial": false,
+                "opened": [],
+                "ports": {
+                  "18080": [],
+                  "18081": [],
+                  "19090": [
+                    {
+                      "comm": "python",
+                      "pid": 483354
+                    }
+                  ]
+                }
+              },
+              "points": 25,
+              "ts_us": 1798105717677919
+            },
+            {
+              "incident_id": "inc-static-1798105717677919",
+              "revision": 5,
+              "candidate": "nginx_stopped",
+              "event_id": "evt-a97ca18698f5c2b27378",
+              "rule_id": "independent_evidence",
+              "weight": 25,
+              "reason": "后端直连 lt-backend 仍返回 200 且正文匹配，说明故障在 Web 服务本身而非上游/配置",
+              "event_ts_us": 1798105722906378,
+              "event_kind": "probe.result",
+              "event_source": "probe",
+              "event_payload": {
+                "body_length": 14,
+                "body_match": true,
+                "body_preview": "linuxtrace-ok\n",
+                "business": false,
+                "cycle_us": 1798105722906378,
+                "detail": "",
+                "elapsed_ms": 1.207,
+                "error_kind": null,
+                "result": "ok",
+                "status_code": 200,
+                "target": "backend",
+                "url": "http://127.0.0.1:19090/health"
+              },
+              "points": 25,
+              "ts_us": 1798105722906378
+            },
+            {
+              "incident_id": "inc-static-1798105717677919",
+              "revision": 5,
+              "candidate": "nginx_stopped",
+              "event_id": "evt-70c04ae8d571b7b3e2e3",
+              "rule_id": "activation",
+              "weight": 20,
+              "reason": "观察到 lt-nginx 服务状态转换 active→inactive（旧 worker 退出）",
+              "event_ts_us": 1798105717677919,
+              "event_kind": "service.state",
+              "event_source": "state",
+              "event_payload": {
+                "active_state": "inactive",
+                "changed_fields": [
+                  "active_state",
+                  "sub_state",
+                  "main_pid",
+                  "workers"
+                ],
+                "fragment_path": "/etc/systemd/system/lt-nginx.service",
+                "generation_changed": true,
+                "generation_id": "down",
+                "initial": false,
+                "main_pid": 0,
+                "main_start_ticks": null,
+                "previous_active_state": "active",
+                "previous_main_pid": 483610,
+                "previous_sub_state": "running",
+                "previous_worker_count": 1,
+                "service": "lt-nginx",
+                "sub_state": "dead",
+                "unit": "lt-nginx.service",
+                "worker_count": 0,
+                "workers": [],
+                "workers_added": [],
+                "workers_removed": [
+                  {
+                    "pid": 483611,
+                    "start_ticks": 4741179
+                  }
+                ]
+              },
+              "points": 20,
+              "ts_us": 1798105717677919
+            },
+            {
+              "incident_id": "inc-static-1798105717677919",
+              "revision": 5,
+              "candidate": "nginx_stopped",
+              "event_id": "evt-70c04ae8d571b7b3e2e3",
+              "rule_id": "service_match",
+              "weight": 20,
+              "reason": "观察对象是受影响服务本身 lt-nginx（lt-nginx.service），非其依赖组件",
+              "event_ts_us": 1798105717677919,
+              "event_kind": "service.state",
+              "event_source": "state",
+              "event_payload": {
+                "active_state": "inactive",
+                "changed_fields": [
+                  "active_state",
+                  "sub_state",
+                  "main_pid",
+                  "workers"
+                ],
+                "fragment_path": "/etc/systemd/system/lt-nginx.service",
+                "generation_changed": true,
+                "generation_id": "down",
+                "initial": false,
+                "main_pid": 0,
+                "main_start_ticks": null,
+                "previous_active_state": "active",
+                "previous_main_pid": 483610,
+                "previous_sub_state": "running",
+                "previous_worker_count": 1,
+                "service": "lt-nginx",
+                "sub_state": "dead",
+                "unit": "lt-nginx.service",
+                "worker_count": 0,
+                "workers": [],
+                "workers_added": [],
+                "workers_removed": [
+                  {
+                    "pid": 483611,
+                    "start_ticks": 4741179
+                  }
+                ]
+              },
+              "points": 20,
+              "ts_us": 1798105717677919
+            },
+            {
+              "incident_id": "inc-static-1798105717677919",
+              "revision": 5,
+              "candidate": "nginx_stopped",
+              "event_id": "evt-70c04ae8d571b7b3e2e3",
+              "rule_id": "time_proximity",
+              "weight": 10,
+              "reason": "服务停止早于首次失败 0.00s（同启动周期，阈值 30s）",
+              "event_ts_us": 1798105717677919,
+              "event_kind": "service.state",
+              "event_source": "state",
+              "event_payload": {
+                "active_state": "inactive",
+                "changed_fields": [
+                  "active_state",
+                  "sub_state",
+                  "main_pid",
+                  "workers"
+                ],
+                "fragment_path": "/etc/systemd/system/lt-nginx.service",
+                "generation_changed": true,
+                "generation_id": "down",
+                "initial": false,
+                "main_pid": 0,
+                "main_start_ticks": null,
+                "previous_active_state": "active",
+                "previous_main_pid": 483610,
+                "previous_sub_state": "running",
+                "previous_worker_count": 1,
+                "service": "lt-nginx",
+                "sub_state": "dead",
+                "unit": "lt-nginx.service",
+                "worker_count": 0,
+                "workers": [],
+                "workers_added": [],
+                "workers_removed": [
+                  {
+                    "pid": 483611,
+                    "start_ticks": 4741179
+                  }
+                ]
+              },
+              "points": 10,
+              "ts_us": 1798105717677919
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "incident_id": "inc-entry-1798105717677919",
+      "domain": "business",
+      "target": "entry",
+      "kind": "entry_unavailable",
+      "title": "固定入口 /health 连续不可用",
+      "status": "resolved",
+      "opened_us": 1798105717677919,
+      "detected_us": 1798105718743731,
+      "resolved_us": 1798105722906378,
+      "revision": 5,
+      "summary": {
+        "candidate_count": 1,
+        "classification": "strong",
+        "detected_us": 1798105718743731,
+        "detection_delay_ms": 1065.812,
+        "fingerprint": "c28b74cd1d502054e8d39cfdabed52f6291486a93c58cdd81e2e7eac808d257d",
+        "first_failure_us": 1798105717677919,
+        "missing_sources": [],
+        "target_label": "固定入口 /health",
+        "top_candidate": "nginx_stopped",
+        "top_score": 100
+      },
+      "candidates": [
+        {
+          "rank": 1,
+          "candidate": "nginx_stopped",
+          "score": 100,
+          "max_score": 100,
+          "classification": "strong",
+          "runtime_evidence": true,
+          "summary": "lt-nginx 服务由 active 变为 inactive；固定入口端口 18080 已关闭、entry 探测失败，后端直连仍正常（Web 服务本身停止）",
+          "counter_evidence": [],
+          "missing_evidence": [],
+          "reasons": [
+            {
+              "incident_id": "inc-entry-1798105717677919",
+              "revision": 5,
+              "candidate": "nginx_stopped",
+              "event_id": "evt-0d3eddeaa812200505a4",
+              "rule_id": "field_match",
+              "weight": 25,
+              "reason": "服务状态 active→inactive 且固定入口端口 18080 从监听集合关闭（closed），与入口连接失败一致",
+              "event_ts_us": 1798105717677919,
+              "event_kind": "port.state",
+              "event_source": "port",
+              "event_payload": {
+                "changed": true,
+                "closed": [
+                  {
+                    "comm": "nginx",
+                    "pid": 483610,
+                    "port": 18080
+                  },
+                  {
+                    "comm": "nginx",
+                    "pid": 483611,
+                    "port": 18080
+                  }
+                ],
+                "initial": false,
+                "opened": [],
+                "ports": {
+                  "18080": [],
+                  "18081": [],
+                  "19090": [
+                    {
+                      "comm": "python",
+                      "pid": 483354
+                    }
+                  ]
+                }
+              },
+              "points": 25,
+              "ts_us": 1798105717677919
+            },
+            {
+              "incident_id": "inc-entry-1798105717677919",
+              "revision": 5,
+              "candidate": "nginx_stopped",
+              "event_id": "evt-a97ca18698f5c2b27378",
+              "rule_id": "independent_evidence",
+              "weight": 25,
+              "reason": "后端直连 lt-backend 仍返回 200 且正文匹配，说明故障在 Web 服务本身而非上游/配置",
+              "event_ts_us": 1798105722906378,
+              "event_kind": "probe.result",
+              "event_source": "probe",
+              "event_payload": {
+                "body_length": 14,
+                "body_match": true,
+                "body_preview": "linuxtrace-ok\n",
+                "business": false,
+                "cycle_us": 1798105722906378,
+                "detail": "",
+                "elapsed_ms": 1.207,
+                "error_kind": null,
+                "result": "ok",
+                "status_code": 200,
+                "target": "backend",
+                "url": "http://127.0.0.1:19090/health"
+              },
+              "points": 25,
+              "ts_us": 1798105722906378
+            },
+            {
+              "incident_id": "inc-entry-1798105717677919",
+              "revision": 5,
+              "candidate": "nginx_stopped",
+              "event_id": "evt-70c04ae8d571b7b3e2e3",
+              "rule_id": "activation",
+              "weight": 20,
+              "reason": "观察到 lt-nginx 服务状态转换 active→inactive（旧 worker 退出）",
+              "event_ts_us": 1798105717677919,
+              "event_kind": "service.state",
+              "event_source": "state",
+              "event_payload": {
+                "active_state": "inactive",
+                "changed_fields": [
+                  "active_state",
+                  "sub_state",
+                  "main_pid",
+                  "workers"
+                ],
+                "fragment_path": "/etc/systemd/system/lt-nginx.service",
+                "generation_changed": true,
+                "generation_id": "down",
+                "initial": false,
+                "main_pid": 0,
+                "main_start_ticks": null,
+                "previous_active_state": "active",
+                "previous_main_pid": 483610,
+                "previous_sub_state": "running",
+                "previous_worker_count": 1,
+                "service": "lt-nginx",
+                "sub_state": "dead",
+                "unit": "lt-nginx.service",
+                "worker_count": 0,
+                "workers": [],
+                "workers_added": [],
+                "workers_removed": [
+                  {
+                    "pid": 483611,
+                    "start_ticks": 4741179
+                  }
+                ]
+              },
+              "points": 20,
+              "ts_us": 1798105717677919
+            },
+            {
+              "incident_id": "inc-entry-1798105717677919",
+              "revision": 5,
+              "candidate": "nginx_stopped",
+              "event_id": "evt-70c04ae8d571b7b3e2e3",
+              "rule_id": "service_match",
+              "weight": 20,
+              "reason": "观察对象是受影响服务本身 lt-nginx（lt-nginx.service），非其依赖组件",
+              "event_ts_us": 1798105717677919,
+              "event_kind": "service.state",
+              "event_source": "state",
+              "event_payload": {
+                "active_state": "inactive",
+                "changed_fields": [
+                  "active_state",
+                  "sub_state",
+                  "main_pid",
+                  "workers"
+                ],
+                "fragment_path": "/etc/systemd/system/lt-nginx.service",
+                "generation_changed": true,
+                "generation_id": "down",
+                "initial": false,
+                "main_pid": 0,
+                "main_start_ticks": null,
+                "previous_active_state": "active",
+                "previous_main_pid": 483610,
+                "previous_sub_state": "running",
+                "previous_worker_count": 1,
+                "service": "lt-nginx",
+                "sub_state": "dead",
+                "unit": "lt-nginx.service",
+                "worker_count": 0,
+                "workers": [],
+                "workers_added": [],
+                "workers_removed": [
+                  {
+                    "pid": 483611,
+                    "start_ticks": 4741179
+                  }
+                ]
+              },
+              "points": 20,
+              "ts_us": 1798105717677919
+            },
+            {
+              "incident_id": "inc-entry-1798105717677919",
+              "revision": 5,
+              "candidate": "nginx_stopped",
+              "event_id": "evt-70c04ae8d571b7b3e2e3",
+              "rule_id": "time_proximity",
+              "weight": 10,
+              "reason": "服务停止早于首次失败 0.00s（同启动周期，阈值 30s）",
+              "event_ts_us": 1798105717677919,
+              "event_kind": "service.state",
+              "event_source": "state",
+              "event_payload": {
+                "active_state": "inactive",
+                "changed_fields": [
+                  "active_state",
+                  "sub_state",
+                  "main_pid",
+                  "workers"
+                ],
+                "fragment_path": "/etc/systemd/system/lt-nginx.service",
+                "generation_changed": true,
+                "generation_id": "down",
+                "initial": false,
+                "main_pid": 0,
+                "main_start_ticks": null,
+                "previous_active_state": "active",
+                "previous_main_pid": 483610,
+                "previous_sub_state": "running",
+                "previous_worker_count": 1,
+                "service": "lt-nginx",
+                "sub_state": "dead",
+                "unit": "lt-nginx.service",
+                "worker_count": 0,
+                "workers": [],
+                "workers_added": [],
+                "workers_removed": [
+                  {
+                    "pid": 483611,
+                    "start_ticks": 4741179
+                  }
+                ]
+              },
+              "points": 10,
+              "ts_us": 1798105717677919
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "direct_checks": [
+    {
+      "ts_us": 1798105719851473,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": null,
+      "elapsed_ms": 0.104,
+      "result": "conn_refused",
+      "body_match": false,
+      "error_kind": "connection_refused",
+      "detail": "[Errno 111] Connection refused",
+      "body_preview": "",
+      "body_length": 0
+    },
+    {
+      "ts_us": 1798105719905673,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": null,
+      "elapsed_ms": 0.163,
+      "result": "conn_refused",
+      "body_match": false,
+      "error_kind": "connection_refused",
+      "detail": "[Errno 111] Connection refused",
+      "body_preview": "",
+      "body_length": 0
+    },
+    {
+      "ts_us": 1798105719905779,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": null,
+      "elapsed_ms": 0.09,
+      "result": "conn_refused",
+      "body_match": false,
+      "error_kind": "connection_refused",
+      "detail": "[Errno 111] Connection refused",
+      "body_preview": "",
+      "body_length": 0
+    },
+    {
+      "ts_us": 1798105720109905,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 3.195,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798105720110723,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.789,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798105723158235,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 1.943,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798105723158991,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.72,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798105723160987,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 1.344,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798105723161464,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.455,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798105723162738,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 1.194,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798105723163193,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.436,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798105723322857,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 1.579,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798105723323536,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.652,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798105723364245,
+      "target": "backend",
+      "url": "http://127.0.0.1:19090/health",
+      "business": false,
+      "status_code": 200,
+      "elapsed_ms": 1.15,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798105723404821,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 1.714,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798105723405269,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.427,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798105723414436,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.467,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798105723415929,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 1.231,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798105723416352,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.4,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798105723417215,
+      "target": "backend",
+      "url": "http://127.0.0.1:19090/health",
+      "business": false,
+      "status_code": 200,
+      "elapsed_ms": 0.844,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    }
+  ],
+  "config_state": "baseline",
+  "config_state_label": "基线配置运行中",
+  "disk": {
+    "snapshot_id": "config-0001",
+    "sha256": "6510872ca9c018bed6888bf2d27fdd9a27b62d7d9983573b505987240abe019b",
+    "short_sha": "6510872ca9c0",
+    "ts_us": 1798105715660636,
+    "ts_local": "2026-12-24 17:48:35",
+    "state": "present",
+    "mode": 420,
+    "uid": 0,
+    "gid": 0,
+    "size_bytes": 1157
+  },
+  "running": {
+    "sha256": "6510872ca9c018bed6888bf2d27fdd9a27b62d7d9983573b505987240abe019b",
+    "short_sha": "6510872ca9c0",
+    "snapshot_id": "config-0001",
+    "source": "baseline",
+    "reload": null
+  },
+  "business": {
+    "entry_ok": true,
+    "static_ok": true,
+    "backend_ok": true,
+    "candidate_ok": false
+  },
+  "latest_probes": {
+    "entry": {
+      "ts_us": 1798105722906378,
+      "service": "lt-nginx",
+      "target": "entry",
+      "status_code": 200,
+      "elapsed_ms": 2.999,
+      "result": "ok",
+      "body_match": 1,
+      "error_kind": null,
+      "detail": "",
+      "ts_iso": "2026-12-24T09:48:42.906Z",
+      "ts_local": "2026-12-24 17:48:42"
+    },
+    "static": {
+      "ts_us": 1798105722906378,
+      "service": "lt-nginx",
+      "target": "static",
+      "status_code": 200,
+      "elapsed_ms": 1.665,
+      "result": "ok",
+      "body_match": 1,
+      "error_kind": null,
+      "detail": "",
+      "ts_iso": "2026-12-24T09:48:42.906Z",
+      "ts_local": "2026-12-24 17:48:42"
+    },
+    "candidate": {
+      "ts_us": 1798105722906378,
+      "service": "lt-nginx",
+      "target": "candidate",
+      "status_code": null,
+      "elapsed_ms": 0.143,
+      "result": "conn_refused",
+      "body_match": 0,
+      "error_kind": "connection_refused",
+      "detail": "[Errno 111] Connection refused",
+      "ts_iso": "2026-12-24T09:48:42.906Z",
+      "ts_local": "2026-12-24 17:48:42"
+    },
+    "backend": {
+      "ts_us": 1798105722906378,
+      "service": "lt-backend",
+      "target": "backend",
+      "status_code": 200,
+      "elapsed_ms": 1.207,
+      "result": "ok",
+      "body_match": 1,
+      "error_kind": null,
+      "detail": "",
+      "ts_iso": "2026-12-24T09:48:42.906Z",
+      "ts_local": "2026-12-24 17:48:42"
+    }
+  },
+  "collector": {
+    "heartbeat": {
+      "present": true,
+      "age_ms": 36.6,
+      "stale": false,
+      "stale_after_ms": 3000,
+      "pid": 483677,
+      "cycles": 8,
+      "last_cycle_us": 1798105722906378,
+      "boot_id": "7620e41c-5dfa-47e8-95a3-29e4d2a60d01",
+      "inotify": true,
+      "tails": {
+        "audit": true,
+        "bpf": true,
+        "journal": true,
+        "nginx_error": true
+      }
+    },
+    "sources": {
+      "audit": {
+        "configured": true,
+        "cursor_present": true,
+        "healthy": true,
+        "tail_active": true,
+        "last_poll_us": 1798105723420767,
+        "last_poll_age_ms": 36.6
+      },
+      "nginx_error": {
+        "configured": true,
+        "cursor_present": true,
+        "healthy": true,
+        "tail_active": true,
+        "last_poll_us": 1798105723420767,
+        "last_poll_age_ms": 36.6
+      },
+      "journal": {
+        "configured": true,
+        "cursor_present": true,
+        "healthy": true,
+        "tail_active": true,
+        "last_poll_us": 1798105723420767,
+        "last_poll_age_ms": 36.6
+      },
+      "bpf": {
+        "configured": true,
+        "cursor_present": true,
+        "healthy": true,
+        "tail_active": true,
+        "last_poll_us": 1798105723420767,
+        "last_poll_age_ms": 36.6
+      },
+      "inotify": {
+        "configured": true,
+        "active": true,
+        "healthy": true
+      }
+    },
+    "gaps": {
+      "count": 0,
+      "last_gap_us": null,
+      "last_gap": null
+    }
+  },
+  "cleanup": {
+    "ok": true,
+    "steps": [
+      "killed port holder if owned",
+      "backend healthy",
+      "nginx healthy during cleanup",
+      "bpf service ensured active",
+      "static 0644 healthy",
+      "config already baseline",
+      "healthy + incidents resolved"
+    ],
+    "errors": []
+  }
+}

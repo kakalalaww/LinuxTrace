@@ -1,0 +1,9 @@
+{
+  "case": "S12",
+  "repeat": 2,
+  "run_id": "20261224-094709-S12-r2-g36z",
+  "name": "replay_missing_audit",
+  "intent": "回放缺失 Audit 的记录",
+  "expected": "操作者未知，其余证据仍可查询",
+  "note": "standard answer — used only by acceptance assertions, never passed to analyzer"
+}

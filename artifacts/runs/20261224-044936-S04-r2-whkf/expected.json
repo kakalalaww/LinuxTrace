@@ -1,9 +1,0 @@
-{
-  "case": "S04",
-  "repeat": 2,
-  "run_id": "20261224-044936-S04-r2-whkf",
-  "name": "syntax_error_check",
-  "intent": "配置语法出错后检查",
-  "expected": "检查失败，未发布，旧服务健康",
-  "note": "standard answer — used only by acceptance assertions, never passed to analyzer"
-}

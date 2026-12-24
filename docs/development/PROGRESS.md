@@ -245,3 +245,13 @@
 - 真 VM（v1.9.2，重启 collector/web）：118 tests root OK、smoke 11/11、六服务 active；`/api/health` 与 `/api/overview` 返回 version 1.9.2、rule v2、config_state applied。
 - **R4 完整现场验收**（2026-12-24 12:48:36–12:54:58 CST，commit 7a526b4，rule v2）：**S01–S16 ×3，48/48 pass，873/873 assertions，48/48 cleanup ok**；每场景断言数与 R3 相同；eBPF S03/ S05 通过（5×-98）；`artifacts/runs.csv` 现为 R4 48 行，旧 R3 归档 `artifacts/dev-runs/formal-r3-20261224-prev`；`artifacts/SUMMARY.md`、`artifacts/bpf/summary.json`、`artifacts/quality/replay_runs_r4.txt` 已更新。
 - 本轮只做正确性与证据收口，不改规则权重、阈值或 rule_version。
+
+### 2026-12-24 17:20–17:55 CST — v1.10.0（rule_version v3）：因果证据窗口、独立证据与 Audit 轮转修复
+- 根因改造：business incident 的因果触发（config/static change、service.state、触发 reload）收紧到 [opened−window, opened]；证据观察窗口在未关闭时延伸到同 boot 最新事件、关闭后保留 resolved+late_event_seconds(10s)，`late_event_seconds` 首次生效。检测之后到达的日志/探针现在能真正修订候选 rev。
+- 证据真实性：runtime_evidence 只由实际 activation/independent 推导；backend_stopped 的 field_match 改用状态事件，static 的 independent fallback 使用健康入口探针；无独立证据则记 missing，不再复用同一失败 probe 计分。missing sources 按因果窗口的变更类型计算，restore/无关后续变更不再追加 audit/bpf 要求。rule_version v2→v3，权重/阈值不变。
+- 证据契约审计：scripts/verify_runs.py 对回放的所有候选逐项审计（score 加和、classification/runtime、reason/counter 事件存在、business field_match ≤ opened、field_match≠independent 事件）；R5 的 51 个候选审计 0 违规。
+- Web 加固：Host 头只接受 127.0.0.1/localhost/::1/配置 host（DNS rebinding 403），Handler timeout=15s。
+- 测试：新增 test_engine_semantics.py（5）与 Host 回归（1）、Audit 轮转/半行回归（2）；离线 118→126 tests，coverage 53%（5,031/2,383），ruff/mypy 31 files、repo-check、R5 replay 通过。
+- 真 VM：126 tests root OK、smoke 11/11、六服务 active、API version 1.10.0/rule v3；**R5 最终验收**（09:42:48–09:48:59 UTC，commit a7d4e4d，rule v3）：**48/48 pass、873/873 assertions、48/48 cleanup**；eBPF S03 20261224-094334-S03-r3-b7p8 / S05 20261224-094425-S05-r3-zxzq PASS；回放 48 runs/2,577 events/33 pairs、51 candidates audit 0 fail。
+- 发现并修复的首跑失败：首次 R5（09:31–09:37 UTC，commit 4facc1f）S06-r1 `audit_identity_present` 超时（47/48，870/873）。`auditd` 恰在写入瞬间把 audit.log 轮转为 audit.log.1；旧 AuditTail 只看新 inode，丢了旧文件未读尾部。修复：轮转时按 inode 查找并读尽旧文件尾部；checkpoint 按已读字节（修复半行被重复拼接）；keyed SYSCALL 缺 PATH 时保持 pending。失败包保留 VM `artifacts/dev-runs/formal-r5-flaky-*`。
+- 证据归档：R4（v1.9.2，rule v2）移入 `artifacts/dev-runs/formal-r4-20261224-prev`，R3 保留 `formal-r3-20261224-prev`；当前 `artifacts/runs.csv` R5 48 行 commit a7d4e4d rule v3。
