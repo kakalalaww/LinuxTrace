@@ -1,0 +1,9 @@
+# Keep repository line endings deterministic (LF in blobs and working copies).
+* text=auto eol=lf
+*.csv text eol=lf
+*.mhtml -text
+*.pdf binary
+*.docx binary
+*.png binary
+*.woff2 binary
+*.sqlite3 binary

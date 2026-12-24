@@ -11,6 +11,7 @@
 ### Added
 - `scripts/verify_runs.py` 增加 4 类变质检查：输入倒序、时间整体平移+换 boot、去 bpf、去 audit 后的结论不变性；R5 48 runs × 4 = 192 项，全部通过。
 - 前端合同测试补充 tie 展示契约；`test_engine_semantics.py` 增加双根因 100/100 并列回归测试。
+- 开源发布元数据：`src/linuxtrace/py.typed`（PEP 561）、`pyproject.toml` 的 Homepage/Repository/Issues/Changelog URL、`.gitattributes` 行尾策略、`docs/RELEASING.md` 发布清单，CI 校验 wheel 含 `py.typed`；SECURITY 支持版本表更新至 1.11.x。
 
 ### Fixed
 - 重载证据匹配改为按 action 的 `start_us..end_us` 窗口：collector 可能在 `systemctl reload` 返回（action end）前几毫秒就采样到新 worker 代际；此前只看 `ts_us >= action.ts` 会判 unknown，导致 S04 恢复后发布故障不关闭。`_applied_after_reload`、`_reload_outcome`、overview 的 applied 历史均统一修正；新增回归测试。

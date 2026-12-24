@@ -8,7 +8,7 @@ mypy
 make typecheck
 ~~~
 
-Configuration in `pyproject.toml`: `python_version = "3.12"`, `ignore_missing_imports = true`, `files = ["src/linuxtrace"]`. There are no `[[tool.mypy.overrides]]` entries and no `# type: ignore` comments in the package.
+Configuration in `pyproject.toml`: `python_version = "3.12"`, `ignore_missing_imports = true`, `files = ["src/linuxtrace"]`. There are no `[[tool.mypy.overrides]]` entries and no `# type: ignore` comments in the package. Since v1.11.0 the wheel/sdist ship `linuxtrace/py.typed` (PEP 561), and CI asserts that marker is present.
 
 ## Current result
 

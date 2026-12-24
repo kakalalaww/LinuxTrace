@@ -30,7 +30,7 @@ def main() -> int:
     # 1) required files
     required = [
         "README.md", "LICENSE", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "AGENTS.md",
-        "pyproject.toml", "Makefile", "docs/README.md", "docs/DESIGN.md", "docs/EXPERIMENTS.md",
+        "pyproject.toml", "Makefile", ".gitattributes", "src/linuxtrace/py.typed", "docs/README.md", "docs/DESIGN.md", "docs/EXPERIMENTS.md", "docs/RELEASING.md",
         "docs/development/README.md", "docs/development/UPGRADE2.md", "docs/development/UPGRADE3.md",
         "docs/development/UPGRADE4.md", "docs/development/UPGRADE5.md", "docs/development/UPGRADE6.md",
         "docs/development/UPGRADE7.md", "docs/development/UPGRADE8.md", "docs/development/UPGRADE9.md",

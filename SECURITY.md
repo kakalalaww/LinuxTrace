@@ -6,10 +6,10 @@ LinuxTrace is a lab and research prototype for a dedicated Ubuntu 24.04 VM. It i
 
 | Version | Status |
 |---|---|
-| 1.9.x | Current |
-| 1.8.x | Security fixes on a best-effort basis |
-| 1.7.x | Historical release |
-| ≤ 1.6.x | Historical release |
+| 1.11.x | Current |
+| 1.10.x | Security fixes on a best-effort basis |
+| 1.9.x | Historical release |
+| ≤ 1.8.x | Historical release |
 
 ## Reporting a vulnerability
 

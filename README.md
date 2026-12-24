@@ -201,6 +201,7 @@ docs/                设计、实验、运维、API、测试与开发记录
 - [docs/README.md](docs/README.md) — 文档总览
 - [DESIGN](docs/DESIGN.md) · [API](docs/API.md) · [OPERATIONS](docs/OPERATIONS.md) · [EXPERIMENTS](docs/EXPERIMENTS.md) · [UPSTREAM](docs/UPSTREAM.md)
 - [TESTING](docs/TESTING.md) · [COVERAGE](docs/COVERAGE.md) · [TYPECHECK](docs/TYPECHECK.md) · [DEMO](docs/DEMO.md)
+- [RELEASING](docs/RELEASING.md) — versioning, evidence collection, tagging and Release workflow
 - [CHANGELOG](CHANGELOG.md) · [CONTRIBUTING](CONTRIBUTING.md) · [SECURITY](SECURITY.md) · [CODE_OF_CONDUCT](CODE_OF_CONDUCT.md)
 - 开发记录（历史材料）：[PROGRESS](docs/development/PROGRESS.md) · [WORKLOAD](docs/development/WORKLOAD.md) · 迭代说明 `UPGRADE2`–`UPGRADE10`
 - 实验报告草稿：[PDF](report/LinuxTrace_实验报告_草稿.pdf) · [DOCX](report/LinuxTrace_实验报告_草稿.docx) · [Markdown](report/LinuxTrace_实验报告_草稿.md)

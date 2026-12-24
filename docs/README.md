@@ -28,6 +28,7 @@ LinuxTrace 的文档入口。项目概览与快速开始见 [README](../README.m
 | [COVERAGE](COVERAGE.md) | 覆盖率数据、统计口径与低覆盖模块说明 |
 | [TYPECHECK](TYPECHECK.md) | mypy 配置、历史与当前边界 |
 | [CHANGELOG](../CHANGELOG.md) | 版本记录 |
+| [RELEASING](RELEASING.md) | 版本、证据收集、tag 与 GitHub Release 流程 |
 | [CONTRIBUTING](../CONTRIBUTING.md) | 开发环境、提交与 PR 约定 |
 | [SECURITY](../SECURITY.md) | 漏洞报告与部署边界 |
 
