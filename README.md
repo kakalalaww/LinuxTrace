@@ -1,5 +1,8 @@
 # LinuxTrace
 
+**刘欢** · 学号 **121122024034** · 福建师范大学 · 2024 级网络空间安全一班  
+《Linux 管理与应用》期末大作业
+
 [![CI](https://github.com/kakalalaww/LinuxTrace/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kakalalaww/LinuxTrace/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/badge/version-1.9.1-informational.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -219,4 +222,4 @@ docs/                设计、实验、运维、API、测试与开发记录
 
 ## 致谢
 
-课程项目：《Linux 管理与应用》期末大作业，福建师范大学 2024 级网络空间安全一班，刘欢。第三方字体与工具见 [docs/UPSTREAM.md](docs/UPSTREAM.md)。
+课程：《Linux 管理与应用》期末大作业。第三方字体与工具见 [docs/UPSTREAM.md](docs/UPSTREAM.md)。
