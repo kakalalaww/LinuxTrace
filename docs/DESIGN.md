@@ -144,7 +144,7 @@ event_id = sha1(boot_id|source|source_id) 截断的稳定 ID；UNIQUE(boot_id, s
 - checkpoints：source PK, cursor_json, updated_us。
 - 备份：SQLite backup API（非复制 WAL 文件）；每个 run 末尾 db.sqlite3 快照进 artifacts（gitignore 不提交大 DB）；恢复前备份 nginx.conf 到 state/restore-backups 并复制进 run artifacts。
 
-**稳定性/事务：** 事件与游标更新在同一连接事务；状态/快照写入事务；collector 每轮末尾分析并 persist；分析只读 events 当前 boot；整轮失败保留 traceback 到 logs/artifacts，不回滚已采事实。
+**稳定性/事务（v1.9.2 修正口径）：** 事件逐条提交，并以稳定 event_id + INSERT OR IGNORE 做 at-least-once 幂等重放；tail 的 checkpoint 在事件之后独立提交，并非与事件同一事务（内存中的未完成 audit group/半行在崩溃时仍可能丢）。状态/快照写入事务；collector 每轮末尾分析并 persist；实时分析只读 events 当前 boot；整轮失败保留 traceback 到 logs/artifacts，不回滚已采事实。
 
 ## 9. 各采集器实现要点
 

@@ -90,9 +90,14 @@ def derive_overview(store: Store, cfg: dict, incidents: list[dict] | None = None
     latest = store.latest_snapshot(role="config", path=path)
     baseline = _first_config_snapshot(store, path)
     actions = _actions_asc(store)
-    # identify reload outcomes using state events (same logic basis as analyzer)
+    # Identify reload outcomes using state events from the *action's own boot*.
+    # A successful reload remains part of the running-version history across a host
+    # reboot even though the current boot has no state event for that old action.
     reloads = [a for a in actions if a["kind"] == "reload"]
-    state_events = store.fetch_events(boot_id=boot, kind="service.state")
+    state_by_boot: dict[str, list[dict]] = {}
+    action_boot = {r["event_id"]: r["boot_id"] for r in store.conn.execute(
+        "SELECT event_id, boot_id FROM events WHERE kind='action.reload'"
+    ).fetchall()}
     observe_us = int(cfg["analysis"]["publish_observe_seconds"]) * 1_000_000
     inc_by_id = {i["incident_id"]: i for i in incidents}
     last_applied = None
@@ -103,6 +108,10 @@ def derive_overview(store: Store, cfg: dict, incidents: list[dict] | None = None
         if iid in inc_by_id:
             outcome = "failed"
         else:
+            action_boot_id = action_boot.get(a.get("event_id") or "", boot)
+            if action_boot_id not in state_by_boot:
+                state_by_boot[action_boot_id] = store.fetch_events(boot_id=action_boot_id, kind="service.state")
+            state_events = state_by_boot[action_boot_id]
             g = next((e for e in state_events if e["service"] == cfg["service"]["id"]
                       and a["ts_us"] <= e["ts_us"] <= a["ts_us"] + observe_us
                       and (e.get("payload") or {}).get("generation_changed")

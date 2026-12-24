@@ -723,9 +723,17 @@ def _evaluate_publish(evs: list[dict], cfg: dict) -> dict[str, dict]:
 def analyze(events: list[dict], cfg: dict, boot: str | None = None) -> list[dict]:
     """Analyze events deterministically. Returns all incidents sorted by opened_us.
 
-    If *boot* is given, only that boot's events are analyzed; otherwise events
-    from every boot present are analyzed (offline replay).
+    If *boot* is given, only that boot's events are analyzed.  Otherwise each
+    boot is analyzed independently and the results are combined; incident
+    lifecycles must never span a host reboot (offline replay).
     """
+    if boot is None:
+        boots = sorted({e["boot_id"] for e in events})
+        if len(boots) > 1:
+            combined: list[dict] = []
+            for value in boots:
+                combined.extend(analyze([e for e in events if e["boot_id"] == value], cfg, boot=value))
+            return sorted(combined, key=lambda x: (int(x["opened_us"]), x["incident_id"]))
     if boot is not None:
         events = [e for e in events if e["boot_id"] == boot]
     evs = _sort(events)

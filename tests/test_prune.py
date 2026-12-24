@@ -97,5 +97,49 @@ class PruneTests(unittest.TestCase):
         self.assertEqual(res["events_after"], res["events_before"] - (7 - len(self.protected_ids)))
 
 
+class PruneCounterEvidenceTests(unittest.TestCase):
+    """A probe referenced only from candidate counter-evidence must survive prune."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.cfg = cfg_for(Path(self.tmp.name))
+        self.store = Store(self.cfg['paths']['db_path'])
+        t = T0
+        events = [
+            config_changed(t, listen_before=(18080,), listen_after=(18080,),
+                           up_before=('127.0.0.1:19090',), up_after=('127.0.0.1:19091',)),
+            action_reload(t + 1_000_000), state_nginx_reload(t + 1_500_000),
+            probe(t + 1_500_000, 'entry', 'http_error', 502, False, 'http_502'),
+            probe(t + 1_500_000, 'backend', 'conn_refused', error_kind='connection_refused'),
+            probe(t + 2_500_000, 'entry', 'http_error', 502, False, 'http_502'),
+            probe(t + 2_500_000, 'backend', 'conn_refused', error_kind='connection_refused'),
+        ]
+        for e in events:
+            with self.store.conn:
+                self.store.add_event(e)
+                if e['kind'] == 'probe.result':
+                    self.store.add_probe(e['event_id'], e['payload'])
+        persist_analysis(self.store, analyze(events, self.cfg), self.cfg)
+        inc = self.store.list_incidents()[0]
+        counter_ids = {x['event_id'] for c in self.store.get_incident_candidates(inc['incident_id'])
+                       for x in c.get('counter_evidence', [])}
+        self.counter_probe_ids = [eid for eid in counter_ids
+                                  if (ev := self.store.get_event(eid)) is not None and ev['kind'] == 'probe.result']
+        self.assertGreaterEqual(len(self.counter_probe_ids), 1)
+        self.assertEqual(self.store.get_probe(self.counter_probe_ids[0]) is not None, True)
+        self.cutoff = t + 50_000_000
+
+    def tearDown(self):
+        self.store.close(); self.tmp.cleanup()
+
+    def test_counter_referenced_old_probe_is_protected(self):
+        res = self.store.prune_probe_history(self.cutoff, dry_run=False, vacuum=False)
+        for eid in self.counter_probe_ids:
+            self.assertIsNotNone(self.store.get_event(eid))
+            self.assertIsNotNone(self.store.get_probe(eid))
+        self.assertGreaterEqual(res['protected_evidence_probe_events'], len(self.counter_probe_ids))
+        self.assertLess(res['deleted_probe_events'], res['old_probe_events'])
+
+
 if __name__ == "__main__":
     unittest.main()

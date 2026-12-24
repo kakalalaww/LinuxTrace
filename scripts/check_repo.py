@@ -36,7 +36,7 @@ def main() -> int:
         "docs/development/UPGRADE7.md", "docs/development/UPGRADE8.md", "docs/development/UPGRADE9.md",
         "docs/development/UPGRADE10.md", "docs/development/PROGRESS.md", "docs/development/WORKLOAD.md",
         "docs/TESTING.md", "docs/TYPECHECK.md", "docs/REFERENCES.md", "docs/DEMO.md",
-        "docs/API.md", "docs/OPERATIONS.md", "docs/COVERAGE.md", "tests/test_timeutil.py", "tests/test_journal_tail.py", "tests/test_state_generation.py",
+        "docs/API.md", "docs/OPERATIONS.md", "docs/COVERAGE.md", "tests/test_timeutil.py", "tests/test_journal_tail.py", "tests/test_state_generation.py", "tests/test_overview.py",
         "CODE_OF_CONDUCT.md", ".github/PULL_REQUEST_TEMPLATE.md", ".github/ISSUE_TEMPLATE/bug_report.md",
         ".github/ISSUE_TEMPLATE/feature_request.md", ".github/dependabot.yml", ".github/workflows/release.yml",
         "scripts/ui_e2e.py", "scripts/verify_runs.py", "tests/test_web_ui.py", "tests/test_prune.py",

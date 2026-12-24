@@ -9,15 +9,15 @@ coverage report -m --fail-under=50
 
 Raw table: `artifacts/quality/coverage.txt`. Last run: 2026-12-24, v1.9.x.
 
-**Result: 114 tests, OK (2 root/bpf tests skipped when non-root). Statement coverage 52% — 4,949 statements, 2,399 missed. Threshold: 50% in CI and Makefile.**
+**Result: 118 tests, OK (2 root/bpf tests skipped when non-root). Statement coverage 52% — 4,964 statements, 2,385 missed. Threshold: 50% in CI and Makefile.**
 
 | Area | Coverage | Notes |
 |---|---:|---|
-| correlation/engine.py | 92% | candidate rules v2, revisions, counter/missing evidence, replay determinism |
+| correlation/engine.py | 93% | candidate rules v2, revisions, counter/missing evidence, replay determinism; per-boot (v1.9.2) |
 | storage / snapshots / parsers | 85–88% | storage 87%, snapshots 87%, audit parser 85%, nginx log parser 88%, inotify 87% |
 | replay.py / cli.py | 100% / 68% | replay tests; CLI commands (status/events/incidents/replay/prune/restore/action) |
 | journal.py / timeutil.py / state.py | 100% / 100% / 98% | journal tail cursor and payload handling; time/ID helpers; worker generation and port state |
-| overview.py / web/server.py | 81% / 74% | overview states; API contracts, security headers, server-side search, static frontend contract |
+| overview.py / web/server.py | 93% / 74% | overview states and cross-boot applied reload history; API contracts, security headers, server-side search, static frontend contract |
 | config.py / nginx_semantics.py | 78% / 83% | config validation and semantic diff |
 | probes.py / actions.py | 52% / 19% | local HTTP probe tests; check/reload require root and real nginx |
 | collector.py / restore.py | 20% / 32% | orchestration and root-only restore apply are exercised on the VM; non-root CI skips two tests |

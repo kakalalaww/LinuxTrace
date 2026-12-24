@@ -478,10 +478,19 @@ class Store:
         if self.readonly:
             raise RuntimeError("prune requires a writable Store")
         cutoff_us = int(cutoff_us)
+        # Counter-evidence lives inside incident_candidates.counter_json rather than
+        # incident_evidence.  Those event IDs are still visible evidence references
+        # (e.g. a failed backend probe used as anti-evidence), so prune must keep
+        # them too.  json_valid guards against old/corrupt rows.
+        evidence_ref = "EXISTS (SELECT 1 FROM incident_evidence ie WHERE ie.event_id = e.event_id)"
+        counter_ref = ("EXISTS (SELECT 1 FROM incident_candidates ic, json_each("
+                       "CASE WHEN json_valid(ic.counter_json) THEN ic.counter_json ELSE '[]' END) je "
+                       "WHERE json_extract(je.value, '$.event_id') = e.event_id)")
+        any_ref = f"({evidence_ref} OR {counter_ref})"
         candidate_sql = ("SELECT e.event_id FROM events e WHERE e.kind='probe.result' AND e.ts_us < ? "
-                         "AND NOT EXISTS (SELECT 1 FROM incident_evidence ie WHERE ie.event_id = e.event_id)")
+                         f"AND NOT {any_ref}")
         protected_sql = ("SELECT COUNT(*) FROM events e WHERE e.kind='probe.result' AND e.ts_us < ? "
-                         "AND EXISTS (SELECT 1 FROM incident_evidence ie WHERE ie.event_id = e.event_id)")
+                         f"AND {any_ref}")
         old_total = int(self.conn.execute("SELECT COUNT(*) FROM events WHERE kind='probe.result' AND ts_us < ?", (cutoff_us,)).fetchone()[0])
         protected = int(self.conn.execute(protected_sql, (cutoff_us,)).fetchone()[0])
         deletable = int(self.conn.execute("SELECT COUNT(*) FROM (" + candidate_sql + ")", (cutoff_us,)).fetchone()[0])

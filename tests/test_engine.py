@@ -5,6 +5,7 @@ import unittest
 
 from linuxtrace.config import make_test_config
 from linuxtrace.correlation.engine import analyze, persist_analysis
+from linuxtrace.replay import replay_events
 from linuxtrace.storage import Store
 from tests.helpers import (
     BOOT,
@@ -288,6 +289,24 @@ class EngineBoundaries(unittest.TestCase):
         self.assertEqual(len(incs), 1)
         self.assertEqual(incs[0]["candidates"], [])
         self.assertEqual(incs[0]["summary"]["classification"], "insufficient")
+
+    def test_multiboot_failures_do_not_merge_business_incidents(self):
+        cfg = make_test_config(tempfile.mkdtemp())
+        t0 = T0
+        events = [
+            probe(t0, "entry", "conn_refused", error_kind="connection_refused", boot="boot-A"),
+            probe(t0 + 1_000_000, "entry", "conn_refused", error_kind="connection_refused", boot="boot-A"),
+            probe(t0 + 10_000_000, "entry", "conn_refused", error_kind="connection_refused", boot="boot-B"),
+            probe(t0 + 11_000_000, "entry", "conn_refused", error_kind="connection_refused", boot="boot-B"),
+        ]
+        incs = analyze(events, cfg)
+        self.assertEqual(len(incs), 2)
+        self.assertEqual([i["opened_us"] for i in incs], [t0, t0 + 10_000_000])
+        self.assertEqual([i["status"] for i in incs], ["open", "open"])
+        self.assertTrue(all(i["candidates"] == [] for i in incs))
+        replay = replay_events(events, cfg)
+        self.assertEqual(replay["incident_count"], 2)
+        self.assertEqual(len(replay["incidents"]), 2)
 
     def test_time_boundary(self):
         cfg = make_test_config(tempfile.mkdtemp())

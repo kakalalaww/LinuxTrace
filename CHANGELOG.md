@@ -2,6 +2,18 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/) 与语义化版本。更早的逐轮开发记录见 [docs/development](docs/development)。
 
+## [1.9.2] - 2026-12-24
+
+### Fixed
+- 离线回放（`analyze(..., boot=None)` / CLI replay）现在按 boot 独立分析并合并结果，不再把跨重启的连续探针失败合并成一条故障；跨 boot 输入不再污染时间证据。
+- 总览的运行版本判定现在用「重载动作自身 boot 的 service.state」核对 applied 历史；重启后此前成功生效的非基线配置仍显示为 disk==running（applied），不再误报 modified_unapplied。无代际证据的重载仍保持 unknown。
+- `prune` 现在同时保护 `incident_candidates.counter_json` 中引用的 probe 事件；只被反证引用的 probe 不再被保留策略删除，避免故障详情中的 event_id 悬空。
+- 纠正文档中「游标与事件同事务」的不实表述：事件逐条提交并靠稳定 event_id 幂等重放，checkpoint 独立提交。
+
+### Tests
+- 新增 4 项回归测试：双 boot 同类失败不合并、旧 boot 成功重载跨重启保留运行 SHA、无代际证据不判 applied（test_overview.py）、只被 counter-evidence 引用的 probe 经 prune 保留。
+- 本地离线 114 → 118 tests；coverage 52%（4,964 statements / 2,385 missed；engine 93%、overview 93%）。
+
 ## [1.9.1] - 2026-12-24
 
 ### Changed

@@ -36,7 +36,7 @@
 ## 验证
 
 ~~~bash
-make check         # ruff + mypy + 语法 + 114 离线测试 + repo-check + R3 回放门禁
+make check         # ruff + mypy + 语法 + 118 离线测试 + repo-check + R3 回放门禁
 make coverage      # 行覆盖率阈值 50%
 make e2e           # Chromium E2E（67 checks）
 LT_E2E_BROWSER=firefox make e2e

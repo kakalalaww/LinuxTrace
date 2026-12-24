@@ -4,7 +4,7 @@ LinuxTrace uses four verification layers. Each layer has a defined purpose and a
 
 | Layer | Command / CI job | Current result | Covers | Does not cover |
 |---|---|---|---|---|
-| Offline unit and contract tests | `make test`; CI `offline-checks` | **114 tests** (112 pass + 2 root/bpf skips on WSL; 114 pass as root on the VM) | parsers, rule engine v2, snapshots, restore guards, storage/prune, API contracts, replay engine, CLI, journal tail, timeutil, worker-generation state, static frontend contract | live nginx/auditd/eBPF behaviour; JS runtime |
+| Offline unit and contract tests | `make test`; CI `offline-checks` | **118 tests** (116 pass + 2 root/bpf skips on WSL; 118 pass as root on the VM) | parsers, rule engine v2, cross-boot replay/overview history, snapshots, restore guards, storage/prune (including counter-evidence protection), API contracts, replay engine, CLI, journal tail, timeutil, worker-generation state, static frontend contract | live nginx/auditd/eBPF behaviour; JS runtime |
 | Browser E2E | `make e2e`; CI `ui-e2e` | **67 checks × Chromium and Firefox**, 0 failures, 0 console/page/API errors | five views, full-history search, hash routing, revisions, JSON downloads, replay playback, related-incident links, zero-candidate state, responsive 390px, all-view accessibility and WCAG AA contrast, local fonts | live collector/services; WebKit; pixel-diff visual regression; full axe ruleset |
 | VM acceptance and recorded replay gate | `sudo make acceptance REPEAT=3`; `make replay-check`; CI `offline-checks` | R3: 48/48 runs, 873/873 assertions, cleanup 48/48, reboot test 1; replay gate: 48 runs, 2,538 events, 33/33 recorded candidate pairs reproduced | real auditd/inotify/nginx/eBPF/service/audit trails and recovery; recorded conclusions re-checked in CI | replay does not prove live collection or recovery; live acceptance needs the lab VM, not GitHub-hosted runners |
 | Static checks and packaging | ruff, mypy, syntax checks, repo-check, build, release workflow | ruff clean; mypy 31 files with zero module exemptions; wheel/sdist include static assets and fonts; Release workflow publishes on tags | lint, types, syntax, repository integrity, packaging, release automation | SAST/DAST, SBOM, provenance, performance regression |
@@ -13,7 +13,7 @@ LinuxTrace uses four verification layers. Each layer has a defined purpose and a
 
 ~~~bash
 pip install -e ".[dev]"
-make test          # 114 tests; two root/bpf-dependent tests skip when non-root
+make test          # 118 tests; two root/bpf-dependent tests skip when non-root
 make lint          # ruff (E/F/I baseline)
 make typecheck     # mypy; full package, zero module exemptions
 make syntax        # compileall, bash -n, node --check
@@ -25,11 +25,12 @@ make replay-check  # replay all 48 R3 run logs and compare recorded conclusions
 Test count by area:
 
 - Rule engine and replay: `test_engine.py`, `test_engine_v2.py`, `test_boot_change.py`, `test_replay_engine.py`
+- Overview history: `test_overview.py`
 - Collector parsers and state: `test_parsers.py`, `test_journal_tail.py`, `test_state_generation.py`, `test_timeutil.py`, `test_tail_resume.py`, `test_inotify.py`
 - Snapshots, restore, pruning: `test_config_snapshots.py`, `test_restore_guards.py`, `test_prune.py`
 - API, CLI, frontend contract: `test_api_cli.py`, `test_cli_commands.py`, `test_web_security.py`, `test_web_ui.py`
 
-Coverage on the non-root WSL environment is **52%** (4,949 statements, 2,399 missed), above the **50%** threshold enforced by CI and `make coverage`. See [COVERAGE.md](COVERAGE.md).
+Coverage on the non-root WSL environment is **52%** (4,964 statements, 2,385 missed), above the **50%** threshold enforced by CI and `make coverage`. See [COVERAGE.md](COVERAGE.md).
 
 ## Browser E2E
 
@@ -73,7 +74,7 @@ R3 is the recorded acceptance baseline: 48 runs across S01–S16, 873 passed ass
 
 `.github/workflows/ci.yml` runs on every push and pull request:
 
-1. `offline-checks` — ruff, mypy, syntax checks, 114 tests with coverage gate 50%, R3 replay gate, repository integrity, wheel/sdist build and static-asset verification.
+1. `offline-checks` — ruff, mypy, syntax checks, 118 tests with coverage gate 50%, R3 replay gate, repository integrity, wheel/sdist build and static-asset verification.
 2. `ui-e2e` — Chromium and Firefox E2E against the fixture; uploads screenshots and reports.
 3. `bpf-object-build` — clang compiles the eBPF object (compile check only).
 
