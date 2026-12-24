@@ -283,6 +283,55 @@ def restore(store: Store, cfg: dict, snapshot_id: str | None, dry_run: bool = Fa
         return {"stage": result_stage, "ok": ok, "action_id": action_id, "event_id": ev["event_id"],
                 "plan": preview, "details": pl, "restore_event": ev["event"]}
 
+    def _rollback_config() -> dict:
+        """Restore pre-restore config bytes+metadata, reload, verify hash and generation.
+
+        Every failure is captured into the action.restore payload instead of
+        escaping as an unlogged exception; a rollback is only reported as
+        successful when the restored bytes/metadata AND a fresh worker
+        generation are actually observed.
+        """
+        payload["result"] = "rolling_back"
+        if backup is None:
+            try:
+                os.unlink(target_path)
+                rb_ok = not os.path.exists(target_path)
+                payload["rollback"] = {"removed": rb_ok}
+            except OSError as exc:
+                rb_ok = False
+                payload["rollback"] = {"removed": False, "error": f"{type(exc).__name__}: {exc}"}
+            payload["result"] = "rolled_back_removed" if rb_ok else "rollback_failed"
+            return _finish("rolled_back" if rb_ok else "rollback_failed", False, 1 if rb_ok else 2, {})
+        rb_reload = None
+        rb_info: dict[str, Any] = {}
+        rb_ok = False
+        try:
+            pre_rb_state = collect_service_state(cfg["service"]["unit"], cfg["service"]["id"])
+            pre_rb_gen = generation_of(pre_rb_state)
+            _atomic_install(target_path, plan.get("current_data") or b"", backup.get("mode"), backup.get("uid"),
+                            backup.get("gid"), action_id + "-rollback")
+            st = os.lstat(target_path)
+            restored_sha = sha256_file(target_path)
+            content_ok = bool(restored_sha == plan["current_sha256"]
+                               and (st.st_mode & 0o7777) == plan["current_mode"]
+                               and st.st_uid == plan["current_uid"] and st.st_gid == plan["current_gid"])
+            rb_info.update({"restored_sha256": restored_sha, "restored_mode": st.st_mode & 0o7777, "content_ok": content_ok})
+            if content_ok:
+                rb_reload = reload_nginx(store, cfg, actor=actor)
+                rc = int(rb_reload["action"]["rc"])
+                rb_info.update({"action_id": rb_reload["action_id"], "reload_rc": rc})
+                if rc == 0:
+                    gen_ok, rb_state = _wait_for_new_generation(cfg, pre_rb_gen, timeout=apply_timeout)
+                    rb_info["new_generation"] = generation_of(rb_state) if rb_state else None
+                    rb_ok = bool(gen_ok)
+        except Exception as exc:  # rollback failures must still be recorded as actions
+            rb_info["error"] = f"{type(exc).__name__}: {exc}"
+            rb_ok = False
+        payload["rollback"] = rb_info
+        payload["result"] = "rolled_back" if rb_ok else "rollback_failed"
+        extra = {"rollback_reload_action_id": rb_reload["action_id"]} if rb_reload else {}
+        return _finish("rolled_back" if rb_ok else "rollback_failed", False, 1 if rb_ok else 2, extra)
+
     # 1. candidate check in a sibling temp file (config only; static has no syntax/reload step)
     cand_path = ""
     if role == "config":
@@ -317,8 +366,14 @@ def restore(store: Store, cfg: dict, snapshot_id: str | None, dry_run: bool = Fa
         try: os.unlink(cand_path)
         except OSError: pass
         raise RestoreError("current_changed", "当前文件在预览后发生变化（并发覆盖保护），已中止")
-    backup = _backup_current(cfg, target_path, plan.get("current_data"), plan["current_mode"], plan["current_uid"], plan["current_gid"],
-                             tag=action_id)
+    try:
+        backup = _backup_current(cfg, target_path, plan.get("current_data"), plan["current_mode"], plan["current_uid"], plan["current_gid"],
+                                 tag=action_id)
+    except Exception as exc:
+        try: os.unlink(cand_path)
+        except OSError: pass
+        payload["result"] = "backup_failed"
+        return _finish("blocked", False, 1, {"blocked_reason": f"backup_failed: {exc}"})
     payload["backup"] = backup
     payload["current_sha256_rechecked"] = actual_before
 
@@ -360,41 +415,50 @@ def restore(store: Store, cfg: dict, snapshot_id: str | None, dry_run: bool = Fa
         payload["result"] = "rolling_back"
         if backup is not None:
             rb_data = plan.get("current_data") or b""
-            _atomic_install(target_path, rb_data, plan["current_mode"], plan["current_uid"], plan["current_gid"], action_id + "-rollback")
             try:
+                _atomic_install(target_path, rb_data, plan["current_mode"], plan["current_uid"], plan["current_gid"], action_id + "-rollback")
                 st2 = os.lstat(target_path)
-                rb_ok = (sha256_file(target_path) == plan["current_sha256"] and
+                restored_sha = sha256_file(target_path)
+                rb_ok = (restored_sha == plan["current_sha256"] and
                          (st2.st_mode & 0o7777) == plan["current_mode"] and st2.st_uid == plan["current_uid"] and st2.st_gid == plan["current_gid"])
-                payload["rollback"] = {"restored_sha256": sha256_file(target_path), "restored_mode": st2.st_mode & 0o7777}
-            except OSError:
+                payload["rollback"] = {"restored_sha256": restored_sha, "restored_mode": st2.st_mode & 0o7777, "content_ok": rb_ok}
+            except Exception as exc:
                 rb_ok = False
+                payload["rollback"] = {"content_ok": False, "error": f"{type(exc).__name__}: {exc}"}
             payload["result"] = "rolled_back" if rb_ok else "rollback_failed"
             return _finish("rolled_back" if rb_ok else "rollback_failed", False, 1 if rb_ok else 2, {})
-        try: os.unlink(target_path)
-        except OSError: pass
-        payload["result"] = "rolled_back_removed"
-        return _finish("rolled_back", False, 1, {})
+        try:
+            os.unlink(target_path)
+            rb_ok = not os.path.exists(target_path)
+        except OSError as exc:
+            rb_ok = False
+            payload["rollback"] = {"removed": False, "error": f"{type(exc).__name__}: {exc}"}
+        payload["result"] = "rolled_back_removed" if rb_ok else "rollback_failed"
+        return _finish("rolled_back" if rb_ok else "rollback_failed", False, 1 if rb_ok else 2, {})
 
     # ---- config role: content hash, reload, new worker generation ----
     if installed_sha != target_sha:
-        # rollback to backup
-        if backup is not None:
-            _atomic_install(target_path, plan.get("current_data") or b"", plan["current_mode"], plan["current_uid"], plan["current_gid"], action_id + "-rb")
-            try: reload_nginx(store, cfg, actor=actor)
-            except Exception: pass
         payload["result"] = "hash_mismatch_after_install"
-        return _finish("rolled_back", False, 1, {"blocked_reason": "installed_hash_mismatch"})
+        payload["blocked_reason"] = "installed_hash_mismatch"
+        return _rollback_config()
 
     # 4. reload & verify new worker generation
-    rr = reload_nginx(store, cfg, actor=actor)
-    payload["reload_action_id"] = rr["action_id"]
-    payload["reload_event_id"] = rr["event_id"]
-    payload["reload_rc"] = rr["action"]["rc"]
-    payload["reload_command"] = rr["action"]["command"]
-    if rr["action"]["rc"] != 0:
+    try:
+        rr = reload_nginx(store, cfg, actor=actor)
+    except Exception as exc:
+        rr = None
+        payload["reload_error"] = f"{type(exc).__name__}: {exc}"
+    if rr is None:
         applied_ok, new_state = False, None
     else:
-        applied_ok, new_state = _wait_for_new_generation(cfg, old_gen, timeout=apply_timeout)
+        payload["reload_action_id"] = rr["action_id"]
+        payload["reload_event_id"] = rr["event_id"]
+        payload["reload_rc"] = rr["action"]["rc"]
+        payload["reload_command"] = rr["action"]["command"]
+        if rr["action"]["rc"] != 0:
+            applied_ok, new_state = False, None
+        else:
+            applied_ok, new_state = _wait_for_new_generation(cfg, old_gen, timeout=apply_timeout)
     payload["applied_verified"] = bool(applied_ok)
     payload["old_generation"] = old_gen
     payload["new_generation"] = generation_of(new_state) if new_state else None
@@ -405,21 +469,4 @@ def restore(store: Store, cfg: dict, snapshot_id: str | None, dry_run: bool = Fa
         return _finish("applied", True, 0, {"verified_sha256": installed_sha})
 
     # 5. rollback: restore pre-restore content + metadata atomically, reload, verify
-    payload["result"] = "rolling_back"
-    if backup is not None:
-        rb_data = plan.get("current_data") or b""
-        _atomic_install(target_path, rb_data, backup.get("mode"), backup.get("uid"), backup.get("gid"), action_id + "-rollback")
-        rb_reload = reload_nginx(store, cfg, actor=actor)
-        payload["rollback"] = {"action_id": rb_reload["action_id"], "reload_rc": rb_reload["action"]["rc"],
-                               "restored_sha256": sha256_file(target_path)}
-        rb_ok, rb_state = _wait_for_new_generation(cfg, payload.get("new_generation") or old_gen, timeout=apply_timeout)
-        if rb_ok:
-            payload["result"] = "rolled_back"
-            return _finish("rolled_back", False, 1, {"rollback_reload_action_id": rb_reload["action_id"]})
-        payload["result"] = "rollback_failed"
-        return _finish("rollback_failed", False, 2, {"rollback_reload_action_id": rb_reload["action_id"]})
-    # no backup (was deleted): put back absence?
-    try: os.unlink(target_path)
-    except OSError: pass
-    payload["result"] = "rolled_back_removed"
-    return _finish("rolled_back", False, 1, {})
+    return _rollback_config()

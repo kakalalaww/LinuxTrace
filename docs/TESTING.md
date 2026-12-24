@@ -4,7 +4,7 @@ LinuxTrace uses four verification layers. Each layer has a defined purpose and a
 
 | Layer | Command / CI job | Current result | Covers | Does not cover |
 |---|---|---|---|---|
-| Offline unit and contract tests | `make test`; CI `offline-checks` | **129 tests** (127 pass + 2 root/bpf skips on WSL; 129 pass as root on the VM) | parsers, rule engine v3 (causal cutoff, evidence horizon, independent evidence, tie-aware reporting), cross-boot replay/overview history, audit rotation/partial groups, snapshots, restore guards, storage/prune, API contracts, replay engine, evidence-contract + metamorphic audit, CLI, journal tail, timeutil, worker-generation state, static frontend contract, Host allowlist | live nginx/auditd/eBPF behaviour; JS runtime |
+| Offline unit and contract tests | `make test`; CI `offline-checks` | **134 tests** (132 pass + 2 root/bpf skips on WSL; root pass on the VM) | parsers, rule engine v3 (causal cutoff, evidence horizon, independent evidence, tie-aware reporting), cross-boot replay/overview history, audit rotation/partial groups, snapshots, restore guards, storage/prune, API contracts, replay engine, evidence-contract + metamorphic audit, CLI, journal tail, timeutil, worker-generation state, static frontend contract, Host allowlist | live nginx/auditd/eBPF behaviour; JS runtime |
 | Browser E2E | `make e2e`; CI `ui-e2e` | **67 checks × Chromium and Firefox**, 0 failures, 0 console/page/API errors | five views, full-history search, hash routing, revisions, JSON downloads, replay playback, related-incident links, zero-candidate state, responsive 390px, all-view accessibility and WCAG AA contrast, local fonts | live collector/services; WebKit; pixel-diff visual regression; full axe ruleset |
 | VM acceptance and recorded replay gate | `sudo make acceptance REPEAT=3`; `make replay-check`; CI `offline-checks` | R6 (v1.11.0, commit e19a7b4, rule v3): 48/48 runs, 873/873 assertions, cleanup 48/48, reboot test 1 (R3 historical); replay gate: 48 runs, 2,580 events, 33/33 recorded candidate pairs reproduced, 51 candidates pass evidence-contract audit, 192 metamorphic checks pass | real auditd/inotify/nginx/eBPF/service/audit trails and recovery; recorded conclusions re-checked in CI; order/time/source-ablation invariance | replay does not prove live collection or recovery; live acceptance needs the lab VM, not GitHub-hosted runners |
 | Static checks and packaging | ruff, mypy, syntax checks, repo-check, build, release workflow | ruff clean; mypy 31 files with zero module exemptions; wheel/sdist include static assets and fonts; Release workflow publishes on tags | lint, types, syntax, repository integrity, packaging, release automation | SAST/DAST, SBOM, provenance, performance regression |
@@ -13,7 +13,7 @@ LinuxTrace uses four verification layers. Each layer has a defined purpose and a
 
 ~~~bash
 pip install -e ".[dev]"
-make test          # 129 tests; two root/bpf-dependent tests skip when non-root
+make test          # 134 tests; two root/bpf-dependent tests skip when non-root
 make lint          # ruff (E/F/I baseline)
 make typecheck     # mypy; full package, zero module exemptions
 make syntax        # compileall, bash -n, node --check
@@ -27,10 +27,10 @@ Test count by area:
 - Rule engine and replay: `test_engine.py`, `test_engine_v2.py`, `test_engine_semantics.py`, `test_boot_change.py`, `test_replay_engine.py`
 - Overview history: `test_overview.py`
 - Collector parsers and state: `test_parsers.py`, `test_journal_tail.py`, `test_state_generation.py`, `test_timeutil.py`, `test_tail_resume.py`, `test_inotify.py`
-- Snapshots, restore, pruning: `test_config_snapshots.py`, `test_restore_guards.py`, `test_prune.py`
+- Snapshots, restore/rollback, pruning: `test_config_snapshots.py`, `test_restore_guards.py`, `test_restore_rollback.py`, `test_prune.py`
 - API, CLI, frontend contract: `test_api_cli.py`, `test_cli_commands.py`, `test_web_security.py`, `test_web_ui.py`
 
-Coverage on the non-root WSL environment is **53%** (5,059 statements, 2,388 missed), above the **50%** threshold enforced by CI and `make coverage`. See [COVERAGE.md](COVERAGE.md).
+Coverage on the non-root WSL environment is **55%** (5,097 statements, 2,273 missed), above the **50%** threshold enforced by CI and `make coverage`. See [COVERAGE.md](COVERAGE.md).
 
 ## Browser E2E
 
@@ -74,7 +74,7 @@ R6 is the current recorded acceptance baseline: v1.11.0, commit `e19a7b4`, 48 ru
 
 `.github/workflows/ci.yml` runs on every push and pull request:
 
-1. `offline-checks` — ruff, mypy, syntax checks, 129 tests with coverage gate 50%, R6 replay/evidence-contract/metamorphic gate, repository integrity, wheel/sdist build and static-asset verification.
+1. `offline-checks` — ruff, mypy, syntax checks, 134 tests with coverage gate 50%, R6 replay/evidence-contract/metamorphic gate, repository integrity, wheel/sdist build and static-asset verification.
 2. `ui-e2e` — Chromium and Firefox E2E against the fixture; uploads screenshots and reports.
 3. `bpf-object-build` — clang compiles the eBPF object (compile check only).
 

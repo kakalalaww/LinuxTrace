@@ -2,6 +2,16 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/) 与语义化版本。更早的逐轮开发记录见 [docs/development](docs/development)。
 
+## [1.12.0] - 2026-12-24
+
+### Fixed
+- 恢复回滚统一走 `_rollback_config`：恢复前先读取当前 worker 代际，回滚实际重新安装后必须验证内容哈希、mode/uid/gid 全部回到原值，且 reload rc=0 并观察到新 worker 代际才返回 rolled_back。rollback 安装异常、reload 异常/非零、内容不匹配都捕获进 action.restore payload，不再以未记录异常逃逸或误报成功。
+- static 回滚改为验证恢复内容+元数据，删除回滚也验证目标确实消失；备份失败在校验后、安装前即 blocked 并写 action.restore 记录；初始 reload 异常也进入同一回滚流程。
+
+### Tests
+- 新增 `tests/test_restore_rollback.py` 5 项故障注入：apply 失败后完整回滚、回滚安装抛错仍留痕、回滚 reload 非零不报成功、回滚内容不匹配不报成功、备份失败阻断。
+- 离线 129 → 134 tests；coverage 53% → 55%（5,097 statements / 2,273 missed），restore.py 32% → 67%。
+
 ## [1.11.0] - 2026-12-24
 
 ### Changed

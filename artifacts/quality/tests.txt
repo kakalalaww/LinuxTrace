@@ -1,7 +1,7 @@
 /mnt/d/LinuxFinal/LinuxTrace/src/linuxtrace/timeutil.py:24: ResourceWarning: unclosed file <_io.TextIOWrapper name='/proc/sys/kernel/random/boot_id' mode='r' encoding='utf-8'>
   return open("/proc/sys/kernel/random/boot_id", encoding="utf-8").read().strip()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-....................................................................................s.....s........................./mnt/d/LinuxFinal/LinuxTrace/src/linuxtrace/timeutil.py:104: ResourceWarning: unclosed file <_io.TextIOWrapper name='/proc/27746/stat' mode='r' encoding='utf-8'>
+....................................................................................s.....s............................../mnt/d/LinuxFinal/LinuxTrace/src/linuxtrace/timeutil.py:104: ResourceWarning: unclosed file <_io.TextIOWrapper name='/proc/29120/stat' mode='r' encoding='utf-8'>
   raw = open(f"/proc/{pid}/stat", encoding="utf-8").read()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ./mnt/d/LinuxFinal/LinuxTrace/src/linuxtrace/web/server.py:267: ResourceWarning: unclosed file <_io.BufferedReader name='/mnt/d/LinuxFinal/LinuxTrace/src/linuxtrace/web/static/index.html'>
@@ -15,6 +15,6 @@ ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 .......
 ----------------------------------------------------------------------
-Ran 129 tests in 2.533s
+Ran 134 tests in 2.815s
 
 OK (skipped=2)

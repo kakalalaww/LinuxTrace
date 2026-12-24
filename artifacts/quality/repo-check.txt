@@ -1,5 +1,5 @@
-OK   required files present (55)
-OK   version consistent: 1.11.0
+OK   required files present (56)
+OK   version consistent: 1.12.0
 OK   configs/config.json valid JSON, rule_version=v3
 OK   acceptance runs: 48 rows, 48 dirs, 873 assertions passed/0 failed, commits=['e19a7b4'], rules=['v3']
 OK   relative Markdown links resolve (77)
