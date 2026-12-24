@@ -77,6 +77,8 @@ R7 is the current recorded acceptance baseline: v1.12.0, commit `e098cd6`, 48 ru
 
 Runner install is a one-time VM administration step (`actions-runner` under `/home/lh034` as a systemd service); it is not provisioned by this repository and is not needed for offline CI. GitHub-hosted `CI` remains the merge gate; the self-hosted result is an additional on-demand evidence run.
 
+**Verified run (2026-12-24):** first dispatch `51582346111` on `5c001ef` failed 9/16 only on `audit_identity_auid_known`: a systemd-launched runner starts with Linux audit loginuid unset, unlike a human sudo session. The acceptance step now seeds `/proc/self/loginuid` with the lab login uid (uid remains root). Dispatch `51583045583` on `fb220db` succeeded: **16/16 runs, 291/291 assertions, 16/16 cleanup**, artifact `live-vm-51583045583`; accompanying CI `51583023949` also succeeded. The failed run is retained in GitHub Actions history, not deleted or overwritten.
+
 ## CI and release
 
 `.github/workflows/ci.yml` runs on every push and pull request:

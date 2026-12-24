@@ -42,7 +42,7 @@ def main() -> int:
         "scripts/ui_e2e.py", "scripts/verify_runs.py", "tests/test_web_ui.py", "tests/test_prune.py", "tests/test_restore_rollback.py",
         "src/linuxtrace/__init__.py", "src/linuxtrace/correlation/engine.py", "tests/test_engine.py", "tests/test_engine_semantics.py",
         "configs/config.json", "configs/systemd/lt-nginx.service", "bpf/bind_trace.bpf.c",
-        ".github/workflows/ci.yml",
+        ".github/workflows/ci.yml", ".github/workflows/live-vm.yml",
     ]
     for rel in required:
         if not (ROOT / rel).exists():

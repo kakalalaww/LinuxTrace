@@ -2,6 +2,18 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/) 与语义化版本。更早的逐轮开发记录见 [docs/development](docs/development)。
 
+## [1.12.1] - 2026-12-24
+
+### Added
+- `.github/workflows/live-vm.yml`：`workflow_dispatch` 的 self-hosted live VM 验证。将 dispatch 的 main commit 部署到 `/home/lh034/LinuxTrace`，运行 root 单测+smoke，可按 `repeat=1|3` 跑 S01–S16 真实验收，上传 `live-vm-<run_id>` artifact（日志+runs.csv+SUMMARY.md）。workflow 限 canonical repo/main；runner `linuxtrace-lab-vm` 为 VM 上的专用 root service。
+
+### Fixed
+- systemd 启动的 runner 默认 audit loginuid 未设置，导致 S02/S03/S04 等 AuID 身份断言失败（首次 dispatch 51582346111：7/16 pass）。live-vm acceptance step 在 root shell 中写入 `/proc/self/loginuid`=lh034 uid，模拟人工 sudo 登录上下文（euid 仍 root）；dispatch 51583045583 全通过。
+
+### CI
+- Live VM run **51583045583**（`fb220db`）success：16/16 runs、291/291 断言、16/16 cleanup、rule v3；artifact `live-vm-51583045583`；伴随 CI 51583023949 success。一次失败 dispatch 保留在 Actions 历史。
+- 本地 134 tests、coverage 55%、ruff/mypy、repo-check、R7 回放/证据契约/变质门禁不变。
+
 ## [1.12.0] - 2026-12-24
 
 ### Fixed

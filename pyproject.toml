@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "linuxtrace"
-version = "1.12.0"
+version = "1.12.1"
 description = "Configuration-change auditing and explainable incident analysis for Linux."
 readme = "README.md"
 requires-python = ">=3.12"

@@ -1,9 +1,9 @@
-OK   required files present (56)
-OK   version consistent: 1.12.0
+OK   required files present (57)
+OK   version consistent: 1.12.1
 OK   configs/config.json valid JSON, rule_version=v3
 OK   acceptance runs: 48 rows, 48 dirs, 873 assertions passed/0 failed, commits=['e098cd6'], rules=['v3']
 OK   relative Markdown links resolve (77)
-OK   workflow/dependabot YAML parses (3 files, jobs checked)
+OK   workflow/dependabot YAML parses (4 files, jobs checked)
 OK   bash -n on deploy/scripts
 OK   node --check on web JS
 OK   no obvious private-key/token literals in source/docs

@@ -7,7 +7,7 @@ PYTHONPATH=src coverage run --source=linuxtrace -m unittest discover -s tests
 coverage report -m --fail-under=50
 ~~~
 
-Raw table: `artifacts/quality/coverage.txt`. Last run: 2026-12-24, v1.12.0.
+Raw table: `artifacts/quality/coverage.txt`. Last run: 2026-12-24, v1.12.1.
 
 **Result: 134 tests, OK (2 root/bpf tests skipped when non-root). Statement coverage 55% — 5,097 statements, 2,273 missed. Threshold: 50% in CI and Makefile.**
 

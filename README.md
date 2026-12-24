@@ -4,7 +4,7 @@
 《Linux 管理与应用》期末大作业
 
 [![CI](https://github.com/kakalalaww/LinuxTrace/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kakalalaww/LinuxTrace/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-1.12.0-informational.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.12.1-informational.svg)](CHANGELOG.md)
 [![Release](https://img.shields.io/github/v/release/kakalalaww/LinuxTrace?sort=semver)](https://github.com/kakalalaww/LinuxTrace/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](pyproject.toml)
