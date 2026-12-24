@@ -1,0 +1,2 @@
+run_id,case_id,repeat,mode,seed,commit,rule_version,expected,observed,top1,alert_ms,recover_ms,result,cleanup,assertions_pass,assertions_fail
+20261224-101454-S07-r1-vav5,S07,1,lab,501360,e19a7b4,v3,代理与直连均异常，识别后端停止，不归咎旧配置,backend_stopped,1,1058.71,4133.82,pass,ok,18,0

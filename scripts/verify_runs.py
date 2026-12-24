@@ -83,6 +83,19 @@ def _comparable(incidents: list[dict]) -> list:
     ))
 
 
+def shifted_events(events: list[dict]) -> list[dict]:
+    """Shift every timestamp the engine reads, including action payload bounds."""
+    delta = 86400_000_000
+    out = []
+    for e in events:
+        payload = dict(e.get("payload") or {})
+        for key in ("start_us", "end_us", "ts_us", "audit_ts_us"):
+            if isinstance(payload.get(key), (int, float)):
+                payload[key] = int(payload[key]) + delta
+        out.append(dict(e, ts_us=int(e["ts_us"]) + delta, boot_id="meta-" + e["boot_id"], payload=payload))
+    return out
+
+
 def main() -> int:
     cfg = load_config(str(ROOT / "configs" / "config.json"))
     runs_dir = ROOT / "artifacts" / "runs"
@@ -116,7 +129,7 @@ def main() -> int:
             base_sig = _comparable(a["incidents"])
             variants = {
                 "reversed-input": list(reversed(events)),
-                "time-shifted": [dict(e, ts_us=int(e["ts_us"]) + 86400_000_000, boot_id="meta-" + e["boot_id"]) for e in events],
+                "time-shifted": shifted_events(events),
                 "without-bpf": [e for e in events if e.get("source") != "bpf"],
                 "without-audit": [e for e in events if e.get("source") != "audit"],
             }

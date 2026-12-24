@@ -1,0 +1,9 @@
+{
+  "case": "S09",
+  "repeat": 2,
+  "run_id": "20261224-101552-S09-r2-ey3q",
+  "name": "unrelated_change_backend_stop",
+  "intent": "同时修改无关备注并停止后端",
+  "expected": "不把最近无关修改列为主因",
+  "note": "standard answer — used only by acceptance assertions, never passed to analyzer"
+}

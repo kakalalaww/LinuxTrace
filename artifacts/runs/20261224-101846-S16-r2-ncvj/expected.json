@@ -1,0 +1,9 @@
+{
+  "case": "S16",
+  "repeat": 2,
+  "run_id": "20261224-101846-S16-r2-ncvj",
+  "name": "static_content_corrupted",
+  "intent": "静态测试页内容被篡改为错误正文（权限不变、无重载）",
+  "expected": "记录 static.changed 内容变更，static 探测 200 但 body_mismatch，定位 static_content_changed 100；guarded static restore 恢复内容后 resolved",
+  "note": "standard answer — used only by acceptance assertions, never passed to analyzer"
+}

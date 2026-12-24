@@ -3,7 +3,7 @@ Name                                     Stmts   Miss  Cover   Missing
 src/linuxtrace/__init__.py                   1      0   100%
 src/linuxtrace/__main__.py                   3      3     0%   1-4
 src/linuxtrace/actions.py                   77     62    19%   13-16, 20-27, 32, 39-69, 73-87, 91-98, 102-106, 110-114, 119
-src/linuxtrace/cli.py                      326    103    68%   28-35, 59-74, 100, 112, 146, 206, 227-248, 255-270, 274-276, 280-282, 286-311, 336-340, 352-353, 384
+src/linuxtrace/cli.py                      326    105    68%   28-35, 57-74, 100, 112, 146, 206, 227-248, 255-270, 274-276, 280-282, 286-311, 336-340, 352-353, 384
 src/linuxtrace/collectors/__init__.py        0      0   100%
 src/linuxtrace/collectors/audit.py         165     22    87%   48, 51-52, 65, 83, 128-132, 150-151, 173-178, 188-189, 213, 223-224, 227
 src/linuxtrace/collectors/bpf_tail.py       67     10    85%   23-24, 34, 40-41, 44, 52, 55-56, 62
@@ -15,7 +15,7 @@ src/linuxtrace/collectors/probes.py         87     42    52%   15-16, 36, 63, 66
 src/linuxtrace/collectors/state.py         145      3    98%   30-31, 162
 src/linuxtrace/config.py                   134     29    78%   144, 163, 171, 173, 177, 184, 187, 189, 191, 201, 210, 212, 218, 220, 222, 226, 228, 230, 236, 238, 240, 243, 257-259, 265-266, 269, 274
 src/linuxtrace/correlation/__init__.py       0      0   100%
-src/linuxtrace/correlation/engine.py       548     36    93%   89, 112, 130, 138-140, 159, 184, 208, 227, 259, 281, 303, 363, 375, 384, 388, 415, 444, 489, 618, 630-634, 689, 691-696, 720-721, 724, 728, 837-838
+src/linuxtrace/correlation/engine.py       564     37    93%   98, 121, 139-140, 154, 162-164, 183, 208, 232, 251, 283, 327, 387, 399, 408, 412, 439, 468, 513, 645, 657-661, 717, 719-724, 749-750, 753, 757, 866-867
 src/linuxtrace/correlation/service.py       20      0   100%
 src/linuxtrace/lab/__init__.py               0      0   100%
 src/linuxtrace/lab/backend.py               53     53     0%   2-69
@@ -23,13 +23,13 @@ src/linuxtrace/lab/nginx_config.py          12      2    83%   61-62
 src/linuxtrace/lab/port_holder.py           61     61     0%   7-77
 src/linuxtrace/lab/scenarios.py           1393   1393     0%   10-1737
 src/linuxtrace/nginx_semantics.py           78     13    83%   23-25, 27-28, 39, 41-42, 44, 48, 54, 78-79
-src/linuxtrace/overview.py                 110      8    93%   47, 88, 109, 137-140, 147
-src/linuxtrace/replay.py                    37      0   100%
+src/linuxtrace/overview.py                 114     10    91%   47, 88, 109, 117-118, 141-144, 151
+src/linuxtrace/replay.py                    40      0   100%
 src/linuxtrace/restore.py                  296    200    32%   47-48, 54, 66, 68, 79, 90, 109, 112-113, 119, 133-134, 142, 168-180, 184-190, 194-204, 209-219, 223-234, 245, 254-425
 src/linuxtrace/snapshots.py                167     22    87%   25, 28, 51, 55-56, 64, 79-82, 86, 90, 94-99, 101, 142, 173, 247
 src/linuxtrace/storage.py                  263     34    87%   180, 195-196, 200-201, 240, 281, 314-317, 323, 362, 373, 391, 421-422, 424, 466-467, 479, 524-525, 530-531, 537-544, 547-548
 src/linuxtrace/timeutil.py                  73      0   100%
 src/linuxtrace/web/__init__.py               0      0   100%
-src/linuxtrace/web/server.py               423    108    74%   62-63, 73-78, 82, 89-90, 97-121, 132, 150-153, 173, 187, 191, 217-218, 227-228, 252-257, 263-264, 306, 311-312, 326-350, 358, 376, 389, 430, 447, 471-473, 490-514, 518-519
+src/linuxtrace/web/server.py               428    108    75%   62-63, 73-78, 82, 89-90, 97-121, 132, 155-158, 178, 192, 196, 222-223, 232-233, 257-262, 268-269, 311, 316-317, 331-355, 363, 381, 394, 435, 452, 476-478, 495-519, 523-524
 ----------------------------------------------------------------------
-TOTAL                                     5031   2383    53%
+TOTAL                                     5059   2388    53%

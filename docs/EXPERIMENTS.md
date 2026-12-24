@@ -202,7 +202,7 @@ R4 是在 v1.9.2 正确性修复（跨 boot 回放隔离、重启后运行版本
 
 ## 13. v1.10.0 R5 正式验收（rule_version v3，commit a7d4e4d，2026-12-24 17:42:48–17:48:59 CST）
 
-R5 是在 rule v3（因果截止、迟到证据 horizon、证据独立性）与 v1.10.0 audit 轮转修复后的完整现场复验，也是当前 `artifacts/runs.csv` 基线。
+R5 是在 rule v3（因果截止、迟到证据 horizon、证据独立性）与 v1.10.0 audit 轮转修复后的完整现场复验（历史基线，当前为第 14 节 R6）。
 
 - 时间与范围：2026-12-24 09:42:48–09:48:59 UTC（17:42:48–17:48:59 CST），约 6 分 11 秒；S01–S16 × 3；**rule_version v3**；eBPF enabled；每 run 独立 reset。
 - 结果：**48/48 run pass，873/873 断言，48/48 cleanup ok**；runs.csv 48 行 commit 均 **a7d4e4d**、rule v3；每场景断言数与 R3/R4 相同。S03 检测/恢复中位 1011.6/4044.3ms，S06 1014.1/4048.8ms，S15 1065.8/4162.6ms（完整见 `artifacts/SUMMARY.md`）。
@@ -210,3 +210,13 @@ R5 是在 rule v3（因果截止、迟到证据 horizon、证据独立性）与 
 - eBPF R5：S03 r3 **20261224-094334-S03-r3-b7p8**（bpf_events=2，bind 18081 ret=0 success=true，missing=[]）；S05 r3 **20261224-094425-S05-r3-zxzq**（bpf_events=5，5×ret=-98 errno=98，bind_conflict 100，missing=[]）；bpf_test PASS。
 - 首次 R5 尝试（09:31–09:37 UTC，commit 4facc1f）S06-r1 唯一失败：审计身份事件未在 6s 内出现（47/48 pass、870/873）。根因是 auditd 在该次写入瞬间把 audit.log 轮转为 audit.log.1；旧 AuditTail 只看新 inode，丢掉了旧文件未读尾部。修复 `AuditTail`（切换前按 inode 找并读完旧文件、checkpoint 按已读字节、缺失 PATH 的 keyed 组保持 pending）后同版本重跑 48/48；失败包保留在 VM `artifacts/dev-runs/formal-r5-flaky-*`，未混入正式 R5。
 - 验证边界：R5 在真实 VM 运行 126 tests（root，OK）、smoke 11/11、六服务 active；API version=1.10.0、rule_version=v3、config_state=baseline。当前 R4/R3 原始证据分别归档 `artifacts/dev-runs/formal-r4-20261224-prev`、`formal-r3-20261224-prev`（gitignored）。
+
+## 14. v1.11.0 R6 正式验收（rule_version v3，commit e19a7b4，2026-12-24 18:12:37–18:18:54 CST）
+
+R6 验证并列候选显式化（top_tied/top_candidates + UI 并列显示）、192 项变质检查，以及重载命令窗口修复（state 证据可出现在 action 结束前）。当前 `artifacts/runs.csv` 为 R6。
+
+- 时间与范围：2026-12-24 10:12:37–10:18:54 UTC（18:12:37–18:18:54 CST），约 6 分 17 秒；S01–S16 × 3；rule_version v3；eBPF enabled；每 run 独立 reset。
+- 结果：**48/48 pass，873/873 断言，48/48 cleanup ok**；全部 commit **e19a7b4**、rule v3；S03 1007.6/4104.1ms、S06 1009.5/4027.3ms、S15 1056.3/4118.9ms。回放：48 runs、2,580 events、33/33 候选/分数对、51 候选证据契约审计通过、192 项变质检查通过。
+- eBPF R6：S03 r3 **20261224-101325-S03-r3-zh9k**（2条，bind 18081 ret=0）；S05 r3 **20261224-101416-S05-r3-3end**（5×ret=-98）；missing=[]，bpf_test PASS。
+- 首次 R6 尝试（10:06:52–10:07:58 UTC）在 S04-r3 超时：restore `applied` 后发布故障仍 open；checks 12 runs（11 pass）后 cleanup 失败停止。根因：collector 采样到新 worker 代际（10:08:02.742923）比 action.reload 事件 end 时间（10:08:02.748395）早 5.5ms；旧匹配只接受 state.ts >= action.ts，故判 unknown。修复：`_reload_start_us` 使用 action payload 的 start_us..end_us，用于 `_applied_after_reload`、`_reload_outcome` 与 overview applied 历史；新增回归测试。失败包保留 VM `artifacts/dev-runs/formal-r6-flaky-*`。
+- R5（v1.10.0）原始证据归档本地 `artifacts/dev-runs/formal-r5-20261224-prev`；VM 也保留 formal-r5-prev-*；并非当前 artifacts。真实 VM 129 tests（root）OK、smoke 11/11、六服务 active、API version 1.11.0/rule v3/config_state baseline。

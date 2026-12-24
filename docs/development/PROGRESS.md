@@ -255,3 +255,10 @@
 - 真 VM：126 tests root OK、smoke 11/11、六服务 active、API version 1.10.0/rule v3；**R5 最终验收**（09:42:48–09:48:59 UTC，commit a7d4e4d，rule v3）：**48/48 pass、873/873 assertions、48/48 cleanup**；eBPF S03 20261224-094334-S03-r3-b7p8 / S05 20261224-094425-S05-r3-zxzq PASS；回放 48 runs/2,577 events/33 pairs、51 candidates audit 0 fail。
 - 发现并修复的首跑失败：首次 R5（09:31–09:37 UTC，commit 4facc1f）S06-r1 `audit_identity_present` 超时（47/48，870/873）。`auditd` 恰在写入瞬间把 audit.log 轮转为 audit.log.1；旧 AuditTail 只看新 inode，丢了旧文件未读尾部。修复：轮转时按 inode 查找并读尽旧文件尾部；checkpoint 按已读字节（修复半行被重复拼接）；keyed SYSCALL 缺 PATH 时保持 pending。失败包保留 VM `artifacts/dev-runs/formal-r5-flaky-*`。
 - 证据归档：R4（v1.9.2，rule v2）移入 `artifacts/dev-runs/formal-r4-20261224-prev`，R3 保留 `formal-r3-20261224-prev`；当前 `artifacts/runs.csv` R5 48 行 commit a7d4e4d rule v3。
+
+### 2026-12-24 17:59–18:20 CST — v1.11.0：并列强候选显式化、变质评估与重载时序竞态
+- 不确定性：incident summary 新增 `top_tied`/`top_candidates`；UI 总览/列表/详情/回放显示“并列候选/并列首位”，并列候选卡都标 top，不再让字母序充当更强证据。历史 summary 兼容。
+- 评估：verify_runs 增加 4 类变质检查（倒序、整体时间平移+换 boot、去 bpf、去 audit）对 48 runs 共 192 项全过；新增双根因 100/100 tie 回归与前端合同断言。
+- 真 VM 新发现：首次 R6（10:06:52–10:07:58 UTC，commit df44453）在 S04-r3 失败（12 runs 中 11 pass，cleanup=False，随后停止）。根因：collector 在 systemctl reload 返回前 5.5ms 已观察到新 worker 代际；旧逻辑只接受 state.ts >= action.ts 而判 unknown，restore 后发布故障不关闭。修复：action payload start_us..end_us 窗口用于 applied_after_reload / reload_outcome / overview；新增回归测试。失败包保留 VM dev-runs/formal-r6-flaky-*。
+- 修后重跑 R6：2026-12-24 10:12:37–10:18:54 UTC（commit e19a7b4）**48/48 pass、873/873 assertions、48/48 cleanup**，rule v3；eBPF S03 20261224-101325-S03-r3-zh9k / S05 20261224-101416-S05-r3-3end PASS；回放 2,580 events/33 pairs/51 audit/192 metamorphic 检查全过。
+- VM 129 tests root OK、smoke 11/11、六服务 active、API 1.11.0/v3/baseline。R5 归档 `artifacts/dev-runs/formal-r5-20261224-prev`；当前 artifacts/runs.csv 为 R6 48 行 commit e19a7b4。本地离线 129 tests，coverage 53%（5,059 statements / 2,388 missed）。

@@ -1,7 +1,7 @@
 OK   required files present (52)
-OK   version consistent: 1.10.0
+OK   version consistent: 1.11.0
 OK   configs/config.json valid JSON, rule_version=v3
-OK   acceptance runs: 48 rows, 48 dirs, 873 assertions passed/0 failed, commits=['a7d4e4d'], rules=['v3']
+OK   acceptance runs: 48 rows, 48 dirs, 873 assertions passed/0 failed, commits=['e19a7b4'], rules=['v3']
 OK   relative Markdown links resolve (74)
 OK   workflow/dependabot YAML parses (3 files, jobs checked)
 OK   bash -n on deploy/scripts

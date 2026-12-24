@@ -1,0 +1,1574 @@
+{
+  "captured_at_us": 1798107196809980,
+  "elapsed_s": 7.22,
+  "observations": {
+    "audit_identity": {
+      "auid": 1000,
+      "euid": 0,
+      "exe": "/usr/bin/python3.12",
+      "comm": "python",
+      "pid": 499178,
+      "syscall_name": "chmod",
+      "paths": [
+        {
+          "dev": "fc:00",
+          "inode": 788225,
+          "item": 0,
+          "mode": "0100644",
+          "name": "/etc/linuxtrace-lab/.nginx.conf.S03.8ur6zu.tmp",
+          "nametype": "NORMAL",
+          "ogid": 0,
+          "ouid": 0
+        }
+      ],
+      "audit_serial": 8251
+    },
+    "entry_incident_id": "inc-entry-1798107191427460",
+    "entry_incident_top": {
+      "candidate": "listen_port_changed",
+      "score": 100,
+      "classification": "strong",
+      "rules": [
+        "activation",
+        "field_match",
+        "independent_evidence",
+        "service_match",
+        "time_proximity"
+      ],
+      "reasons": [
+        {
+          "incident_id": "inc-entry-1798107191427460",
+          "revision": 1,
+          "candidate": "listen_port_changed",
+          "event_id": "evt-805a937ac28cb3fde5b5",
+          "rule_id": "field_match",
+          "weight": 25,
+          "reason": "listen 字段由 [18080] 变为 [18081]，固定入口端口 18080 被移除，与入口连接失败一致",
+          "event_ts_us": 1798107191094530,
+          "event_kind": "config.changed",
+          "event_source": "inotify",
+          "event_payload": {
+            "changed_fields": [
+              "content"
+            ],
+            "content_changed": true,
+            "error": null,
+            "gap": false,
+            "gid": 0,
+            "inotify_observed": true,
+            "metadata_changes": [
+              "content"
+            ],
+            "mode": 420,
+            "mtime_us": 1798107190736797,
+            "occurred_unknown": false,
+            "path": "/etc/linuxtrace-lab/nginx.conf",
+            "previous_gid": 0,
+            "previous_id": "config-0001",
+            "previous_mode": 420,
+            "previous_semantics": {
+              "lines": 37,
+              "listen_ports": [
+                18080
+              ],
+              "parsed": true,
+              "upstreams": [
+                "127.0.0.1:19090"
+              ]
+            },
+            "previous_sha256": "6510872ca9c018bed6888bf2d27fdd9a27b62d7d9983573b505987240abe019b",
+            "previous_state": "present",
+            "previous_uid": 0,
+            "role": "config",
+            "semantic_diff": {
+              "changed_fields": [
+                "listen"
+              ],
+              "listen_after": [
+                18081
+              ],
+              "listen_before": [
+                18080
+              ],
+              "listen_changed": true,
+              "semantic_changed": true,
+              "upstream_after": [
+                "127.0.0.1:19090"
+              ],
+              "upstream_before": [
+                "127.0.0.1:19090"
+              ],
+              "upstream_changed": false
+            },
+            "semantics": {
+              "lines": 37,
+              "listen_ports": [
+                18081
+              ],
+              "parsed": true,
+              "upstreams": [
+                "127.0.0.1:19090"
+              ]
+            },
+            "sha256": "64c96233c73da57ec3a8d5ee192373492ebb7fc085fe0ddd6d7c74406ecac875",
+            "size_bytes": 1157,
+            "snapshot_id": "config-0002",
+            "state": "present",
+            "uid": 0
+          },
+          "points": 25,
+          "ts_us": 1798107191094530
+        },
+        {
+          "incident_id": "inc-entry-1798107191427460",
+          "revision": 1,
+          "candidate": "listen_port_changed",
+          "event_id": "evt-2130376d11f37af70c6b",
+          "rule_id": "independent_evidence",
+          "weight": 25,
+          "reason": "候选入口 18081 返回 200 且正文匹配，入口 18080 同时失败",
+          "event_ts_us": 1798107192435327,
+          "event_kind": "probe.result",
+          "event_source": "probe",
+          "event_payload": {
+            "body_length": 14,
+            "body_match": true,
+            "body_preview": "linuxtrace-ok\n",
+            "business": false,
+            "cycle_us": 1798107192435327,
+            "detail": "",
+            "elapsed_ms": 2.602,
+            "error_kind": null,
+            "result": "ok",
+            "status_code": 200,
+            "target": "candidate",
+            "url": "http://127.0.0.1:18081/health"
+          },
+          "points": 25,
+          "ts_us": 1798107192435327
+        },
+        {
+          "incident_id": "inc-entry-1798107191427460",
+          "revision": 1,
+          "candidate": "listen_port_changed",
+          "event_id": "evt-1a00fc32c6e3869fe63f",
+          "rule_id": "activation",
+          "weight": 20,
+          "reason": "重载后观察到新 Nginx 工作进程代际（workers_added=1）",
+          "event_ts_us": 1798107191427460,
+          "event_kind": "service.state",
+          "event_source": "state",
+          "event_payload": {
+            "active_state": "active",
+            "changed_fields": [
+              "workers"
+            ],
+            "fragment_path": "/etc/systemd/system/lt-nginx.service",
+            "generation_changed": true,
+            "generation_id": "workers:499775:4889138",
+            "initial": false,
+            "main_pid": 483742,
+            "main_start_ticks": 4742009,
+            "previous_active_state": "active",
+            "previous_main_pid": 483742,
+            "previous_sub_state": "running",
+            "previous_worker_count": 1,
+            "service": "lt-nginx",
+            "sub_state": "running",
+            "unit": "lt-nginx.service",
+            "worker_count": 1,
+            "workers": [
+              {
+                "pid": 499775,
+                "start_ticks": 4889138
+              }
+            ],
+            "workers_added": [
+              {
+                "pid": 499775,
+                "start_ticks": 4889138
+              }
+            ],
+            "workers_removed": [
+              {
+                "pid": 499717,
+                "start_ticks": 4888837
+              }
+            ]
+          },
+          "points": 20,
+          "ts_us": 1798107191427460
+        },
+        {
+          "incident_id": "inc-entry-1798107191427460",
+          "revision": 1,
+          "candidate": "listen_port_changed",
+          "event_id": "evt-805a937ac28cb3fde5b5",
+          "rule_id": "service_match",
+          "weight": 20,
+          "reason": "配置变更属于受影响服务 lt-nginx（显式服务匹配）",
+          "event_ts_us": 1798107191094530,
+          "event_kind": "config.changed",
+          "event_source": "inotify",
+          "event_payload": {
+            "changed_fields": [
+              "content"
+            ],
+            "content_changed": true,
+            "error": null,
+            "gap": false,
+            "gid": 0,
+            "inotify_observed": true,
+            "metadata_changes": [
+              "content"
+            ],
+            "mode": 420,
+            "mtime_us": 1798107190736797,
+            "occurred_unknown": false,
+            "path": "/etc/linuxtrace-lab/nginx.conf",
+            "previous_gid": 0,
+            "previous_id": "config-0001",
+            "previous_mode": 420,
+            "previous_semantics": {
+              "lines": 37,
+              "listen_ports": [
+                18080
+              ],
+              "parsed": true,
+              "upstreams": [
+                "127.0.0.1:19090"
+              ]
+            },
+            "previous_sha256": "6510872ca9c018bed6888bf2d27fdd9a27b62d7d9983573b505987240abe019b",
+            "previous_state": "present",
+            "previous_uid": 0,
+            "role": "config",
+            "semantic_diff": {
+              "changed_fields": [
+                "listen"
+              ],
+              "listen_after": [
+                18081
+              ],
+              "listen_before": [
+                18080
+              ],
+              "listen_changed": true,
+              "semantic_changed": true,
+              "upstream_after": [
+                "127.0.0.1:19090"
+              ],
+              "upstream_before": [
+                "127.0.0.1:19090"
+              ],
+              "upstream_changed": false
+            },
+            "semantics": {
+              "lines": 37,
+              "listen_ports": [
+                18081
+              ],
+              "parsed": true,
+              "upstreams": [
+                "127.0.0.1:19090"
+              ]
+            },
+            "sha256": "64c96233c73da57ec3a8d5ee192373492ebb7fc085fe0ddd6d7c74406ecac875",
+            "size_bytes": 1157,
+            "snapshot_id": "config-0002",
+            "state": "present",
+            "uid": 0
+          },
+          "points": 20,
+          "ts_us": 1798107191094530
+        },
+        {
+          "incident_id": "inc-entry-1798107191427460",
+          "revision": 1,
+          "candidate": "listen_port_changed",
+          "event_id": "evt-805a937ac28cb3fde5b5",
+          "rule_id": "time_proximity",
+          "weight": 10,
+          "reason": "配置变更早于首次失败 0.33s（同一启动周期，阈值 30s）",
+          "event_ts_us": 1798107191094530,
+          "event_kind": "config.changed",
+          "event_source": "inotify",
+          "event_payload": {
+            "changed_fields": [
+              "content"
+            ],
+            "content_changed": true,
+            "error": null,
+            "gap": false,
+            "gid": 0,
+            "inotify_observed": true,
+            "metadata_changes": [
+              "content"
+            ],
+            "mode": 420,
+            "mtime_us": 1798107190736797,
+            "occurred_unknown": false,
+            "path": "/etc/linuxtrace-lab/nginx.conf",
+            "previous_gid": 0,
+            "previous_id": "config-0001",
+            "previous_mode": 420,
+            "previous_semantics": {
+              "lines": 37,
+              "listen_ports": [
+                18080
+              ],
+              "parsed": true,
+              "upstreams": [
+                "127.0.0.1:19090"
+              ]
+            },
+            "previous_sha256": "6510872ca9c018bed6888bf2d27fdd9a27b62d7d9983573b505987240abe019b",
+            "previous_state": "present",
+            "previous_uid": 0,
+            "role": "config",
+            "semantic_diff": {
+              "changed_fields": [
+                "listen"
+              ],
+              "listen_after": [
+                18081
+              ],
+              "listen_before": [
+                18080
+              ],
+              "listen_changed": true,
+              "semantic_changed": true,
+              "upstream_after": [
+                "127.0.0.1:19090"
+              ],
+              "upstream_before": [
+                "127.0.0.1:19090"
+              ],
+              "upstream_changed": false
+            },
+            "semantics": {
+              "lines": 37,
+              "listen_ports": [
+                18081
+              ],
+              "parsed": true,
+              "upstreams": [
+                "127.0.0.1:19090"
+              ]
+            },
+            "sha256": "64c96233c73da57ec3a8d5ee192373492ebb7fc085fe0ddd6d7c74406ecac875",
+            "size_bytes": 1157,
+            "snapshot_id": "config-0002",
+            "state": "present",
+            "uid": 0
+          },
+          "points": 10,
+          "ts_us": 1798107191094530
+        }
+      ]
+    },
+    "snapshot_new": {
+      "snapshot_id": "config-0002",
+      "previous_id": "config-0001",
+      "state": "present",
+      "sha256": "64c96233c73da57ec3a8d5ee192373492ebb7fc085fe0ddd6d7c74406ecac875",
+      "mode": 420,
+      "uid": 0,
+      "gid": 0
+    },
+    "restore_result": {
+      "stage": "applied",
+      "action_id": "restore-20261224-101313-jkm4",
+      "applied_verified": true
+    }
+  },
+  "incidents": [
+    {
+      "incident_id": "inc-static-1798107191427460",
+      "domain": "business",
+      "target": "static",
+      "kind": "static_unavailable",
+      "title": "静态页 /static/check.txt 连续不可用",
+      "status": "resolved",
+      "opened_us": 1798107191427460,
+      "detected_us": 1798107192435327,
+      "resolved_us": 1798107196540051,
+      "revision": 3,
+      "summary": {
+        "candidate_count": 1,
+        "classification": "strong",
+        "detected_us": 1798107192435327,
+        "detection_delay_ms": 1007.867,
+        "fingerprint": "5ee93acf9934f71d1d0f24e140f8a807e1793101c26e4b8a8c14d4589feac719",
+        "first_failure_us": 1798107191427460,
+        "missing_sources": [],
+        "target_label": "静态页 /static/check.txt",
+        "top_candidate": "listen_port_changed",
+        "top_candidates": [
+          "listen_port_changed"
+        ],
+        "top_score": 100,
+        "top_tied": false
+      },
+      "candidates": [
+        {
+          "rank": 1,
+          "candidate": "listen_port_changed",
+          "score": 100,
+          "max_score": 100,
+          "classification": "strong",
+          "runtime_evidence": true,
+          "summary": "listen [18080] → [18081]；固定入口端口 18080 从监听集合移除，与入口不可用一致",
+          "counter_evidence": [],
+          "missing_evidence": [],
+          "reasons": [
+            {
+              "incident_id": "inc-static-1798107191427460",
+              "revision": 3,
+              "candidate": "listen_port_changed",
+              "event_id": "evt-805a937ac28cb3fde5b5",
+              "rule_id": "field_match",
+              "weight": 25,
+              "reason": "listen 字段由 [18080] 变为 [18081]，固定入口端口 18080 被移除，与入口连接失败一致",
+              "event_ts_us": 1798107191094530,
+              "event_kind": "config.changed",
+              "event_source": "inotify",
+              "event_payload": {
+                "changed_fields": [
+                  "content"
+                ],
+                "content_changed": true,
+                "error": null,
+                "gap": false,
+                "gid": 0,
+                "inotify_observed": true,
+                "metadata_changes": [
+                  "content"
+                ],
+                "mode": 420,
+                "mtime_us": 1798107190736797,
+                "occurred_unknown": false,
+                "path": "/etc/linuxtrace-lab/nginx.conf",
+                "previous_gid": 0,
+                "previous_id": "config-0001",
+                "previous_mode": 420,
+                "previous_semantics": {
+                  "lines": 37,
+                  "listen_ports": [
+                    18080
+                  ],
+                  "parsed": true,
+                  "upstreams": [
+                    "127.0.0.1:19090"
+                  ]
+                },
+                "previous_sha256": "6510872ca9c018bed6888bf2d27fdd9a27b62d7d9983573b505987240abe019b",
+                "previous_state": "present",
+                "previous_uid": 0,
+                "role": "config",
+                "semantic_diff": {
+                  "changed_fields": [
+                    "listen"
+                  ],
+                  "listen_after": [
+                    18081
+                  ],
+                  "listen_before": [
+                    18080
+                  ],
+                  "listen_changed": true,
+                  "semantic_changed": true,
+                  "upstream_after": [
+                    "127.0.0.1:19090"
+                  ],
+                  "upstream_before": [
+                    "127.0.0.1:19090"
+                  ],
+                  "upstream_changed": false
+                },
+                "semantics": {
+                  "lines": 37,
+                  "listen_ports": [
+                    18081
+                  ],
+                  "parsed": true,
+                  "upstreams": [
+                    "127.0.0.1:19090"
+                  ]
+                },
+                "sha256": "64c96233c73da57ec3a8d5ee192373492ebb7fc085fe0ddd6d7c74406ecac875",
+                "size_bytes": 1157,
+                "snapshot_id": "config-0002",
+                "state": "present",
+                "uid": 0
+              },
+              "points": 25,
+              "ts_us": 1798107191094530
+            },
+            {
+              "incident_id": "inc-static-1798107191427460",
+              "revision": 3,
+              "candidate": "listen_port_changed",
+              "event_id": "evt-291a36047115c5bf104d",
+              "rule_id": "independent_evidence",
+              "weight": 25,
+              "reason": "候选入口 18081 返回 200 且正文匹配，入口 18080 同时失败",
+              "event_ts_us": 1798107193443364,
+              "event_kind": "probe.result",
+              "event_source": "probe",
+              "event_payload": {
+                "body_length": 14,
+                "body_match": true,
+                "body_preview": "linuxtrace-ok\n",
+                "business": false,
+                "cycle_us": 1798107193443364,
+                "detail": "",
+                "elapsed_ms": 2.876,
+                "error_kind": null,
+                "result": "ok",
+                "status_code": 200,
+                "target": "candidate",
+                "url": "http://127.0.0.1:18081/health"
+              },
+              "points": 25,
+              "ts_us": 1798107193443364
+            },
+            {
+              "incident_id": "inc-static-1798107191427460",
+              "revision": 3,
+              "candidate": "listen_port_changed",
+              "event_id": "evt-1a00fc32c6e3869fe63f",
+              "rule_id": "activation",
+              "weight": 20,
+              "reason": "重载后观察到新 Nginx 工作进程代际（workers_added=1）",
+              "event_ts_us": 1798107191427460,
+              "event_kind": "service.state",
+              "event_source": "state",
+              "event_payload": {
+                "active_state": "active",
+                "changed_fields": [
+                  "workers"
+                ],
+                "fragment_path": "/etc/systemd/system/lt-nginx.service",
+                "generation_changed": true,
+                "generation_id": "workers:499775:4889138",
+                "initial": false,
+                "main_pid": 483742,
+                "main_start_ticks": 4742009,
+                "previous_active_state": "active",
+                "previous_main_pid": 483742,
+                "previous_sub_state": "running",
+                "previous_worker_count": 1,
+                "service": "lt-nginx",
+                "sub_state": "running",
+                "unit": "lt-nginx.service",
+                "worker_count": 1,
+                "workers": [
+                  {
+                    "pid": 499775,
+                    "start_ticks": 4889138
+                  }
+                ],
+                "workers_added": [
+                  {
+                    "pid": 499775,
+                    "start_ticks": 4889138
+                  }
+                ],
+                "workers_removed": [
+                  {
+                    "pid": 499717,
+                    "start_ticks": 4888837
+                  }
+                ]
+              },
+              "points": 20,
+              "ts_us": 1798107191427460
+            },
+            {
+              "incident_id": "inc-static-1798107191427460",
+              "revision": 3,
+              "candidate": "listen_port_changed",
+              "event_id": "evt-805a937ac28cb3fde5b5",
+              "rule_id": "service_match",
+              "weight": 20,
+              "reason": "配置变更属于受影响服务 lt-nginx（显式服务匹配）",
+              "event_ts_us": 1798107191094530,
+              "event_kind": "config.changed",
+              "event_source": "inotify",
+              "event_payload": {
+                "changed_fields": [
+                  "content"
+                ],
+                "content_changed": true,
+                "error": null,
+                "gap": false,
+                "gid": 0,
+                "inotify_observed": true,
+                "metadata_changes": [
+                  "content"
+                ],
+                "mode": 420,
+                "mtime_us": 1798107190736797,
+                "occurred_unknown": false,
+                "path": "/etc/linuxtrace-lab/nginx.conf",
+                "previous_gid": 0,
+                "previous_id": "config-0001",
+                "previous_mode": 420,
+                "previous_semantics": {
+                  "lines": 37,
+                  "listen_ports": [
+                    18080
+                  ],
+                  "parsed": true,
+                  "upstreams": [
+                    "127.0.0.1:19090"
+                  ]
+                },
+                "previous_sha256": "6510872ca9c018bed6888bf2d27fdd9a27b62d7d9983573b505987240abe019b",
+                "previous_state": "present",
+                "previous_uid": 0,
+                "role": "config",
+                "semantic_diff": {
+                  "changed_fields": [
+                    "listen"
+                  ],
+                  "listen_after": [
+                    18081
+                  ],
+                  "listen_before": [
+                    18080
+                  ],
+                  "listen_changed": true,
+                  "semantic_changed": true,
+                  "upstream_after": [
+                    "127.0.0.1:19090"
+                  ],
+                  "upstream_before": [
+                    "127.0.0.1:19090"
+                  ],
+                  "upstream_changed": false
+                },
+                "semantics": {
+                  "lines": 37,
+                  "listen_ports": [
+                    18081
+                  ],
+                  "parsed": true,
+                  "upstreams": [
+                    "127.0.0.1:19090"
+                  ]
+                },
+                "sha256": "64c96233c73da57ec3a8d5ee192373492ebb7fc085fe0ddd6d7c74406ecac875",
+                "size_bytes": 1157,
+                "snapshot_id": "config-0002",
+                "state": "present",
+                "uid": 0
+              },
+              "points": 20,
+              "ts_us": 1798107191094530
+            },
+            {
+              "incident_id": "inc-static-1798107191427460",
+              "revision": 3,
+              "candidate": "listen_port_changed",
+              "event_id": "evt-805a937ac28cb3fde5b5",
+              "rule_id": "time_proximity",
+              "weight": 10,
+              "reason": "配置变更早于首次失败 0.33s（同一启动周期，阈值 30s）",
+              "event_ts_us": 1798107191094530,
+              "event_kind": "config.changed",
+              "event_source": "inotify",
+              "event_payload": {
+                "changed_fields": [
+                  "content"
+                ],
+                "content_changed": true,
+                "error": null,
+                "gap": false,
+                "gid": 0,
+                "inotify_observed": true,
+                "metadata_changes": [
+                  "content"
+                ],
+                "mode": 420,
+                "mtime_us": 1798107190736797,
+                "occurred_unknown": false,
+                "path": "/etc/linuxtrace-lab/nginx.conf",
+                "previous_gid": 0,
+                "previous_id": "config-0001",
+                "previous_mode": 420,
+                "previous_semantics": {
+                  "lines": 37,
+                  "listen_ports": [
+                    18080
+                  ],
+                  "parsed": true,
+                  "upstreams": [
+                    "127.0.0.1:19090"
+                  ]
+                },
+                "previous_sha256": "6510872ca9c018bed6888bf2d27fdd9a27b62d7d9983573b505987240abe019b",
+                "previous_state": "present",
+                "previous_uid": 0,
+                "role": "config",
+                "semantic_diff": {
+                  "changed_fields": [
+                    "listen"
+                  ],
+                  "listen_after": [
+                    18081
+                  ],
+                  "listen_before": [
+                    18080
+                  ],
+                  "listen_changed": true,
+                  "semantic_changed": true,
+                  "upstream_after": [
+                    "127.0.0.1:19090"
+                  ],
+                  "upstream_before": [
+                    "127.0.0.1:19090"
+                  ],
+                  "upstream_changed": false
+                },
+                "semantics": {
+                  "lines": 37,
+                  "listen_ports": [
+                    18081
+                  ],
+                  "parsed": true,
+                  "upstreams": [
+                    "127.0.0.1:19090"
+                  ]
+                },
+                "sha256": "64c96233c73da57ec3a8d5ee192373492ebb7fc085fe0ddd6d7c74406ecac875",
+                "size_bytes": 1157,
+                "snapshot_id": "config-0002",
+                "state": "present",
+                "uid": 0
+              },
+              "points": 10,
+              "ts_us": 1798107191094530
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "incident_id": "inc-entry-1798107191427460",
+      "domain": "business",
+      "target": "entry",
+      "kind": "entry_unavailable",
+      "title": "固定入口 /health 连续不可用",
+      "status": "resolved",
+      "opened_us": 1798107191427460,
+      "detected_us": 1798107192435327,
+      "resolved_us": 1798107196540051,
+      "revision": 3,
+      "summary": {
+        "candidate_count": 1,
+        "classification": "strong",
+        "detected_us": 1798107192435327,
+        "detection_delay_ms": 1007.867,
+        "fingerprint": "9fc10eeaa1246dd863dd916ee859ef3cdf7b7e6d1244a5984c08948ee3b503f2",
+        "first_failure_us": 1798107191427460,
+        "missing_sources": [],
+        "target_label": "固定入口 /health",
+        "top_candidate": "listen_port_changed",
+        "top_candidates": [
+          "listen_port_changed"
+        ],
+        "top_score": 100,
+        "top_tied": false
+      },
+      "candidates": [
+        {
+          "rank": 1,
+          "candidate": "listen_port_changed",
+          "score": 100,
+          "max_score": 100,
+          "classification": "strong",
+          "runtime_evidence": true,
+          "summary": "listen [18080] → [18081]；固定入口端口 18080 从监听集合移除，与入口不可用一致",
+          "counter_evidence": [],
+          "missing_evidence": [],
+          "reasons": [
+            {
+              "incident_id": "inc-entry-1798107191427460",
+              "revision": 3,
+              "candidate": "listen_port_changed",
+              "event_id": "evt-805a937ac28cb3fde5b5",
+              "rule_id": "field_match",
+              "weight": 25,
+              "reason": "listen 字段由 [18080] 变为 [18081]，固定入口端口 18080 被移除，与入口连接失败一致",
+              "event_ts_us": 1798107191094530,
+              "event_kind": "config.changed",
+              "event_source": "inotify",
+              "event_payload": {
+                "changed_fields": [
+                  "content"
+                ],
+                "content_changed": true,
+                "error": null,
+                "gap": false,
+                "gid": 0,
+                "inotify_observed": true,
+                "metadata_changes": [
+                  "content"
+                ],
+                "mode": 420,
+                "mtime_us": 1798107190736797,
+                "occurred_unknown": false,
+                "path": "/etc/linuxtrace-lab/nginx.conf",
+                "previous_gid": 0,
+                "previous_id": "config-0001",
+                "previous_mode": 420,
+                "previous_semantics": {
+                  "lines": 37,
+                  "listen_ports": [
+                    18080
+                  ],
+                  "parsed": true,
+                  "upstreams": [
+                    "127.0.0.1:19090"
+                  ]
+                },
+                "previous_sha256": "6510872ca9c018bed6888bf2d27fdd9a27b62d7d9983573b505987240abe019b",
+                "previous_state": "present",
+                "previous_uid": 0,
+                "role": "config",
+                "semantic_diff": {
+                  "changed_fields": [
+                    "listen"
+                  ],
+                  "listen_after": [
+                    18081
+                  ],
+                  "listen_before": [
+                    18080
+                  ],
+                  "listen_changed": true,
+                  "semantic_changed": true,
+                  "upstream_after": [
+                    "127.0.0.1:19090"
+                  ],
+                  "upstream_before": [
+                    "127.0.0.1:19090"
+                  ],
+                  "upstream_changed": false
+                },
+                "semantics": {
+                  "lines": 37,
+                  "listen_ports": [
+                    18081
+                  ],
+                  "parsed": true,
+                  "upstreams": [
+                    "127.0.0.1:19090"
+                  ]
+                },
+                "sha256": "64c96233c73da57ec3a8d5ee192373492ebb7fc085fe0ddd6d7c74406ecac875",
+                "size_bytes": 1157,
+                "snapshot_id": "config-0002",
+                "state": "present",
+                "uid": 0
+              },
+              "points": 25,
+              "ts_us": 1798107191094530
+            },
+            {
+              "incident_id": "inc-entry-1798107191427460",
+              "revision": 3,
+              "candidate": "listen_port_changed",
+              "event_id": "evt-291a36047115c5bf104d",
+              "rule_id": "independent_evidence",
+              "weight": 25,
+              "reason": "候选入口 18081 返回 200 且正文匹配，入口 18080 同时失败",
+              "event_ts_us": 1798107193443364,
+              "event_kind": "probe.result",
+              "event_source": "probe",
+              "event_payload": {
+                "body_length": 14,
+                "body_match": true,
+                "body_preview": "linuxtrace-ok\n",
+                "business": false,
+                "cycle_us": 1798107193443364,
+                "detail": "",
+                "elapsed_ms": 2.876,
+                "error_kind": null,
+                "result": "ok",
+                "status_code": 200,
+                "target": "candidate",
+                "url": "http://127.0.0.1:18081/health"
+              },
+              "points": 25,
+              "ts_us": 1798107193443364
+            },
+            {
+              "incident_id": "inc-entry-1798107191427460",
+              "revision": 3,
+              "candidate": "listen_port_changed",
+              "event_id": "evt-1a00fc32c6e3869fe63f",
+              "rule_id": "activation",
+              "weight": 20,
+              "reason": "重载后观察到新 Nginx 工作进程代际（workers_added=1）",
+              "event_ts_us": 1798107191427460,
+              "event_kind": "service.state",
+              "event_source": "state",
+              "event_payload": {
+                "active_state": "active",
+                "changed_fields": [
+                  "workers"
+                ],
+                "fragment_path": "/etc/systemd/system/lt-nginx.service",
+                "generation_changed": true,
+                "generation_id": "workers:499775:4889138",
+                "initial": false,
+                "main_pid": 483742,
+                "main_start_ticks": 4742009,
+                "previous_active_state": "active",
+                "previous_main_pid": 483742,
+                "previous_sub_state": "running",
+                "previous_worker_count": 1,
+                "service": "lt-nginx",
+                "sub_state": "running",
+                "unit": "lt-nginx.service",
+                "worker_count": 1,
+                "workers": [
+                  {
+                    "pid": 499775,
+                    "start_ticks": 4889138
+                  }
+                ],
+                "workers_added": [
+                  {
+                    "pid": 499775,
+                    "start_ticks": 4889138
+                  }
+                ],
+                "workers_removed": [
+                  {
+                    "pid": 499717,
+                    "start_ticks": 4888837
+                  }
+                ]
+              },
+              "points": 20,
+              "ts_us": 1798107191427460
+            },
+            {
+              "incident_id": "inc-entry-1798107191427460",
+              "revision": 3,
+              "candidate": "listen_port_changed",
+              "event_id": "evt-805a937ac28cb3fde5b5",
+              "rule_id": "service_match",
+              "weight": 20,
+              "reason": "配置变更属于受影响服务 lt-nginx（显式服务匹配）",
+              "event_ts_us": 1798107191094530,
+              "event_kind": "config.changed",
+              "event_source": "inotify",
+              "event_payload": {
+                "changed_fields": [
+                  "content"
+                ],
+                "content_changed": true,
+                "error": null,
+                "gap": false,
+                "gid": 0,
+                "inotify_observed": true,
+                "metadata_changes": [
+                  "content"
+                ],
+                "mode": 420,
+                "mtime_us": 1798107190736797,
+                "occurred_unknown": false,
+                "path": "/etc/linuxtrace-lab/nginx.conf",
+                "previous_gid": 0,
+                "previous_id": "config-0001",
+                "previous_mode": 420,
+                "previous_semantics": {
+                  "lines": 37,
+                  "listen_ports": [
+                    18080
+                  ],
+                  "parsed": true,
+                  "upstreams": [
+                    "127.0.0.1:19090"
+                  ]
+                },
+                "previous_sha256": "6510872ca9c018bed6888bf2d27fdd9a27b62d7d9983573b505987240abe019b",
+                "previous_state": "present",
+                "previous_uid": 0,
+                "role": "config",
+                "semantic_diff": {
+                  "changed_fields": [
+                    "listen"
+                  ],
+                  "listen_after": [
+                    18081
+                  ],
+                  "listen_before": [
+                    18080
+                  ],
+                  "listen_changed": true,
+                  "semantic_changed": true,
+                  "upstream_after": [
+                    "127.0.0.1:19090"
+                  ],
+                  "upstream_before": [
+                    "127.0.0.1:19090"
+                  ],
+                  "upstream_changed": false
+                },
+                "semantics": {
+                  "lines": 37,
+                  "listen_ports": [
+                    18081
+                  ],
+                  "parsed": true,
+                  "upstreams": [
+                    "127.0.0.1:19090"
+                  ]
+                },
+                "sha256": "64c96233c73da57ec3a8d5ee192373492ebb7fc085fe0ddd6d7c74406ecac875",
+                "size_bytes": 1157,
+                "snapshot_id": "config-0002",
+                "state": "present",
+                "uid": 0
+              },
+              "points": 20,
+              "ts_us": 1798107191094530
+            },
+            {
+              "incident_id": "inc-entry-1798107191427460",
+              "revision": 3,
+              "candidate": "listen_port_changed",
+              "event_id": "evt-805a937ac28cb3fde5b5",
+              "rule_id": "time_proximity",
+              "weight": 10,
+              "reason": "配置变更早于首次失败 0.33s（同一启动周期，阈值 30s）",
+              "event_ts_us": 1798107191094530,
+              "event_kind": "config.changed",
+              "event_source": "inotify",
+              "event_payload": {
+                "changed_fields": [
+                  "content"
+                ],
+                "content_changed": true,
+                "error": null,
+                "gap": false,
+                "gid": 0,
+                "inotify_observed": true,
+                "metadata_changes": [
+                  "content"
+                ],
+                "mode": 420,
+                "mtime_us": 1798107190736797,
+                "occurred_unknown": false,
+                "path": "/etc/linuxtrace-lab/nginx.conf",
+                "previous_gid": 0,
+                "previous_id": "config-0001",
+                "previous_mode": 420,
+                "previous_semantics": {
+                  "lines": 37,
+                  "listen_ports": [
+                    18080
+                  ],
+                  "parsed": true,
+                  "upstreams": [
+                    "127.0.0.1:19090"
+                  ]
+                },
+                "previous_sha256": "6510872ca9c018bed6888bf2d27fdd9a27b62d7d9983573b505987240abe019b",
+                "previous_state": "present",
+                "previous_uid": 0,
+                "role": "config",
+                "semantic_diff": {
+                  "changed_fields": [
+                    "listen"
+                  ],
+                  "listen_after": [
+                    18081
+                  ],
+                  "listen_before": [
+                    18080
+                  ],
+                  "listen_changed": true,
+                  "semantic_changed": true,
+                  "upstream_after": [
+                    "127.0.0.1:19090"
+                  ],
+                  "upstream_before": [
+                    "127.0.0.1:19090"
+                  ],
+                  "upstream_changed": false
+                },
+                "semantics": {
+                  "lines": 37,
+                  "listen_ports": [
+                    18081
+                  ],
+                  "parsed": true,
+                  "upstreams": [
+                    "127.0.0.1:19090"
+                  ]
+                },
+                "sha256": "64c96233c73da57ec3a8d5ee192373492ebb7fc085fe0ddd6d7c74406ecac875",
+                "size_bytes": 1157,
+                "snapshot_id": "config-0002",
+                "state": "present",
+                "uid": 0
+              },
+              "points": 10,
+              "ts_us": 1798107191094530
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "direct_checks": [
+    {
+      "ts_us": 1798107189644111,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.759,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798107189645038,
+      "target": "backend",
+      "url": "http://127.0.0.1:19090/health",
+      "business": false,
+      "status_code": 200,
+      "elapsed_ms": 0.905,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798107190693958,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 1.89,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798107190694637,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.653,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798107190695709,
+      "target": "backend",
+      "url": "http://127.0.0.1:19090/health",
+      "business": false,
+      "status_code": 200,
+      "elapsed_ms": 1.049,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798107193835402,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": null,
+      "elapsed_ms": 0.234,
+      "result": "conn_refused",
+      "body_match": false,
+      "error_kind": "connection_refused",
+      "detail": "[Errno 111] Connection refused",
+      "body_preview": "",
+      "body_length": 0
+    },
+    {
+      "ts_us": 1798107193837227,
+      "target": "candidate",
+      "url": "http://127.0.0.1:18081/health",
+      "business": false,
+      "status_code": 200,
+      "elapsed_ms": 1.797,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798107193838004,
+      "target": "backend",
+      "url": "http://127.0.0.1:19090/health",
+      "business": false,
+      "status_code": 200,
+      "elapsed_ms": 0.749,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798107196703712,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 1.942,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798107196705222,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 1.479,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798107196705757,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.511,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798107196707463,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 1.686,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798107196708172,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.677,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798107196752849,
+      "target": "backend",
+      "url": "http://127.0.0.1:19090/health",
+      "business": false,
+      "status_code": 200,
+      "elapsed_ms": 1.097,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798107196795679,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 1.911,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798107196796284,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.578,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798107196805461,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.77,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798107196807703,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 1.963,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798107196808334,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.606,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798107196809327,
+      "target": "backend",
+      "url": "http://127.0.0.1:19090/health",
+      "business": false,
+      "status_code": 200,
+      "elapsed_ms": 0.969,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    }
+  ],
+  "config_state": "applied",
+  "config_state_label": "磁盘配置与已生效运行版本一致",
+  "disk": {
+    "snapshot_id": "config-0003",
+    "sha256": "6510872ca9c018bed6888bf2d27fdd9a27b62d7d9983573b505987240abe019b",
+    "short_sha": "6510872ca9c0",
+    "ts_us": 1798107194275910,
+    "ts_local": "2026-12-24 18:13:14",
+    "state": "present",
+    "mode": 420,
+    "uid": 0,
+    "gid": 0,
+    "size_bytes": 1157
+  },
+  "running": {
+    "sha256": "6510872ca9c018bed6888bf2d27fdd9a27b62d7d9983573b505987240abe019b",
+    "short_sha": "6510872ca9c0",
+    "snapshot_id": "config-0003",
+    "source": "applied_reload",
+    "reload": {
+      "action_id": "act-20261224-101313-gzwj",
+      "ts_us": 1798107193940144,
+      "ts_local": "2026-12-24 18:13:13"
+    }
+  },
+  "business": {
+    "entry_ok": true,
+    "static_ok": true,
+    "backend_ok": true,
+    "candidate_ok": false
+  },
+  "latest_probes": {
+    "entry": {
+      "ts_us": 1798107196540051,
+      "service": "lt-nginx",
+      "target": "entry",
+      "status_code": 200,
+      "elapsed_ms": 4.125,
+      "result": "ok",
+      "body_match": 1,
+      "error_kind": null,
+      "detail": "",
+      "ts_iso": "2026-12-24T10:13:16.540Z",
+      "ts_local": "2026-12-24 18:13:16"
+    },
+    "static": {
+      "ts_us": 1798107196540051,
+      "service": "lt-nginx",
+      "target": "static",
+      "status_code": 200,
+      "elapsed_ms": 2.075,
+      "result": "ok",
+      "body_match": 1,
+      "error_kind": null,
+      "detail": "",
+      "ts_iso": "2026-12-24T10:13:16.540Z",
+      "ts_local": "2026-12-24 18:13:16"
+    },
+    "candidate": {
+      "ts_us": 1798107196540051,
+      "service": "lt-nginx",
+      "target": "candidate",
+      "status_code": null,
+      "elapsed_ms": 0.781,
+      "result": "conn_refused",
+      "body_match": 0,
+      "error_kind": "connection_refused",
+      "detail": "[Errno 111] Connection refused",
+      "ts_iso": "2026-12-24T10:13:16.540Z",
+      "ts_local": "2026-12-24 18:13:16"
+    },
+    "backend": {
+      "ts_us": 1798107196540051,
+      "service": "lt-backend",
+      "target": "backend",
+      "status_code": 200,
+      "elapsed_ms": 2.191,
+      "result": "ok",
+      "body_match": 1,
+      "error_kind": null,
+      "detail": "",
+      "ts_iso": "2026-12-24T10:13:16.540Z",
+      "ts_local": "2026-12-24 18:13:16"
+    }
+  },
+  "collector": {
+    "heartbeat": {
+      "present": true,
+      "age_ms": 108.7,
+      "stale": false,
+      "stale_after_ms": 3000,
+      "pid": 499741,
+      "cycles": 8,
+      "last_cycle_us": 1798107196540051,
+      "boot_id": "7620e41c-5dfa-47e8-95a3-29e4d2a60d01",
+      "inotify": true,
+      "tails": {
+        "audit": true,
+        "bpf": true,
+        "journal": true,
+        "nginx_error": true
+      }
+    },
+    "sources": {
+      "audit": {
+        "configured": true,
+        "cursor_present": true,
+        "healthy": true,
+        "tail_active": true,
+        "last_poll_us": 1798107196742576,
+        "last_poll_age_ms": 108.7
+      },
+      "nginx_error": {
+        "configured": true,
+        "cursor_present": true,
+        "healthy": true,
+        "tail_active": true,
+        "last_poll_us": 1798107196742576,
+        "last_poll_age_ms": 108.7
+      },
+      "journal": {
+        "configured": true,
+        "cursor_present": true,
+        "healthy": true,
+        "tail_active": true,
+        "last_poll_us": 1798107196742576,
+        "last_poll_age_ms": 108.7
+      },
+      "bpf": {
+        "configured": true,
+        "cursor_present": true,
+        "healthy": true,
+        "tail_active": true,
+        "last_poll_us": 1798107196742576,
+        "last_poll_age_ms": 108.7
+      },
+      "inotify": {
+        "configured": true,
+        "active": true,
+        "healthy": true
+      }
+    },
+    "gaps": {
+      "count": 0,
+      "last_gap_us": null,
+      "last_gap": null
+    }
+  },
+  "cleanup": {
+    "ok": true,
+    "steps": [
+      "killed port holder if owned",
+      "backend healthy",
+      "nginx healthy during cleanup",
+      "bpf service ensured active",
+      "static 0644 healthy",
+      "config already baseline",
+      "healthy + incidents resolved"
+    ],
+    "errors": []
+  }
+}

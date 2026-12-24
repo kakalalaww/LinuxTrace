@@ -228,4 +228,4 @@ event_id = sha1(boot_id|source|source_id) 截断的稳定 ID；UNIQUE(boot_id, s
 - 新增候选 nginx_stopped（S15：仅停 lt-nginx，服务 inactive + 18080 closed + entry/static 故障 + 后端直连健康 → 100 strong）与 static_content_changed（S16：check.txt 内容篡改，200 但 body_mismatch，无需重载 → 100 strong；guarded static restore 恢复内容后 resolved）；旧 14 场景 + 新 2 场景 = S01–S16；规则版本升至 v2（权重不变），旧 R1/R2 artifacts 保持 v1。
 - 证据语义：static-only 变更不再要求 bpf 来源；场景证据对象归一化 points/ts_us；cleanup_default 可在异常中止后重启 nginx/bpf、按 static 快照恢复被篡改内容；collector 启动检测 boot_id 变化，旧 boot 仍 open 的 incident 标记 resolved 但 summary.resolved_by=boot_changed / resolution_confirmed=false，并发 collector.boot_changed，避免“重启=已恢复”的假象。
 - eBPF loader 增加 out + ".heartbeat"（每次 ≥0.5s，优雅退出 unlink）；collector tails.bpf 要求心跳新鲜 ≤2.5s，停止 bpf 后 API healthy=false、恢复后 true（实测）。
-- 完整问题表（G1–G9）、真实 S15/S16 首跑/失败与修复、长稳证据、整机重启实测见 [UPGRADE3.md](development/UPGRADE3.md)；R3/R4/R5 结果分别见 EXPERIMENTS 第 11/12/13 节（当前为 v1.10.0 R5，rule v3）。
+- 完整问题表（G1–G9）、真实 S15/S16 首跑/失败与修复、长稳证据、整机重启实测见 [UPGRADE3.md](development/UPGRADE3.md)；R3/R4/R5/R6 结果分别见 EXPERIMENTS 第 11/12/13/14 节（当前为 v1.11.0 R6，rule v3）。

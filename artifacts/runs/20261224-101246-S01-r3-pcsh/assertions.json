@@ -1,0 +1,50 @@
+[
+  {
+    "name": "baseline_before_action",
+    "ok": true,
+    "expected": true,
+    "actual": true,
+    "detail": ""
+  },
+  {
+    "name": "no_duplicate_config_version",
+    "ok": true,
+    "expected": {
+      "count": 1,
+      "latest": "config-0001"
+    },
+    "actual": {
+      "count": 1,
+      "latest": "config-0001"
+    },
+    "detail": ""
+  },
+  {
+    "name": "no_new_config_changed_event",
+    "ok": true,
+    "expected": 0,
+    "actual": 0,
+    "detail": ""
+  },
+  {
+    "name": "entry_healthy_after_rewrite",
+    "ok": true,
+    "expected": "ok",
+    "actual": "ok",
+    "detail": ""
+  },
+  {
+    "name": "no_incident_opened",
+    "ok": true,
+    "expected": 0,
+    "actual": 0,
+    "detail": ""
+  },
+  {
+    "name": "cleanup_ok",
+    "ok": true,
+    "expected": true,
+    "actual": true,
+    "detail": ""
+  }
+]

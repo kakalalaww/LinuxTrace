@@ -1,0 +1,9 @@
+[2026-12-24T10:16:17.793Z] === ensure baseline for S10 ===
+[2026-12-24T10:16:17.802Z] CMD ensure backend active rc=0 argv=['systemctl', 'start', 'lt-backend.service']
+[2026-12-24T10:16:18.894Z] baseline ready: snapshot=config-0001 sha=6510872ca9c0 worker_gen=workers:502581:4907639 t_start=1798107378894023
+[2026-12-24T10:16:18.941Z] wrote config content sha=64c96233c73d mode=0644 atomic replace
+[2026-12-24T10:16:19.345Z] unlinked config (delete phase)
+[2026-12-24T10:16:21.038Z] wrote config content sha=6510872ca9c0 mode=0644 atomic replace
+[2026-12-24T10:16:21.445Z] wrote config content sha=64c96233c73d mode=0644 atomic replace
+[2026-12-24T10:16:23.438Z] CMD systemctl start linuxtrace-bpf.service rc=0 argv=['systemctl', 'start', 'linuxtrace-bpf.service']
+[2026-12-24T10:16:23.849Z] cleanup result ok=True errors=[]

@@ -1,0 +1,2 @@
+run_id,case_id,repeat,mode,seed,commit,rule_version,expected,observed,top1,alert_ms,recover_ms,result,cleanup,assertions_pass,assertions_fail
+20261224-101246-S01-r3-pcsh,S01,3,lab,323506,e19a7b4,v3,不生成重复内容版本，不报业务故障,,,,,pass,ok,6,0

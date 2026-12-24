@@ -17,6 +17,7 @@
 
 ### Tests
 - 本地离线 126 → 129 tests；coverage 53%（5,059 statements / 2,388 missed）；ruff、mypy 31 files 通过。
+- 真 VM：root 129 tests OK、smoke 11/11、六服务 active；R6（commit e19a7b4，rule v3）48/48 run、873/873 断言、48/48 cleanup；回放 48 runs/2,580 events、33/33 候选/分数对、51 候选证据契约、192 项变质检查全过。
 
 ## [1.10.0] - 2026-12-24
 

@@ -1,0 +1,9 @@
+{
+  "case": "S03",
+  "repeat": 2,
+  "run_id": "20261224-101316-S03-r2-zx34",
+  "name": "listen_switch_success",
+  "intent": "成功切换端口",
+  "expected": "原入口失败，新入口正常，端口迁移排首位",
+  "note": "standard answer — used only by acceptance assertions, never passed to analyzer"
+}
