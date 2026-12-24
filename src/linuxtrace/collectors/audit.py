@@ -116,6 +116,22 @@ def _normalise_group(g: dict, audit_key: str) -> dict | None:
     return payload
 
 
+def _find_path_by_inode(path: str, inode: int) -> str | None:
+    """Find a rotated sibling (audit.log.1...) that still owns the old inode."""
+    directory = os.path.dirname(path) or "."
+    try:
+        with os.scandir(directory) as entries:
+            for entry in entries:
+                try:
+                    if entry.stat(follow_symlinks=False).st_ino == inode:
+                        return entry.path
+                except OSError:
+                    continue
+    except OSError:
+        pass
+    return None
+
+
 class AuditTail:
     def __init__(self, cfg: dict, store: Store, boot: str | None = None):
         self.cfg = cfg; self.store = store; self.boot = boot or boot_id()
@@ -141,28 +157,50 @@ class AuditTail:
                 self.store.set_checkpoint("audit", self.checkpoint, now)
             return []
         offset = int(cp.get("offset", 0)); rotations = int(cp.get("rotations", 0))
-        if cp.get("inode") != inode or size < offset:
-            offset = 0; rotations += 1; self.carry = b""
-        if size <= offset:
-            if cp.get("inode") != inode:
-                self.checkpoint = {"inode": inode, "offset": offset, "rotations": rotations}
-                with self.store.conn:
-                    self.store.set_checkpoint("audit", self.checkpoint, now)
+        inode_changed = cp.get("inode") != inode
+        truncated = size < offset
+        if inode_changed or truncated:
+            if inode_changed:
+                # auditd renames audit.log -> audit.log.1 and creates a new file.
+                # Drain the unread remainder of the old inode before switching;
+                # otherwise an event written just before rotation is lost forever.
+                old_path = _find_path_by_inode(self.path, int(cp.get("inode", -1)))
+                if old_path:
+                    try:
+                        with open(old_path, "rb") as oldf:
+                            oldf.seek(offset)
+                            self.carry += oldf.read()
+                    except OSError:
+                        pass
+            elif truncated:
+                # copytruncate cannot be drained (old bytes are gone); do not splice
+                # an old partial line into the rewritten file.
+                self.carry = b""
+            offset = 0; rotations += 1
+        if size <= offset and not inode_changed and not truncated:
             return []
         try:
-            with open(self.path, "rb") as f:
-                f.seek(offset)
-                chunk = f.read(2 * 1024 * 1024)
+            chunk = b""
+            if size > offset:
+                with open(self.path, "rb") as f:
+                    f.seek(offset)
+                    chunk = f.read(2 * 1024 * 1024)
         except OSError:
             return []
         data = self.carry + chunk
         last_nl = data.rfind(b"\n")
         if last_nl == -1:
             self.carry = data
+            self.checkpoint = {"inode": inode, "offset": offset + len(chunk), "rotations": rotations}
+            with self.store.conn:
+                self.store.set_checkpoint("audit", self.checkpoint, now)
             return []
         consumed = data[:last_nl + 1]
         self.carry = data[last_nl + 1:]
-        new_offset = offset + len(chunk) - len(self.carry)
+        # Checkpoint is the number of bytes read from the new file (carry bytes
+        # may sit before them in memory); otherwise a partial line is re-read
+        # and concatenated with itself on the next poll.
+        new_offset = offset + len(chunk)
         lines = consumed.decode("utf-8", "replace").splitlines()
         # include pending incomplete groups from the previous poll
         groups = parse_audit_lines(lines)
@@ -176,13 +214,16 @@ class AuditTail:
         self.pending_groups = {}
         out: list[dict] = []
         for serial, g in merged.items():
+            has_sc = any(r["type"] in ("SYSCALL", "SECCOMP") for r in g["records"])
+            has_path = any(r["type"] == "PATH" for r in g["records"])
+            keyed = any(self.key in (r["fields"].get("key") or "") for r in g["records"])
+            if has_sc and keyed and not has_path:
+                # PATH records can arrive in a later read; do not emit a partial
+                # event without paths, and never drop the held group across polls.
+                self.pending_groups[serial] = g
+                continue
             payload = _normalise_group(g, self.key)
             if payload is None:
-                # If the group looks like a keyed event missing its PATH record, hold it.
-                has_sc = any(r["type"] == "SYSCALL" for r in g["records"])
-                has_path = any(r["type"] == "PATH" for r in g["records"])
-                if has_sc and not has_path and (any(self.key in (r["fields"].get("key") or "") for r in g["records"])):
-                    self.pending_groups[serial] = g
                 continue
             source_id = f"audit:{serial}"
             ev = {

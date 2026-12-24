@@ -12,13 +12,15 @@
 - 迟到日志/探针在检测之后到达可真正修订候选分数与证据（未关闭 incident 的观察窗口）；`late_event_seconds` 首次被使用。
 - `runtime_evidence` 由实际 activation/independent 证据推导，不再在未观察到运行证据时先置真；`independent_evidence` 与 `field_match` 复用同一个失败 probe 的问题已消除（backend_stopped 绑定状态事件；static 无日志时使用健康入口反证，均缺失则记为 missing 不加分）。
 - Web 服务拒绝非本机 Host 头（阻断浏览器 DNS rebinding 读取本机 API），并设置 15s 处理超时避免慢连接长期占线程。
+- `AuditTail` 处理 auditd 轮转：切换新 inode 前先读完旧 inode 的未读尾部（audit.log → audit.log.1），避免恰好在轮转瞬间写入的 Audit 身份事件丢失；checkpoint 改为“已读字节”而不是“已消费完整行”，修复半行被重复拼接；带 key 但尚未收到 PATH 的组保持 pending，不再发出缺路径的半组。
 
 ### Added
 - `scripts/verify_runs.py` 增加逐候选的证据契约审计：分值加和、分类/runtime 一致、reason/counter 事件存在、business field_match 不晚于 opened、field_match 与 independent_evidence 不共用事件。
 - 新增 `tests/test_engine_semantics.py`（因果截止、迟到证据修订 revision、非复用证据、runtime 真实性）与 Host 头回归测试。
+- 新增 Audit 轮转清空旧 inode 尾部、半行重读不重复两项回归测试。
 
 ### Tests
-- 本地离线 118 → 124 tests；coverage 52%（5,002 statements / 2,384 missed）；ruff、mypy 31 files 通过。
+- 本地离线 118 → 126 tests；coverage 53%（5,031 statements / 2,383 missed）；ruff、mypy 31 files 通过。
 
 ## [1.9.2] - 2026-12-24
 

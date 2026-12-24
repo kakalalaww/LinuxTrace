@@ -10,6 +10,7 @@ lines (and without spawning journalctl).
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -63,6 +64,37 @@ class TailResumeTests(unittest.TestCase):
         self.assertEqual([e["payload"]["audit_serial"] for e in evs2], [204])
         total = self.store.conn.execute("SELECT COUNT(*) FROM events WHERE source='audit'").fetchone()[0]
         self.assertEqual(total, 2)
+
+    def test_audit_tail_drains_old_inode_before_rotation(self):
+        p = self.cfg["paths"]["audit_log"]
+        Path(p).write_text(_audit_group("1798004001", 201), encoding="utf-8")
+        tail = AuditTail(self.cfg, self.store, boot="b-test")
+        self.assertEqual(tail.poll(now=1000), [])
+        with open(p, "a", encoding="utf-8") as f:
+            f.write(_audit_group("1798004010", 202))
+        os.replace(p, p + ".1")
+        Path(p).write_text(_audit_group("1798004020", 203), encoding="utf-8")
+        evs = tail.poll(now=2000)
+        self.assertEqual([e["payload"]["audit_serial"] for e in evs], [202, 203])
+        self.assertEqual(tail.checkpoint["rotations"], 1)
+        self.assertEqual(tail.checkpoint["inode"], os.stat(p).st_ino)
+        self.assertEqual(tail.poll(now=3000), [])
+
+    def test_audit_tail_partial_line_is_not_read_twice(self):
+        p = self.cfg["paths"]["audit_log"]
+        Path(p).write_text(_audit_group("1798004001", 201), encoding="utf-8")
+        tail = AuditTail(self.cfg, self.store, boot="b-test")
+        self.assertEqual(tail.poll(now=1000), [])
+        group = _audit_group("1798004020", 204).encode()
+        half = group.index(b"\n") // 2  # split inside the first (SYSCALL) record
+        with open(p, "ab") as f:
+            f.write(group[:half])
+        self.assertEqual(tail.poll(now=2000), [])
+        with open(p, "ab") as f:
+            f.write(group[half:])
+        evs = tail.poll(now=3000)
+        self.assertEqual([e["payload"]["audit_serial"] for e in evs], [204])
+        self.assertEqual(tail.poll(now=4000), [])
 
     def test_nginx_error_tail_resumes_without_replay(self):
         p = self.cfg["paths"]["error_log"]

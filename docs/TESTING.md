@@ -4,7 +4,7 @@ LinuxTrace uses four verification layers. Each layer has a defined purpose and a
 
 | Layer | Command / CI job | Current result | Covers | Does not cover |
 |---|---|---|---|---|
-| Offline unit and contract tests | `make test`; CI `offline-checks` | **124 tests** (122 pass + 2 root/bpf skips on WSL; root pass on VM) | parsers, rule engine v3 (causal cutoff, evidence horizon, independent evidence), cross-boot replay/overview history, snapshots, restore guards, storage/prune, API contracts, replay engine, evidence-contract audit, CLI, journal tail, timeutil, worker-generation state, static frontend contract, Host allowlist | live nginx/auditd/eBPF behaviour; JS runtime |
+| Offline unit and contract tests | `make test`; CI `offline-checks` | **126 tests** (124 pass + 2 root/bpf skips on WSL; root pass on VM) | parsers, rule engine v3 (causal cutoff, evidence horizon, independent evidence), cross-boot replay/overview history, snapshots, restore guards, storage/prune, API contracts, replay engine, evidence-contract audit, CLI, journal tail, timeutil, worker-generation state, static frontend contract, Host allowlist | live nginx/auditd/eBPF behaviour; JS runtime |
 | Browser E2E | `make e2e`; CI `ui-e2e` | **67 checks × Chromium and Firefox**, 0 failures, 0 console/page/API errors | five views, full-history search, hash routing, revisions, JSON downloads, replay playback, related-incident links, zero-candidate state, responsive 390px, all-view accessibility and WCAG AA contrast, local fonts | live collector/services; WebKit; pixel-diff visual regression; full axe ruleset |
 | VM acceptance and recorded replay gate | `sudo make acceptance REPEAT=3`; `make replay-check`; CI `offline-checks` | R4 (v1.9.2, commit 7a526b4): 48/48 runs, 873/873 assertions, cleanup 48/48, reboot test 1 (R3 historical); replay gate: 48 runs, 2,570 events, 33/33 recorded candidate pairs reproduced | real auditd/inotify/nginx/eBPF/service/audit trails and recovery; recorded conclusions re-checked in CI | replay does not prove live collection or recovery; live acceptance needs the lab VM, not GitHub-hosted runners |
 | Static checks and packaging | ruff, mypy, syntax checks, repo-check, build, release workflow | ruff clean; mypy 31 files with zero module exemptions; wheel/sdist include static assets and fonts; Release workflow publishes on tags | lint, types, syntax, repository integrity, packaging, release automation | SAST/DAST, SBOM, provenance, performance regression |
@@ -13,7 +13,7 @@ LinuxTrace uses four verification layers. Each layer has a defined purpose and a
 
 ~~~bash
 pip install -e ".[dev]"
-make test          # 124 tests; two root/bpf-dependent tests skip when non-root
+make test          # 126 tests; two root/bpf-dependent tests skip when non-root
 make lint          # ruff (E/F/I baseline)
 make typecheck     # mypy; full package, zero module exemptions
 make syntax        # compileall, bash -n, node --check
@@ -30,7 +30,7 @@ Test count by area:
 - Snapshots, restore, pruning: `test_config_snapshots.py`, `test_restore_guards.py`, `test_prune.py`
 - API, CLI, frontend contract: `test_api_cli.py`, `test_cli_commands.py`, `test_web_security.py`, `test_web_ui.py`
 
-Coverage on the non-root WSL environment is **52%** (5,002 statements, 2,384 missed), above the **50%** threshold enforced by CI and `make coverage`. See [COVERAGE.md](COVERAGE.md).
+Coverage on the non-root WSL environment is **53%** (5,031 statements, 2,383 missed), above the **50%** threshold enforced by CI and `make coverage`. See [COVERAGE.md](COVERAGE.md).
 
 ## Browser E2E
 
@@ -74,7 +74,7 @@ R4 is the current recorded acceptance baseline: v1.9.2, commit `7a526b4`, 48 run
 
 `.github/workflows/ci.yml` runs on every push and pull request:
 
-1. `offline-checks` — ruff, mypy, syntax checks, 124 tests with coverage gate 50%, R5 replay/evidence-contract gate, repository integrity, wheel/sdist build and static-asset verification.
+1. `offline-checks` — ruff, mypy, syntax checks, 126 tests with coverage gate 50%, R5 replay/evidence-contract gate, repository integrity, wheel/sdist build and static-asset verification.
 2. `ui-e2e` — Chromium and Firefox E2E against the fixture; uploads screenshots and reports.
 3. `bpf-object-build` — clang compiles the eBPF object (compile check only).
 
