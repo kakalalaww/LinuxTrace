@@ -1,0 +1,9 @@
+{
+  "case": "S05",
+  "repeat": 3,
+  "run_id": "20261224-045014-S05-r3-2y7a",
+  "name": "bind_conflict_reload",
+  "intent": "备用端口被占用后尝试重载",
+  "expected": "绑定失败证据，旧服务继续运行，发布失败单列",
+  "note": "standard answer — used only by acceptance assertions, never passed to analyzer"
+}

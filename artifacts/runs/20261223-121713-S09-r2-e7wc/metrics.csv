@@ -1,2 +1,0 @@
-run_id,case_id,repeat,mode,seed,commit,rule_version,expected,observed,top1,alert_ms,recover_ms,result,cleanup,assertions_pass,assertions_fail
-20261223-121713-S09-r2-e7wc,S09,2,lab,207814,a3f1500,v2,不把最近无关修改列为主因,backend_stopped,1,1006.9,4103.05,pass,ok,20,0

@@ -1,0 +1,11 @@
+[2026-12-24T04:53:21.520Z] === ensure baseline for S13 ===
+[2026-12-24T04:53:21.528Z] CMD ensure backend active rc=0 argv=['systemctl', 'start', 'lt-backend.service']
+[2026-12-24T04:53:22.422Z] baseline ready: snapshot=config-0001 sha=6510872ca9c0 worker_gen=workers:316688:2970039 t_start=1798088002422753
+[2026-12-24T04:53:22.472Z] wrote config content sha=64c96233c73d mode=0644 atomic replace
+[2026-12-24T04:53:22.884Z] action check rc=0 ok=True action_id=act-20261224-045322-qrue
+[2026-12-24T04:53:22.906Z] action reload rc=0 ok=True action_id=act-20261224-045322-724r
+[2026-12-24T04:53:27.515Z] wrote config content sha=785cd28886d4 mode=0644 atomic replace
+[2026-12-24T04:53:28.021Z] S13 invalid restore result stage=blocked ok=False action=restore-20261224-045327-5n3n
+[2026-12-24T04:53:28.207Z] CMD systemctl start linuxtrace-bpf.service rc=0 argv=['systemctl', 'start', 'linuxtrace-bpf.service']
+[2026-12-24T04:53:28.346Z] cleanup restore stage=applied ok=True action=restore-20261224-045328-6m6j
+[2026-12-24T04:53:28.675Z] cleanup result ok=True errors=[]

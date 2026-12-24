@@ -1,0 +1,9 @@
+{
+  "case": "S15",
+  "repeat": 1,
+  "run_id": "20261224-045408-S15-r1-gtz9",
+  "name": "nginx_service_stopped",
+  "intent": "仅停止独立 Nginx 服务本身",
+  "expected": "服务 inactive + 端口关闭 + 入口/静态失败，后端直连健康，定位 nginx_stopped 100；重启后恢复",
+  "note": "standard answer — used only by acceptance assertions, never passed to analyzer"
+}

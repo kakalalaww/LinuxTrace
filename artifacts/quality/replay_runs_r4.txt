@@ -1,0 +1,51 @@
+PASS  20261224-044836-S01-r1-rghk  events=25  replayed_incidents=0  recorded_tops=0  matched=0
+PASS  20261224-044840-S01-r2-ehce  events=26  replayed_incidents=0  recorded_tops=0  matched=0
+PASS  20261224-044845-S01-r3-xubp  events=25  replayed_incidents=0  recorded_tops=0  matched=0
+PASS  20261224-044850-S02-r1-jaw3  events=40  replayed_incidents=0  recorded_tops=0  matched=0
+PASS  20261224-044856-S02-r2-ssz5  events=40  replayed_incidents=0  recorded_tops=0  matched=0
+PASS  20261224-044901-S02-r3-q4w8  events=40  replayed_incidents=0  recorded_tops=0  matched=0
+PASS  20261224-044906-S03-r1-f48r  events=60  replayed_incidents=2  recorded_tops=1  matched=1
+PASS  20261224-044914-S03-r2-rtck  events=59  replayed_incidents=2  recorded_tops=1  matched=1
+PASS  20261224-044923-S03-r3-h3tj  events=60  replayed_incidents=2  recorded_tops=1  matched=1
+PASS  20261224-044931-S04-r1-yyat  events=43  replayed_incidents=1  recorded_tops=0  matched=0
+PASS  20261224-044936-S04-r2-whkf  events=43  replayed_incidents=1  recorded_tops=0  matched=0
+PASS  20261224-044942-S04-r3-uhr6  events=43  replayed_incidents=1  recorded_tops=0  matched=0
+PASS  20261224-044947-S05-r1-3m7j  events=89  replayed_incidents=1  recorded_tops=0  matched=0
+PASS  20261224-045001-S05-r2-v7tz  events=88  replayed_incidents=1  recorded_tops=0  matched=0
+PASS  20261224-045014-S05-r3-2y7a  events=88  replayed_incidents=1  recorded_tops=0  matched=0
+PASS  20261224-045027-S06-r1-y4ej  events=61  replayed_incidents=1  recorded_tops=1  matched=1
+PASS  20261224-045035-S06-r2-mw2r  events=62  replayed_incidents=1  recorded_tops=1  matched=1
+PASS  20261224-045044-S06-r3-vh2x  events=61  replayed_incidents=1  recorded_tops=1  matched=1
+PASS  20261224-045052-S07-r1-fvub  events=47  replayed_incidents=1  recorded_tops=1  matched=1
+PASS  20261224-045100-S07-r2-ddvk  events=48  replayed_incidents=1  recorded_tops=1  matched=1
+PASS  20261224-045108-S07-r3-psp2  events=48  replayed_incidents=1  recorded_tops=1  matched=1
+PASS  20261224-045116-S08-r1-eu3y  events=50  replayed_incidents=1  recorded_tops=1  matched=1
+PASS  20261224-045124-S08-r2-8vq7  events=51  replayed_incidents=1  recorded_tops=1  matched=1
+PASS  20261224-045133-S08-r3-qhzn  events=51  replayed_incidents=1  recorded_tops=1  matched=1
+PASS  20261224-045141-S09-r1-raqf  events=65  replayed_incidents=1  recorded_tops=2  matched=2
+PASS  20261224-045150-S09-r2-fvp7  events=65  replayed_incidents=1  recorded_tops=2  matched=2
+PASS  20261224-045158-S09-r3-yjt8  events=65  replayed_incidents=1  recorded_tops=2  matched=2
+PASS  20261224-045207-S10-r1-zq9d  events=54  replayed_incidents=0  recorded_tops=0  matched=0
+PASS  20261224-045214-S10-r2-mv3p  events=54  replayed_incidents=0  recorded_tops=0  matched=0
+PASS  20261224-045220-S10-r3-udz5  events=54  replayed_incidents=0  recorded_tops=0  matched=0
+PASS  20261224-045227-S11-r1-w7ex  events=46  replayed_incidents=0  recorded_tops=0  matched=0
+PASS  20261224-045237-S11-r2-e9rq  events=46  replayed_incidents=0  recorded_tops=0  matched=0
+PASS  20261224-045247-S11-r3-tkd9  events=46  replayed_incidents=0  recorded_tops=0  matched=0
+PASS  20261224-045258-S12-r1-549v  events=33  replayed_incidents=2  recorded_tops=1  matched=1  [S12 fixture]
+PASS  20261224-045300-S12-r2-dqpn  events=33  replayed_incidents=2  recorded_tops=1  matched=1  [S12 fixture]
+PASS  20261224-045302-S12-r3-u595  events=33  replayed_incidents=2  recorded_tops=1  matched=1  [S12 fixture]
+PASS  20261224-045304-S13-r1-qdfm  events=80  replayed_incidents=2  recorded_tops=0  matched=0
+PASS  20261224-045312-S13-r2-fu68  events=80  replayed_incidents=2  recorded_tops=0  matched=0
+PASS  20261224-045320-S13-r3-fct4  events=80  replayed_incidents=2  recorded_tops=0  matched=0
+PASS  20261224-045328-S14-r1-h9gv  events=73  replayed_incidents=1  recorded_tops=1  matched=1
+PASS  20261224-045342-S14-r2-uzf4  events=73  replayed_incidents=1  recorded_tops=1  matched=1
+PASS  20261224-045355-S14-r3-f555  events=73  replayed_incidents=1  recorded_tops=1  matched=1
+PASS  20261224-045408-S15-r1-gtz9  events=42  replayed_incidents=2  recorded_tops=2  matched=2
+PASS  20261224-045417-S15-r2-96ef  events=43  replayed_incidents=2  recorded_tops=2  matched=2
+PASS  20261224-045425-S15-r3-sdcw  events=42  replayed_incidents=2  recorded_tops=2  matched=2
+PASS  20261224-045434-S16-r1-sep3  events=47  replayed_incidents=1  recorded_tops=1  matched=1
+PASS  20261224-045442-S16-r2-9cp3  events=48  replayed_incidents=1  recorded_tops=1  matched=1
+PASS  20261224-045450-S16-r3-5vn9  events=47  replayed_incidents=1  recorded_tops=1  matched=1
+
+verify_runs: runs=48 events_replayed=2570 recorded_candidate_pairs=33 cases_with_pairs={'S01': 0, 'S02': 0, 'S03': 3, 'S04': 0, 'S05': 0, 'S06': 3, 'S07': 3, 'S08': 3, 'S09': 6, 'S10': 0, 'S11': 0, 'S12': 3, 'S13': 0, 'S14': 3, 'S15': 6, 'S16': 3} failures=0
+verify_runs: OK — 48 formal runs replay deterministically (45 live event logs + 3 S12 fixture replays) and reproduce 33 recorded candidate/score conclusions

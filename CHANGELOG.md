@@ -12,7 +12,8 @@
 
 ### Tests
 - 新增 4 项回归测试：双 boot 同类失败不合并、旧 boot 成功重载跨重启保留运行 SHA、无代际证据不判 applied（test_overview.py）、只被 counter-evidence 引用的 probe 经 prune 保留。
-- 本地离线 114 → 118 tests；coverage 52%（4,964 statements / 2,385 missed；engine 93%、overview 93%）。
+- 本地离线 114 → 118 tests；coverage 52%（4,964 statements / 2,383 missed；engine 93%、overview 93%）。
+- 真 VM root 118 tests、smoke 11/11、六服务 active；R4 完整验收 S01–S16 ×3 在 commit 7a526b4 上 48/48 pass、873 断言、48/48 cleanup（R3 归档，当前 artifacts 为 R4）。
 
 ## [1.9.1] - 2026-12-24
 

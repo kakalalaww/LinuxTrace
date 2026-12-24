@@ -1,8 +1,0 @@
-[2026-12-23T12:19:34.781Z] === ensure baseline for S15 ===
-[2026-12-23T12:19:34.785Z] CMD ensure backend active rc=0 argv=['systemctl', 'start', 'lt-backend.service']
-[2026-12-23T12:19:35.819Z] baseline ready: snapshot=config-0001 sha=6510872ca9c0 worker_gen=workers:1362000:2583955 t_start=1798028375819096
-[2026-12-23T12:19:35.897Z] CMD systemctl stop lt-nginx.service rc=0 argv=['systemctl', 'stop', 'lt-nginx.service']
-[2026-12-23T12:19:38.743Z] CMD systemctl start lt-nginx.service rc=0 argv=['systemctl', 'start', 'lt-nginx.service']
-[2026-12-23T12:19:38.956Z] CMD systemctl start linuxtrace-bpf.service rc=0 argv=['systemctl', 'start', 'linuxtrace-bpf.service']
-[2026-12-23T12:19:41.913Z] CMD systemctl start linuxtrace-bpf.service rc=0 argv=['systemctl', 'start', 'linuxtrace-bpf.service']
-[2026-12-23T12:19:41.916Z] cleanup result ok=True errors=[]

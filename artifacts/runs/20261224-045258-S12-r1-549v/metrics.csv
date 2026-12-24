@@ -1,0 +1,2 @@
+run_id,case_id,repeat,mode,seed,commit,rule_version,expected,observed,top1,alert_ms,recover_ms,result,cleanup,assertions_pass,assertions_fail
+20261224-045258-S12-r1-549v,S12,1,lab,596700,7a526b4,v2,操作者未知，其余证据仍可查询,,,,,pass,ok,11,0

@@ -69,7 +69,7 @@ Nginx error.log / journal / eBPF bind（可选）
 关键设计：
 
 - **四个维度分离**：磁盘配置版本、发布动作、运行侧生效证据、业务探测结果各自记录，再由规则关联。
-- **可回放**：规则是纯函数；`make replay-check` 将 48 次 R3 验收的事件日志重放两次，并核对 33 个已记录的候选/分数/分类结论。
+- **可回放**：规则是纯函数；`make replay-check` 将 48 次 R4 验收的事件日志重放两次，并核对 33 个已记录的候选/分数/分类结论。
 - **读取安全**：Web 以普通用户运行于本机，所有动态文本通过 textContent 渲染，无外部资源；CSP、CORP、X-Frame-Options 等响应头由测试覆盖。
 
 详细设计见 [docs/DESIGN.md](docs/DESIGN.md)。
@@ -156,12 +156,12 @@ sudo ./.venv/bin/linuxtrace prune --older-than-days 7 --dry-run
 | 检查 | 结果 |
 |---|---|
 | 离线测试 | **118**（WSL 116 通过 + 2 项 root/bpf 跳过；VM root 118 通过） |
-| 行覆盖率 | **52%**（4,964 statements / 2,385 missed），阈值 **50%** |
+| 行覆盖率 | **52%**（4,964 statements / 2,383 missed），阈值 **50%** |
 | 类型检查 | mypy 全包 31 个文件通过，零模块豁免 |
 | Lint | ruff 通过 |
 | 浏览器 E2E | Chromium + Firefox 各 **67** 项，覆盖五视图、全库搜索、深链、修订、回放、a11y 与 WCAG 对比度 |
-| 记录回放门禁 | 48 个 R3 run（2,538 events）两次重放结果一致，33 个候选/分数结论复现 |
-| 现场验收（R3） | S01–S16 × 3 = 48/48 runs，873/873 断言（2026-12-23，VM） |
+| 记录回放门禁 | 48 个 R4 run（2,570 events）两次重放结果一致，33 个候选/分数结论复现 |
+| 现场验收（R4） | S01–S16 × 3 = 48/48 runs，873/873 断言（2026-12-24，VM，commit `7a526b4`） |
 | 构建与发布 | wheel/sdist 含前端与字体；push `v*` tag 自动生成 GitHub Release（含导出包与 SHA256SUMS） |
 
 ~~~bash
@@ -190,7 +190,7 @@ src/linuxtrace/
 configs/             配置、Nginx 模板、audit 规则、systemd 单元
 deploy/              安装、卸载、启停脚本
 bpf/                 bind 追踪器（C + libbpf loader）
-scripts/             doctor、smoke、benchmark、report、export、UI E2E、R3 回放校验
+scripts/             doctor、smoke、benchmark、report、export、UI E2E、R4 回放校验
 tests/               118 个离线测试与 fixtures
 artifacts/           验收运行、截图、基准、质量证据、导出包
 docs/                设计、实验、运维、API、测试与开发记录
@@ -209,7 +209,7 @@ docs/                设计、实验、运维、API、测试与开发记录
 
 - 实验环境为单台 Ubuntu 24.04 VM 上的独立 Nginx 实例；不适用于多租户或生产环境的通用变更管控。
 - 语义解析只覆盖受控单文件内直接的 `listen` 与 `proxy_pass`；不展开 `include` 或变量，其余变化以原始 diff 展示。
-- GitHub 托管的 CI 执行离线测试、R3 回放门禁、Chromium/Firefox E2E、打包与 eBPF 对象编译；完整的 48 次现场验收需要实验 VM，未在 GitHub Actions 中运行。
+- GitHub 托管的 CI 执行离线测试、R4 回放门禁、Chromium/Firefox E2E、打包与 eBPF 对象编译；完整的 48 次现场验收需要实验 VM，未在 GitHub Actions 中运行。
 - 当前规则集的候选分值是确定性的证据权重，不代表统计概率；未引入机器学习模型。
 - 实验报告草稿未套用课程官方模板，正式提交前需替换为指定模板并核对格式要求。
 

@@ -1,2 +1,0 @@
-run_id,case_id,repeat,mode,seed,commit,rule_version,expected,observed,top1,alert_ms,recover_ms,result,cleanup,assertions_pass,assertions_fail
-20261223-121511-S04-r3-xb59,S04,3,lab,433320,a3f1500,v2,检查失败，未发布，旧服务健康,,,,,pass,ok,22,0

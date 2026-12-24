@@ -156,7 +156,7 @@
 
 ## 11. 升级迭代 R3 正式验收（v1.2.0，rule_version v2，commit a3f1500，2026-12-23 20:14–20:20 CST）
 
-> 第 3–5 节为 R1（v1，commit 114516c，42/42、741 断言）；第 10 节为 R2（v1，commit c3d86c9，42/42、744 断言）；本节为第三轮优化后的最终 R3 结果。R1/R2 artifacts 保留在 VM artifacts/dev-runs（本地 dev-runs/formal-r3-prev、formal-r2-prev）；当前 artifacts/runs.csv 为 R3 的 48 行。
+> 第 3–5 节为 R1（v1，commit 114516c，42/42、741 断言）；第 10 节为 R2（v1，commit c3d86c9，42/42、744 断言）；本节为第三轮优化后的 R3 历史结果（v1.2.0）。R1/R2 artifacts 保留在 VM artifacts/dev-runs（本地 dev-runs/formal-r3-prev、formal-r2-prev）；当前 artifacts/runs.csv 为 v1.9.2 的 R4（见第 12 节），R3 原包归档在 artifacts/dev-runs/formal-r3-20261224-prev。
 
 - 时间：2026-12-23 12:14:06–12:20:13 UTC（20:14:06–20:20:13 CST），约 6 分 07 秒；commit a3f1500；rule_version **v2**；eBPF enabled；每 run 独立 reset 运行态。
 - 结果：**48/48 run pass（S01–S16 × 3），0 failed assertions，48/48 cleanup ok，断言合计 873/873 通过**；runs.csv 48 行 commit 均 a3f1500、rule v2。
@@ -189,3 +189,13 @@
 - 整机重启实测（独立于 48 runs 的验收证据）：见 docs/development/UPGRADE3.md 第 4 节与 artifacts/upgrade3/：boot f052cded→7620e41c，六服务 enabled/active，audit 规则、bpf cgroup=2734 心跳、旧 open incident resolved_by=boot_changed/unconfirmed、collector.boot_changed 与 gap(boot_changed=true)、历史/快照保留、API 五源 healthy、smoke 11/11。
 - 长稳观察：v1.1 lookback 代码运行约 2h37m（至 12:03 UTC）：36,230 events/32MB、collector RSS 38,988KiB（HWM 同）、cycles 9052、无 warning/err；R1 2h 时 RSS 186,024KiB。时长/代码不同，仅方向性。
 
+## 12. v1.9.2 R4 正式验收（rule_version v2，commit 7a526b4，2026-12-24 12:48:36–12:54:58 CST）
+
+R4 是在 v1.9.2 正确性修复（跨 boot 回放隔离、重启后运行版本历史、counter-evidence 的 prune 保护）之后，对当前代码做的完整现场复验。
+
+- 时间与范围：2026-12-24 04:48:36–04:54:58 UTC；S01–S16 × 3；rule_version **v2**（权重、阈值未改）；eBPF enabled；每 run 独立 reset 运行态。
+- 结果：**48/48 run pass，873/873 断言，48/48 cleanup ok**；runs.csv 48 行全部 commit **7a526b4**、rule v2。每场景断言数与 R3 相同，检测/恢复延迟见 `artifacts/SUMMARY.md`（S03 1016.2/4126.4ms，S16 static 无 entry 延迟）。
+- 变更影响：v1.9.2 只修正确性；单 boot 场景的规则输出和断言与 R3 一致。R4 证明 16 个现场场景在最终代码上仍全部通过，并作为离线回放门禁的新基线（48 runs、2,570 events、33/33 候选/分数对）。
+- eBPF R4：S03 r3 **20261224-044923-S03-r3-h3tj**，bpf_events=2，nginx bind 18081 ret=0 success=true，missing=[]；S05 r3 **20261224-045014-S05-r3-2y7a**，bpf_events=5，5×ret=-98 errno=98，bind_conflict 100，missing=[]；`scripts/bpf_test.py` PASS。
+- 新回归测试：118 tests（WSL 116 pass+2 skip；VM root 118 pass）；coverage 52%（4,964/2,383；engine 93%、overview 93%）；ruff/mypy 31 files passed。
+- 说明：R3 的规则 v2 历史结果仍完整保存在 `artifacts/dev-runs/formal-r3-20261224-prev`（未进 Git）；本文件第 3–11 节是历史记录，不代表当前 artifacts/runs。

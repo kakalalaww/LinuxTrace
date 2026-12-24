@@ -2,7 +2,7 @@
 """CI gate: re-run the deterministic rule engine over all committed formal run event logs.
 
 This brings real acceptance evidence into offline CI without needing the lab VM:
-- loads each artifacts/runs/<run_id>/events.jsonl (real VM events captured by R3);
+- loads each artifacts/runs/<run_id>/events.jsonl (real VM events from formal acceptance);
 - replays twice with the same rule engine and asserts deterministic summary output;
 - extracts every candidate/score pair recorded in actual.json (S03/S06/S07/S08/S09/S12/S14/S15/S16)
   and requires the replayed incidents to contain the same candidate, score and classification.
@@ -52,6 +52,7 @@ def main() -> int:
     total_events = 0
     total_pairs = 0
     pairs_by_case: dict[str, int] = {}
+    fixture_runs = 0
     for r in runs:
         rid = r.name
         try:
@@ -59,6 +60,8 @@ def main() -> int:
             # S12 is an offline-replay scenario: its recorded replay_incident comes from this fixture,
             # not from the run's live event log.  Replay the same fixture to reproduce that observation.
             replay_source = (FIXTURES / "port-change-no-audit.jsonl") if case == "S12" else (r / "events.jsonl")
+            if case == "S12":
+                fixture_runs += 1
             events = load_events_jsonl(str(replay_source))
             a = replay_events(events, cfg)
             b = replay_events(events, cfg)
@@ -95,7 +98,7 @@ def main() -> int:
         for f in failures[:20]:
             print("  - " + f)
         return 1
-    print("verify_runs: OK — 48 R3 runs replay deterministically (45 live event logs + 3 S12 fixture replays) and reproduce 33 recorded candidate/score conclusions")
+    print(f"verify_runs: OK — {len(runs)} formal runs replay deterministically ({len(runs) - fixture_runs} live event logs + {fixture_runs} S12 fixture replays) and reproduce {total_pairs} recorded candidate/score conclusions")
     return 0
 
 
