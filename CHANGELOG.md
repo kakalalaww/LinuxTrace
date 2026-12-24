@@ -2,6 +2,12 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/) 与语义化版本。更早的逐轮开发记录见 [docs/development](docs/development)。
 
+## [1.12.2] - 2026-12-24
+
+### Fixed
+- Live VM workflow 的部署 `rsync --delete` 会删除未被 Git 跟踪的已构建 `bpf/lt-bpf-bind`。原成功 run 51583045583 的 smoke 依赖旧的仍在运行进程，且 repeat=1 acceptance 未断言 eBPF，因此未覆盖 eBPF。现在保留 `bpf/lt-bpf-bind`、`*.o`、`*.skel.h`，部署后重启 collector/web 并检查 eBPF active，验收后运行 `scripts/bpf_test.py`，artifact 上传 `lt-live-bpf.log`/`summary.json`。
+- 修正后 live dispatch **51584936645**（commit 615be6e）success：16/16 runs、291/291 断言、16/16 cleanup，eBPF S03/S05 evidence PASS；伴随 CI 见 Actions。
+
 ## [1.12.1] - 2026-12-24
 
 ### Added

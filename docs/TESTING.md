@@ -79,6 +79,8 @@ Runner install is a one-time VM administration step (`actions-runner` under `/ho
 
 **Verified run (2026-12-24):** first dispatch `51582346111` on `5c001ef` failed 9/16 only on `audit_identity_auid_known`: a systemd-launched runner starts with Linux audit loginuid unset, unlike a human sudo session. The acceptance step now seeds `/proc/self/loginuid` with the lab login uid (uid remains root). Dispatch `51583045583` on `fb220db` succeeded: **16/16 runs, 291/291 assertions, 16/16 cleanup**, artifact `live-vm-51583045583`; accompanying CI `51583023949` also succeeded. The failed run is retained in GitHub Actions history, not deleted or overwritten.
 
+**Correction — eBPF deploy coverage (2026-12-24):** run `51583045583` passed 16/16 but its `rsync --delete` removed the untracked built `bpf/lt-bpf-bind` binary. The pre-existing process kept the old service active for smoke, and repeat=1 acceptance did not assert eBPF evidence, so that run did not cover eBPF. The workflow now excludes `bpf/lt-bpf-bind`, `bpf/*.o`, `bpf/*.skel.h`, restarts collector/web, checks eBPF active after deploy, runs `scripts/bpf_test.py` after acceptance and uploads `lt-live-bpf.log` + `summary.json`. Dispatch `51584936645` on `615be6e` succeeded with **16/16 runs, 291/291 assertions, 16/16 cleanup and eBPF checks PASS** (artifact `live-vm-51584936645`); it includes `lt-live-bpf.log` and `summary.json`.
+
 ## CI and release
 
 `.github/workflows/ci.yml` runs on every push and pull request:
