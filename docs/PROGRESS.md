@@ -213,3 +213,13 @@
 - 本地最终导包 **LinuxTrace_submission_20261224-000223.zip**（v1.7 之后已生成；含 v1.8 新 UI/中文字段/字体/ui-v1.8 截图/UPGRADE9/30 页报告/quality 证据）。
 - **实验室 VM 过夜后离线**：Windows SSH 隧道进程在会话暂停时被结束/连接拒绝；WSL 探测 192.168.41.159:22 超时（lab VM 可能已关机/休眠）。v1.8.0 在离线前已同步并实测（version=1.8.0、六服务 active、截图与真 VM bug 复验完成）。当前网页 18765 打不开是 VM/隧道不在线，不是 v1.8 回退。待 VM 重新开机后重开隧道即可；远端自动化 key 未能在线删除，需 VM 上线后清理；本地 ~/.lt_vm_pass、~/.ssh/lt_ed25519*、~/lt_vm_exec.py 与 D:/LinuxFinal/.dev 已删除。
 - 记录更新：UPGRADE9 §7 交付/CI/Release/VM 离线说明；本 PROGRESS；最终 docs commit 后重新导出（最终时间戳以 artifacts/exports 最新目录为准）；CI 对 docs commit 再跑一次确认绿。
+### 2026-12-24 08:05–08:40 CST — 第十轮：v1.9.0 证据可信度深化（关联故障/零候选诚实呈现/全视图对比度审计/114 tests·52% coverage·67 E2E）
+- 用户要求“再次深度思考、发挥智能、全面详细优化”。不再换皮；基于真 VM 数据与工程底层：
+- **同时间窗关联故障**：故障详情新增 relatedIncidents（当前列表内 opened_us 相差 ≤15s，最多 4 条）→ 列表块“同时间窗的其他故障（可能同一根因）”，含中文标题/状态/中文候选+分数；点击 openIncident 并同步列表与 hash；明确“可能”，不改后端规则/不合并 incident；无同窗不渲染。真 VM 上带候选根因立刻带出另 3 条（2 条 0 候选瞬态 + entry）。
+- **零候选诚实呈现**：不再显示“首位 无候选 0/100”/列表 0/100 进度条/mini 0/100；改“未生成达到门槛的候选（证据不足，不等于系统正常）”，说明两类原因（无匹配配置/服务状态变化；启动/恢复瞬态），引导回放核对；inc 列表/mini 同步。真 VM 两条 0 候选 incident 验证。
+- **E2E 全五视图 a11y+WCAG 扫描**：对 active view 所有可见含文本元素按实际背景计算对比度（正常 ≥4.5/大字 ≥3.0），检查可见按钮/链接可访问名、input/select label；第一遍抓到 3 个真问题并修：KPI 彩色●文本→CSS .kpi-dot（不再算文本）；.sb-icon 白字亮绿/琥珀/红（2.62 等）→固定深色 #067647/#b54708/#b42318；回放当前行 faint 时间戳 4.39→muted。第二遍五视图 0 违规（539 控件：13/137/5/8/376）。
+- **E2E 60→67 项**：+关联展示 +关联点击/列表/hash 同步 +5 视图扫描；临时 fixture 副本插入 1 条同窗伴随 incident（tracked fixture 未改）；Chromium + Firefox 各 67/67，console/page/API 0。
+- **测试 91→114 / 覆盖率 48→52%**：新增 tests/test_timeutil.py 8、tests/test_journal_tail.py 5、tests/test_state_generation.py 10；最终 WSL 114 tests（112 pass+2 skip）；coverage **52%（4,949/2,399 missed）**（journal 100%、timeutil 100%、state 98%）；ruff clean；mypy 31 files Success；R3 replay 48/48 & 33 对。门禁 47→**50**；Makefile coverage 补上 --fail-under=50（之前只有 CI 有）；CI 过时文案修正：job 91→114、mypy step gradual/core exempt→full package zero exemptions、E2E 57→67、coverage gate 50。
+- **真 VM**：08:32 CST 同步 v1.9.0、重启 web；root make test **114 OK**、smoke 11/11、六服务 active、version=1.9.0；真机截图 ui-v1.9-incidents-1440.png、ui-v1.9-incident-zero-candidate-1440.png（docs/images/ui-v1.9/ 2 张）。VM 重新开机后重开了 WSL SSH UI 隧道。
+- **文档/报告**：UPGRADE10.md、README（1.9.0 徽章/114 tests/67 E2E/52%/v1.9 bullet/预览换 ui-v1.9 incidents）、CHANGELOG 1.9.0、TESTING、COVERAGE 重写、TYPECHECK、check_repo 增 UPGRADE10；报告加 10.10 + cover/appendix 仍 **30 页**；E2E 报告 version 1.9.0 / 67 checks；quality artifacts 重生成。
+- 待收尾：commit/push → CI → tag v1.9.0 → Release workflow → 最终导出 → 清理 WSL/VM 自动化 key 与 .dev（保留 UI 隧道供用户查看 v1.9.0）。未变：P0 live-VM CI / scenarios 拆分；规则层未合并/未改瞬态开故障语义；无真实新生用户研究/axe 全量/WebKit。

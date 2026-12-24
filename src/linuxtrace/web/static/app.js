@@ -141,7 +141,7 @@ function updatePauseBtn() {
 /* ---------------- overview ---------------- */
 function kpiCard(label, value, unit, foot, tone) {
   return h('div', { class: 'kpi ' + (tone || 'info') },
-    h('div', { class: 'kpi-label' }, h('span', {}, label), h('span', { 'aria-hidden': 'true' }, tone === 'good' ? '●' : tone === 'bad' ? '●' : tone === 'warn' ? '●' : '●')),
+    h('div', { class: 'kpi-label' }, h('span', {}, label), h('span', { class: 'kpi-dot', 'aria-hidden': 'true' })),
     h('div', { class: 'kpi-value' }, value, unit ? h('span', { class: 'unit' }, unit) : null),
     h('div', { class: 'kpi-foot' }, foot)
   );
@@ -175,9 +175,9 @@ function miniIncident(i) {
     h('div', { class: 'mini-inc-left' },
       h('div', { class: 'mini-inc-line' }, h('span', { class: 'inc-badge ' + domainClass(i.domain) }, domainLabel(i.domain)), h('span', { class: 'inc-badge ' + statusCls }, statusLabel), h('span', { class: 'mini-inc-meta' }, fmtShort(i.opened_us))),
       h('div', { class: 'mini-inc-title' }, i.title || i.kind || i.incident_id),
-      h('div', { class: 'mini-inc-meta' }, candidateLabel(s.top_candidate) + ' · ' + ({ strong: '强候选', moderate: '待核实', insufficient: '证据不足' }[s.classification] || '—'))
+      h('div', { class: 'mini-inc-meta' }, (s.top_candidate ? candidateLabel(s.top_candidate) + ' · ' + ({ strong: '强候选', moderate: '待核实', insufficient: '证据不足' }[s.classification] || '—') : '未生成达到门槛的候选 · 证据不足'))
     ),
-    h('div', { class: 'mini-inc-right' }, h('span', { class: 'mini-inc-score' }, (s.top_score || 0) + '/100'), h('span', {}, i.status === 'open' ? '查看 →' : '复盘 →'))
+    h('div', { class: 'mini-inc-right' }, h('span', { class: 'mini-inc-score' }, s.top_candidate ? (s.top_score || 0) + '/100' : '—'), h('span', {}, i.status === 'open' ? '查看 →' : '复盘 →'))
   );
 }
 function buildPulse(met) {
@@ -646,6 +646,10 @@ function downloadJson(obj, filename) {
     toast('已生成证据 JSON：' + filename);
   } catch (e) { toast('下载失败：' + e.message); }
 }
+function relatedIncidents(inc) {
+  const t0 = Number((inc && inc.opened_us) || 0); if (!t0) return [];
+  return (state.incidents || []).filter(o => o.incident_id !== inc.incident_id && Math.abs(Number(o.opened_us || 0) - t0) <= 15_000_000).slice(0, 4);
+}
 function renderCandidate(c) {
   const card = h('div', { class: 'cand ' + c.classification + (c.rank === 1 ? ' top' : '') });
   const ring = h('div', { class: 'score-ring', style: '--score:' + Number(c.score || 0), role: 'img', 'aria-label': '证据得分 ' + c.score + ' / 100' }, h('div', { class: 'score-ring-inner' }, h('b', {}, String(c.score || 0)), h('small', {}, '/100')));
@@ -684,6 +688,8 @@ function renderIncidentDetail(inc) {
   const revList = (inc.revisions || []).slice().sort((x, y) => Number(x) - Number(y));
   const latestRev = revList.length ? revList[revList.length - 1] : inc.revision;
   const shownRev = inc.revision;
+  const cands = inc.candidates || [];
+  const hasTop = !!s.top_candidate;
   const head = h('div', { class: 'inc-head' },
     h('div', {},
       h('div', { class: 'inc-head-badges' },
@@ -704,12 +710,27 @@ function renderIncidentDetail(inc) {
   const timebar = h('div', { class: 'inc-timebar' });
   const tp = (label, val, cls) => h('div', { class: 'timepoint ' + (cls || '') }, h('div', { class: 'tp-label' }, label), h('div', { class: 'tp-value' }, val));
   timebar.append(tp('首次失败 / opened', fmtFull(inc.opened_us)), tp('判定 / detected', fmtFull(inc.detected_us)), tp(inc.status === 'open' ? '恢复 / resolved' : (s.resolved_by === 'boot_changed' ? '关闭 / boot_changed' : '恢复 / resolved'), inc.resolved_us ? fmtFull(inc.resolved_us) : '尚未恢复'));
-  timebar.append(h('div', { class: 'tp-delay' }, h('span', {}, '检测延迟 ', h('b', {}, s.detection_delay_ms !== undefined ? fmtRel(s.detection_delay_ms) : '—')), h('span', {}, '·'), h('span', {}, '候选 ', h('b', {}, s.candidate_count ?? (inc.candidates || []).length)), h('span', {}, '·'), h('span', {}, '首位 ', h('b', {}, s.top_candidate || '无候选'), ' ' + (s.top_score ?? 0) + '/100'), h('span', {}, '·'), h('span', {}, '修订 r' + shownRev + (inc.revisions && inc.revisions.length > 1 ? ' / 最新 r' + latestRev : ''))));
+  const delay = h('div', { class: 'tp-delay' }, h('span', {}, '检测延迟 ', h('b', {}, s.detection_delay_ms !== undefined ? fmtRel(s.detection_delay_ms) : '—')), h('span', {}, '·'), h('span', {}, '候选 ', h('b', {}, s.candidate_count ?? cands.length)), h('span', {}, '·'));
+  if (hasTop) delay.append(h('span', {}, '首位 ', h('b', {}, candidateLabel(s.top_candidate)), ' ' + (s.top_score ?? 0) + '/100'));
+  else delay.append(h('span', {}, '未生成达到门槛的候选'));
+  delay.append(h('span', {}, '·'), h('span', {}, '修订 r' + shownRev + (inc.revisions && inc.revisions.length > 1 ? ' / 最新 r' + latestRev : '')));
+  timebar.append(delay);
   root.append(timebar);
   if (s.resolved_by === 'boot_changed' || s.resolution_confirmed === false) {
     root.append(h('div', { class: 'notice warn' }, h('b', {}, '重启后未确认关闭：'), '该故障因系统重启 / boot_id 变化被标记为 ', h('b', {}, 'resolved_by=boot_changed'), '、', h('b', {}, 'resolution_confirmed=false'), '。旧 boot 的连续成功恢复未被观察到；证据与候选保留供复盘，不代表已确认恢复。' + (s.resolved_reason ? ' 原因：' + s.resolved_reason : '')));
   }
   if ((inc.missing_sources || []).length) root.append(h('div', { class: 'notice warn' }, h('b', {}, '缺失来源：'), inc.missing_sources.join(', ') + '（显示为未知；不把缺失证据当反证）'));
+  const related = relatedIncidents(inc);
+  if (related.length) {
+    const rel = h('div', { class: 'related-box' }, h('div', { class: 'section-title' }, '同时间窗的其他故障（可能同一根因）'));
+    for (const o of related) {
+      const os = o.summary || {};
+      rel.append(h('button', { class: 'related-item', type: 'button', title: '打开 ' + o.incident_id, onclick: () => openIncident(o.incident_id) },
+        h('span', { class: 'related-title' }, o.title || o.kind || o.incident_id),
+        h('span', { class: 'related-meta' }, (o.status === 'open' ? '未关闭' : (os.resolved_by === 'boot_changed' ? '重启后未确认关闭' : '已恢复')) + ' · ' + (os.top_candidate ? candidateLabel(os.top_candidate) + ' ' + Number(os.top_score || 0) + '/100' : '未生成候选') + ' →')));
+    }
+    root.append(rel);
+  }
   if ((inc.revisions || []).length > 1) {
     const rp = h('div', { class: 'rev-picker' }, h('span', {}, '证据修订历史：'));
     for (const r of inc.revisions) {
@@ -719,13 +740,12 @@ function renderIncidentDetail(inc) {
     root.append(rp);
     root.append(h('div', { class: 'cfg-sub' }, '修订由迟到或更完整的证据触发；旧 revision 保留不被覆盖。当前显示 r' + shownRev + '。'));
   }
-  const cands = inc.candidates || [];
   if (cands.length > 1) {
     const compat = h('div', { class: 'inc-compat' }, h('div', { class: 'compat-head' }, '候选对比（按证据分排序）'));
     for (const c of cands) compat.append(h('span', { class: 'pill ' + (c.classification === 'strong' ? 'pill-green' : c.classification === 'moderate' ? 'pill-amber' : 'pill-grey'), title: '规则候选标识：' + c.candidate }, '#' + c.rank + ' ' + candidateLabel(c.candidate) + ' · ' + c.score + '/100'));
     root.append(compat);
   }
-  if (!cands.length) root.append(h('div', { class: 'empty' }, '证据不足：未生成达到展示门槛的候选。请查看时间线原始事件。'));
+  if (!cands.length) root.append(h('div', { class: 'zero-evidence' }, h('span', { class: 'ze-icon', 'aria-hidden': 'true' }, '–'), h('div', {}, h('b', {}, '未生成达到门槛的候选（证据不足，不等于系统正常）'), h('p', {}, '这个时间窗内没有匹配到配置变更或服务状态变化，或者故障落在启动/恢复的瞬态窗口。可用上方“在只读回放中打开”核对原始事件；没有候选不代表归因结论。'))));
   else for (const c of cands) root.append(renderCandidate(c));
   const acts = (inc.recovery_actions || []).filter(a => a.ts_us >= inc.opened_us - 2_000_000 && a.ts_us <= (inc.resolved_us || Date.now() * 1000) + 20_000_000 && ['reload', 'restore', 'check'].includes(a.kind));
   if (acts.length) {

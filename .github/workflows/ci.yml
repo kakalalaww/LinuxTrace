@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   offline-checks:
-    name: lint + mypy + 91 offline tests + R3 replay + integrity + packaging
+    name: lint + mypy + 114 offline tests + R3 replay + integrity + packaging
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -29,19 +29,19 @@ jobs:
         run: python3 -m pip install --upgrade pip ruff coverage build mypy pyyaml
       - name: Ruff lint (E/F/I baseline)
         run: ruff check src tests scripts
-      - name: mypy (gradual gate — core modules clean, live harness exempt)
+      - name: mypy (full package, zero module exemptions)
         run: mypy
       - name: Syntax checks (compileall, bash -n, node --check)
         run: |
           python3 -m compileall -q src/linuxtrace scripts
           bash -n deploy/*.sh scripts/*.sh
           node --check src/linuxtrace/web/static/app.js
-      - name: Offline unit tests with coverage (gate >= 47%)
+      - name: Offline unit tests with coverage (gate >= 50%)
         env:
           PYTHONPATH: src
         run: |
           python3 -W ignore::ResourceWarning -m coverage run --source=linuxtrace -m unittest discover -s tests -v
-          python3 -m coverage report -m --fail-under=47
+          python3 -m coverage report -m --fail-under=50
           python3 -m coverage xml -o coverage.xml
       - name: Recorded R3 replay gate (48 runs, deterministic rule-v2 reproduction)
         run: python3 scripts/verify_runs.py
@@ -94,7 +94,7 @@ jobs:
           python3 -m pip install --upgrade pip playwright
           python3 -m playwright install --with-deps chromium firefox
           sudo apt-get install -y -qq fonts-noto-cjk
-      - name: Run real-browser E2E — Chromium (57 checks incl. a11y/contrast)
+      - name: Run real-browser E2E — Chromium (67 checks incl. all-view a11y/contrast + related incidents)
         env:
           PYTHONPATH: src
         run: python3 scripts/ui_e2e.py

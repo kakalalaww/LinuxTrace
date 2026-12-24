@@ -39,7 +39,7 @@ ignore_errors anywhere.  CI offline-checks runs mypy before tests.
   a structured RestoreError("not_found") for empty/None instead of failing later;
   callers passing a stored Optional id type-check without ignores.
 - No # type: ignore and no per-module overrides are used in src/linuxtrace.
-- Behaviour verified: 91 offline tests pass, ruff clean, R3 replay gate 48/48
+- Behaviour verified: 114 offline tests pass (v1.9.0), ruff clean, R3 replay gate 48/48
   deterministic & 33/33 candidate pairs reproduced.  The real-VM 48-run
   acceptance was not re-run for this type-only change (R3 artifacts remain the
   latest rule record; see docs/UPGRADE7.md roadmap for the R4/live-VM trigger).

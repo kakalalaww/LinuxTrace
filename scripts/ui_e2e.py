@@ -73,6 +73,13 @@ def make_fixture(tmp: Path):
     cur["cycles"] = int(cur.get("cycles") or 0) + 1
     cur["last_cycle_us"] = now_us()
     cur["collector_pid"] = 4242
+    # Seed ONE same-window companion incident in the TEMP copy (never the tracked fixture) so the
+    # v1.9 "同时间窗的其他故障" cross-link is exercised by a real API list + clickable button.
+    row = store.conn.execute("SELECT service, domain, target, kind, title, opened_us, detected_us, resolved_us, status, rule_version, revision, summary_json FROM incidents WHERE incident_id LIKE 'inc-entry-%' ORDER BY opened_us DESC LIMIT 1").fetchone()
+    if row is not None:
+        vals = list(row); vals[2] = 'static'; vals[3] = 'static_unavailable'; vals[4] = '静态页 /static/check.txt 连续不可用（同窗伴随示例）'; vals[5] = int(vals[5]) + 1_000_000; vals[6] = int(vals[6]) + 1_000_000; vals[7] = (int(vals[7]) + 1_000_000) if vals[7] is not None else None
+        with store.conn:
+            store.conn.execute("INSERT OR REPLACE INTO incidents (incident_id, service, domain, target, kind, title, opened_us, detected_us, resolved_us, status, rule_version, revision, summary_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", ['inc-static-related-e2e', *vals])
     with store.conn:
         store.set_checkpoint("collector_heartbeat", cur, now_us())
     store.close()
@@ -220,6 +227,7 @@ def main() -> int:
               reasons: document.querySelectorAll('#incDetail .reason-row').length,
               actions: document.querySelectorAll('#incDetail .action-item').length,
               revs: [...document.querySelectorAll('#incDetail .rev-btn')].map(b => b.innerText),
+              related: [...document.querySelectorAll('#incDetail .related-item')].map(e => e.innerText),
               hash: location.hash,
               activeId: document.querySelector('#incList .inc-item.active .inc-id')?.innerText || ''})""")
             check(inc["activeId"] == ENTRY_ID and inc["hash"] == "#/incidents/" + ENTRY_ID, "deep link #/incidents/<entry> selects incident", inc["activeId"])
@@ -227,6 +235,7 @@ def main() -> int:
             check(inc["candidates"] == 1 and inc["reasons"] == 5, "entry incident shows candidate and 5 evidence reasons", str(inc["candidates"]) + "/" + str(inc["reasons"]))
             check(inc["zh"] == ["后端进程停止"], "entry candidate has plain-Chinese label while raw rule id stays for traceability", str(inc["zh"]))
             check(inc["revs"] == ["r1", "r2 · 最新"], "revision buttons show r1 and r2·最新", str(inc["revs"]))
+            check(any("静态页" in r for r in inc["related"]), "related incidents shown for same time window (entry + static)", str(inc["related"])[:120])
             page.locator("#incDetail .rev-btn").first.click()
             page.wait_for_function("() => (document.querySelector('#incDetail .rev-btn.active')?.innerText || '') === 'r1'", timeout=8000)
             rev1 = page.evaluate("""() => ({active: document.querySelector('#incDetail .rev-btn.active')?.innerText || '',
@@ -241,6 +250,12 @@ def main() -> int:
             dj = json.loads(Path(dl2.value.path()).read_text(encoding="utf-8"))
             check(dl2.value.suggested_filename == ENTRY_ID + ".json" and dj.get("incident_id") == ENTRY_ID and len(dj.get("candidates", [])) == 1, "incident JSON download", dl2.value.suggested_filename)
             page.screenshot(path=str(OUT / (SHOT_PREFIX + "04-incident-entry.png")), full_page=True)
+
+            # related-incident cross link: one click opens the same-window companion
+            page.locator("#incDetail .related-item").first.click()
+            page.wait_for_function("() => (document.querySelector('#incDetail h3')?.innerText || '').includes('静态页') && location.hash.includes('inc-static-related-e2e')", timeout=10000)
+            rel = page.evaluate("""() => ({hash: location.hash, activeId: document.querySelector('#incList .inc-item.active .inc-id')?.innerText || ''})""")
+            check(rel["hash"] == "#/incidents/inc-static-related-e2e" and rel["activeId"] == "inc-static-related-e2e", "clicking a related incident opens it and keeps the list selection in sync", rel["hash"])
 
             page.goto(base + "/#/incidents/" + STATIC_ID, wait_until="domcontentloaded")
             page.wait_for_selector("#incDetail .cand-name", timeout=15000)
@@ -391,6 +406,42 @@ def main() -> int:
             check(not a11y["missingNames"], "a11y: all buttons/links have accessible names", "; ".join(a11y["missingNames"][:5]) + " total=" + str(len(a11y["missingNames"])))
             check(not a11y["unlabeled"], "a11y: all inputs/selects are labelled", "; ".join(a11y["unlabeled"][:5]) + " total=" + str(len(a11y["unlabeled"])))
             check(not a11y["contrast"], "a11y: WCAG AA contrast on key overview text (>=4.5:1 normal / >=3:1 large)", "; ".join(a11y["contrast"][:6]) + " violations=" + str(len(a11y["contrast"])))
+
+            # ---------------- 8c. all-view accessibility + WCAG contrast sweep ----------------
+            ALL_VIEW_AUDIT_JS = r"""() => {
+  const parse = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(',').map(Number); return {r:p[0],g:p[1],b:p[2],a:p[3]===undefined?1:p[3]}; };
+  const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+  const ratio = (a, b) => { const la = lum(a), lb = lum(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); };
+  const bgOf = el => { let n = el; while (n && n !== document.documentElement) { const c = parse(getComputedStyle(n).backgroundColor); if (c && c.a >= 0.92) return c; n = n.parentElement; } return parse(getComputedStyle(document.body).backgroundColor) || {r:245,g:246,b:248,a:1}; };
+  const isVisible = el => { const r = el.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) return false; const cs = getComputedStyle(el); return cs.visibility !== 'hidden' && cs.display !== 'none' && cs.opacity !== '0'; };
+  const scope = document.querySelector('.view.active');
+  const bad = []; const seen = new Set();
+  if (scope) {
+    for (const el of scope.querySelectorAll('*')) {
+      if (el.closest('svg') || ['SCRIPT','STYLE','OPTION'].includes(el.tagName)) continue;
+      if (!isVisible(el)) continue;
+      if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+      const cs = getComputedStyle(el); const fg = parse(cs.color); if (!fg || fg.a < 0.9) continue; const bg = bgOf(el); if (!bg || bg.a < 0.9) continue;
+      const size = parseFloat(cs.fontSize); const weight = parseInt(cs.fontWeight, 10) || 400;
+      const large = size >= 24 || (size >= 18.66 && weight >= 700); const need = large ? 3.0 : 4.5; const r = ratio(fg, bg);
+      if (r < need) { const key = el.tagName + '.' + String(el.className) + '|' + cs.color + '|' + cs.fontSize; if (!seen.has(key)) { seen.add(key); bad.push({tag: el.tagName, cls: String(el.className).slice(0, 40), fs: cs.fontSize, txt: (el.innerText || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 36), r: Number(r.toFixed(2)), fg: cs.color, bg: 'rgb(' + bg.r + ',' + bg.g + ',' + bg.b + ')'}); } }
+    }
+  }
+  const missingNames = scope ? [...scope.querySelectorAll('button,a[href]')].filter(el => isVisible(el) && !((el.innerText || el.textContent || '').trim()) && !el.getAttribute('aria-label') && !el.getAttribute('title')).map(el => el.tagName + '.' + String(el.className).slice(0, 30)) : [];
+  const unlabeled = scope ? [...scope.querySelectorAll('input,select,textarea')].filter(el => isVisible(el) && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby') && !el.closest('label')).map(el => el.id || el.name || el.tagName) : [];
+  return {bad: bad.slice(0, 12), badCount: bad.length, missingNames, unlabeled, controls: scope ? scope.querySelectorAll('button,a[href],input,select').length : 0};
+}"""
+            allview = {}
+            for vname, sel in (("overview", ".hero-title"), ("timeline", "#timelineList .event-row"), ("snapshots", "#snapList .snap-item"), ("incidents", "#incDetail .cand-name, #incDetail .zero-evidence"), ("replay", "#replayEvents .event-row")):
+                page.click('.nav-item[data-view="' + vname + '"]')
+                page.wait_for_selector(sel, timeout=15000)
+                page.wait_for_timeout(1100 if vname in ("replay", "incidents") else 700)
+                audit = page.evaluate(ALL_VIEW_AUDIT_JS)
+                allview[vname] = audit
+                detail = ("contrast=" + str(audit["badCount"]) + (" " + "; ".join(b["cls"] + "(" + str(b["r"]) + ")" for b in audit["bad"][:4]) if audit["bad"] else "") + " unnamed=" + str(len(audit["missingNames"])) + " unlabeled=" + str(len(audit["unlabeled"])) + " controls=" + str(audit["controls"]))
+                check(audit["badCount"] == 0 and not audit["missingNames"] and not audit["unlabeled"], "all-view a11y + WCAG AA contrast sweep — " + vname, detail)
+                if audit["badCount"] or audit["missingNames"] or audit["unlabeled"]:
+                    print("AUDIT_DETAIL " + vname + " " + json.dumps(audit, ensure_ascii=False)[:1400], flush=True)
 
             # ---------------- 9. console / network errors ----------------
             check(not console_errors, "browser console has zero errors", " | ".join(console_errors[:3]))

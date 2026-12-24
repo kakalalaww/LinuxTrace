@@ -1,13 +1,13 @@
-LinuxTrace UI E2E — browser=firefox — artifacts/upgrade3/reboot_after.sqlite3 — version 1.8.0
-checks: 60 passed, 0 failed
+LinuxTrace UI E2E — browser=firefox — artifacts/upgrade3/reboot_after.sqlite3 — version 1.9.0
+checks: 67 passed, 0 failed
 
 PASS  five views + five sidebar nav items  [5/5]
 PASS  overview renders four probes  [4]
 PASS  overview renders six cards  [6]
 PASS  collector card shows five telemetry sources once (sidebar duplicate removed)  [5]
 PASS  overdesign removed: no command palette, no decorative eyebrows/status kicker  [palette=False brows=0]
-PASS  sidebar version is v1.8.0  [LinuxTrace v1.8.0]
-PASS  collector pill reports alive (seeded heartbeat)  [采集器 存活 · 225 ms]
+PASS  sidebar version is v1.9.0  [LinuxTrace v1.9.0]
+PASS  collector pill reports alive (seeded heartbeat)  [采集器 存活 · 271 ms]
 PASS  hero narrative rendered  [✓ 业务运行平稳，配置与运行一致]
 PASS  recent events card populated  [7]
 PASS  incident summary lists resolved/unconfirmed incidents  [2]
@@ -21,7 +21,7 @@ PASS  server-side q search returns historical matches outside latest 120  [10 ro
 PASS  audit search results are audit events  [audit]
 PASS  timeline row expands and shows payload
 PASS  expanded row pauses timeline auto-refresh  [返回 120 条（最新在前） · 最新事件 2026-12-23 20:22:25 · 展开中，列表自动刷新暂缓]
-PASS  timeline export JSON download  [linuxtrace-events-2026-12-23T16-00-43.json]
+PASS  timeline export JSON download  [linuxtrace-events-2026-12-24T00-31-11.json]
 PASS  exported JSON carries 120 events + filters  [120]
 PASS  deep link #/snapshots/static-0003 opens snapshot view  [view-snapshots]
 PASS  deep-linked snapshot detail rendered  [static-0003 ↔ static-0002 static · present · 捕获 2026-12-23 20:20:11 present 内容有变]
@@ -31,12 +31,14 @@ PASS  boot_changed unconfirmed notice rendered  [重启后未确认关闭：该�
 PASS  entry incident shows candidate and 5 evidence reasons  [1/5]
 PASS  entry candidate has plain-Chinese label while raw rule id stays for traceability  [['后端进程停止']]
 PASS  revision buttons show r1 and r2·最新  [['r1', 'r2 · 最新']]
+PASS  related incidents shown for same time window (entry + static)  [['静态页 /static/check.txt 连续不可用（同窗伴随示例）\n重启后未确认关闭 · 后端进程停止 100/100 →']]
 PASS  viewing old revision r1 does not mislabel latest  [修订由迟到或更完整的证据触发；旧 revision 保留不被覆盖。当前显示 r1。]
 PASS  incident JSON download  [inc-entry-1798028493228666.json]
+PASS  clicking a related incident opens it and keeps the list selection in sync  [#/incidents/inc-static-related-e2e]
 PASS  deep link #/incidents/<static> selects static incident  [静态页 /static/check.txt 连续不可用]
 PASS  static incident shows candidate + recovery action, no boot notice  [['static_content_changed'] actions=1]
 PASS  recovery action timeline renders real text (no [object HTMLElement])  [12-23 20:20:10 · 恢复配置 · rc=0 ok=true · restore --snapshot static-0001 --confirm · restore-20261223-122010-hz7h]
-PASS  overview -> incident pushes hash route  [#/incidents/inc-entry-1798028493228666]
+PASS  overview -> incident pushes hash route  [#/incidents/inc-static-related-e2e]
 PASS  browser back restores overview route  [#/overview]
 PASS  replay deep link loads full 368-event chain (cursor pagination)  [368]
 PASS  replay renders frozen candidate, active row and payload focus
@@ -58,6 +60,11 @@ PASS  a11y: navigation labelled + theme button has accessible name  [主导航 /
 PASS  a11y: all buttons/links have accessible names  [ total=0]
 PASS  a11y: all inputs/selects are labelled  [ total=0]
 PASS  a11y: WCAG AA contrast on key overview text (>=4.5:1 normal / >=3:1 large)  [ violations=0]
+PASS  all-view a11y + WCAG AA contrast sweep — overview  [contrast=0 unnamed=0 unlabeled=0 controls=13]
+PASS  all-view a11y + WCAG AA contrast sweep — timeline  [contrast=0 unnamed=0 unlabeled=0 controls=137]
+PASS  all-view a11y + WCAG AA contrast sweep — snapshots  [contrast=0 unnamed=0 unlabeled=0 controls=5]
+PASS  all-view a11y + WCAG AA contrast sweep — incidents  [contrast=0 unnamed=0 unlabeled=0 controls=8]
+PASS  all-view a11y + WCAG AA contrast sweep — replay  [contrast=0 unnamed=0 unlabeled=0 controls=376]
 PASS  browser console has zero errors
 PASS  no uncaught page errors
 PASS  no /api responses with status >= 400

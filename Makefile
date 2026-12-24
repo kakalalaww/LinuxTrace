@@ -54,7 +54,7 @@ replay-check:
 coverage:
 	rm -f $(ROOT)/.coverage
 	PYTHONPATH=$(ROOT)/src $(COVERAGE) run --source=linuxtrace -m unittest discover -s $(ROOT)/tests
-	$(COVERAGE) report -m
+	$(COVERAGE) report -m --fail-under=50
 
 e2e:
 	PYTHONPATH=$(ROOT)/src $(PY) $(ROOT)/scripts/ui_e2e.py

@@ -3,8 +3,8 @@
 [![CI](https://github.com/kakalalaww/LinuxTrace/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kakalalaww/LinuxTrace/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](pyproject.toml)
-[![Version](https://img.shields.io/badge/version-1.8.0-informational.svg)](CHANGELOG.md)
-[![Offline tests](https://img.shields.io/badge/offline%20tests-91%20(89%2B2%20root%20skips)-brightgreen.svg)](#quality-gates)
+[![Version](https://img.shields.io/badge/version-1.9.0-informational.svg)](CHANGELOG.md)
+[![Offline tests](https://img.shields.io/badge/offline%20tests-114%20(112%2B2%20root%20skips)-brightgreen.svg)](#quality-gates)
 
 **基于 Linux Audit 与状态快照的配置变更追踪及故障关联分析系统**
 
@@ -20,9 +20,9 @@
 
 *态势总览：Hero 一句话状态 → 4 KPI → **故障态势 + 最近动态**（首屏即见）→ 业务探测 + 版本与生效状态 → 采集链路 + 系统活动。已移除 Command Palette、英文 eyebrow、侧栏重复采集卡、假环境选择器、时钟等非必要设计（详见 [docs/UPGRADE9.md](docs/UPGRADE9.md)）。*
 
-![v1.8 故障分析：中文候选名 + 中文理由优先 + 修复动作时间线](docs/images/ui-v1.8/incidents.png)
+![v1.9 故障分析：中文候选名 + 中文理由优先 + 同时间窗关联故障 + 修复动作时间线](docs/images/ui-v1.9/incidents.png)
 
-*故障分析：中文候选名（如 “Nginx 监听端口变更”）为主、raw rule id 降为小号可追溯标签；每条理由先读中文解释、第二行才是 rule_id/事件引用；反证/缺证/恢复动作（中文标签+真实命令）完整保留。*
+*故障分析：中文候选名（如 “Nginx 监听端口变更”）为主、raw rule id 降为小号可追溯标签；每条理由先读中文解释、第二行才是 rule_id/事件引用；反证/缺证/恢复动作（中文标签+真实命令）完整保留。v1.9 新增“同时间窗的其他故障（可能同一根因）”并让 0 候选故障不再显示伪 0/100（见 [zero-candidate.png](docs/images/ui-v1.9/zero-candidate.png)）。*
 
 ![v1.8 时间线全库搜索](docs/images/ui-v1.8/timeline-search.png)
 
@@ -32,7 +32,7 @@
 |---|---|
 | ![v1.8 深色总览](docs/images/ui-v1.8/overview-dark.png) | ![v1.8 移动端](docs/images/ui-v1.8/overview-mobile.png) |
 
-> 全部为 v1.8.0 真实 VM + Windows Playwright Chromium 实拍（Inter / JetBrains Mono 自托管，console 0 error）；更多截图（快照、回放、时间线）见 docs/images/ui-v1.8/ 与 artifacts/screenshots/ui-v1.8-*.png。E2E Chromium + Firefox 各 **60 项**（含无障碍/对比度 + 中文候选 + 动作时间线回归）通过。v1.7 的历史设计说明在 [docs/UPGRADE8.md](docs/UPGRADE8.md)，v1.8 的“删什么/为什么/保留什么”见 [docs/UPGRADE9.md](docs/UPGRADE9.md)。
+> 全部为真实 VM + Windows Playwright Chromium 实拍（Inter / JetBrains Mono 自托管，console 0 error）；总览/时间线/快照/回放截图在 docs/images/ui-v1.8/，v1.9 真机关联故障与零候选证据在 docs/images/ui-v1.9/ 与 artifacts/screenshots/ui-v1.9-*.png。E2E Chromium + Firefox 各 **67 项**（全五视图无障碍/对比度扫描 + 中文候选 + 关联故障 + 动作时间线回归）通过。设计史：[UPGRADE8](docs/UPGRADE8.md)（v1.7 视觉重做）→ [UPGRADE9](docs/UPGRADE9.md)（v1.8 反过度设计）→ [UPGRADE10](docs/UPGRADE10.md)（v1.9 证据可信度/可用性/测试深度）。
 
 **当前完成状态（以 2026-12-23 实测为准）**
 
@@ -46,6 +46,8 @@
 | M5 eBPF 增强 | ✅ 已实测 | C+libbpf 自编程序跟踪 sys_enter_bind/sys_exit_bind，按 lt-nginx cgroup 过滤；S03 捕获成功 bind，S05 捕获 5 次 ret=-98 EADDRINUSE；不改变评分排序，提升证据完整性 |
 | M6 复现/文档/报告/交付 | 🟡 | README/设计/实验/演示/参考/报告草稿已产出；**正式提交模板、当前学期通知与截止需向老师确认**（见文末「重要待确认」） |
 
+> **v1.9.0 证据可信度与测试深度（2026-12-24 08:00 后）**：回到真实 VM 数据：一次端口改动后 VM 上有 4 条故障（2 条带 listen_port_changed 100，2 条 0 候选瞬态）。v1.9 ① 故障详情新增 **“同时间窗的其他故障（可能同一根因）”**（±15s 内其他故障，一键打开并同步 hash/列表），不再让 4 条故障看起来彼此无关；② **零候选不再伪装成“0/100 候选”**：显示“未生成达到门槛的候选（证据不足，不等于系统正常）”，解释两类常见原因并引导回放核对；③ E2E 新增 **全五视图逐可见文本 WCAG AA 对比度 + 控件可访问名/表单 label 扫描**（539 控件），第一遍抓到并修复 3 个真对比度问题（KPI 彩色●文字→CSS 圆点；状态 banner ✓ 白字亮绿底 2.62:1→深色底；回放当前行 faint 时间戳 4.39→muted），现五视图 0 违规；④ 离线测试 **91→114**（+timeutil 8、journal tail 5、state generation/ports 10），覆盖率 **48→52%**（4,949/2,399；journal 100%、timeutil 100%、state 98%），门禁 **47→50** 并补齐 Makefile 里缺失的 --fail-under；⑤ E2E **60→67** × Chromium/Firefox（+关联展示/+关联点击跳转/+5 视图 a11y 扫描）；⑥ 修正 CI 过时文案（mypy 早零豁免却仍写 gradual/exempt、E2E 57 项）；真 VM 截图 2 张 ui-v1.9；docs/UPGRADE10.md 记录“为什么做这些而不是继续换皮”与未做的边界（未合并 incident/未改规则、未做真实新生研究）。
+>
 > **v1.8.0 反过度设计 + 新生可用性收敛（2026-12-23 23:45 后）**：先问“一个新生/值班人真的会每天用它吗？”——**删除 v1.7 为“大厂感”加的 Command Palette（整块 HTML/CSS/130 行 JS/4 项 E2E）**，删除假 Workspace 控件、全站英文 eyebrow、侧栏重复采集卡/计数、重复 modePill、顶栏跳秒时钟、面包屑品牌重复、Hero kicker/光晕、侧栏键盘提示；总览顺序改为 **故障态势 + 最近动态优先**（首屏 y≈335，不再在折叠线下）；候选改中文主标题（Nginx 监听端口变更/后端进程停止…）并保留 raw id 小字；理由行改为中文解释优先、rule/event 降为第二行 meta；Audit 身份、快照角色、动作时间线补中文解释；侧栏加入一行真正上手提示（sudo make scenario CASE=S03）；刷新按钮不再占唯一主 CTA；非 SVG 可见字体与 AA 对比度保持；**代码 −15.6KB**（HTML −15.8%、CSS −11.1%、JS −7.1%）；E2E **60 项 × Chromium/Firefox** 全过（新增收敛/中文/动作回归断言）；真 VM 上额外抓到并修复 **动作时间线 [object HTMLElement] 显示 bug**（E2E fixture 未覆盖）；新截图 docs/images/ui-v1.8/；完整 KEEP/REMOVE 决策见 [docs/UPGRADE9.md](docs/UPGRADE9.md)。后端 API/规则/场景未变。
 >
 > **v1.7.0 UI 全面重设计：现代企业控制台（2026-12-23 23:00 后；部分装饰在 v1.8 被移除）**：对全部可感知界面——布局/结构/色彩/字体/组件/交互——做系统级重做，取代 v1.4“暖色编辑台×深林侧栏”。新体系：240px 近黑侧栏 + #f5f6f8 冷中性画布 + 纯白卡片/1px 细边/极轻阴影；**自托管 Inter Variable（48KB）+ JetBrains Mono Variable（40KB）**（SIL OFL，含许可证、@font-face/preload、静态 allowlist/wheel 断言），标题不再用衬线，数字全部 tabular-nums；**靛蓝 #4f46e5 唯一强调色**，语义色仅小面积（图标块/pill/点），移除整卡渐变/纸纹/编号 eyebrow/多色左条；重做 Hero（单句）、KPI、probe tiles、配置/采集卡、**区域+折线 SVG 活动图**（替代 60 柱）、行式故障/动态列表、时间线/快照/故障/回放/暗色主题；新增过 **Command Palette（v1.8 判定为过度设计已整体移除）** 与侧栏故障 badge；非 SVG 可见 <10px 文本 overview 78→12、timeline 626→1、incidents 69→9；当时 E2E 61 项×Chromium/Firefox 全过（a11y/对比度 0 违规；v1.8 为 60 项）；真实 VM 12 张新截图；docs/UPGRADE8.md 完整设计系统与旧版复盘。后端规则/API/场景未变（R3 48 runs/873 断言仍最新）。
@@ -173,7 +175,7 @@ src/linuxtrace/        config, storage, snapshots, nginx_semantics, actions, res
 configs/               config.json, nginx 基线渲染, audit rules, systemd units
 deploy/                setup.sh / uninstall.sh / lab_up.sh / lab_down.sh
 bpf/                   bind_trace.bpf.c, bind_trace.c（loader）, Makefile
-tests/                 91 个离线 unittest + 真实 S03 导出回放 fixtures（v1.6.0；WSL 89 pass + 2 root/bpf skips，VM root 全过）
+tests/                 114 个离线 unittest + 真实 S03 导出回放 fixtures（v1.9.0；WSL 112 pass + 2 root/bpf skips，VM root 全过）
 scripts/               doctor, smoke, bpf_test, benchmark, report, export
 docs/                  设计、实验、进度、工作纪律、演示、参考、工作量
 artifacts/runs/<run_id>/  environment/commands/events/expected/actual/assertions/metrics/probes + DB备份
@@ -218,17 +220,17 @@ python -m playwright install chromium   # once, for make e2e
 make lint                        # ruff E/F/I baseline, clean
 make typecheck                   # mypy (core modules; see docs/TYPECHECK.md)
 make syntax                      # compileall, bash -n, node --check
-make test                        # 91 offline unit + contract tests
-make e2e                         # Playwright Chromium against committed VM DB fixture (60 checks incl. a11y); LT_E2E_BROWSER=firefox for cross-browser
-make coverage                    # actual coverage + gate >=47% (see docs/COVERAGE.md)
+make test                        # 114 offline unit + contract tests
+make e2e                         # Playwright Chromium against committed VM DB fixture (67 checks incl. all-view a11y/contrast + related incidents); LT_E2E_BROWSER=firefox for cross-browser
+make coverage                    # actual coverage + gate >=50% (see docs/COVERAGE.md; current 52%)
 make repo-check                  # metadata/JSON/links/formal-run integrity/no credential literals
 make check                       # lint + typecheck + syntax + tests + repo-check + R3 replay-check
 ~~~
 
 GitHub Actions (ubuntu-24.04) runs **three jobs** on every push/PR:
-1. **offline-checks** — ruff, mypy (zero module exemptions), compileall/bash/node syntax, 91 tests + coverage gate 47%, R3 recorded-replay gate (48 runs / 33 candidate pairs), repo integrity, wheel/sdist build + assert static assets in wheel + installed CLI version; uploads coverage.xml and dist artifacts.
+1. **offline-checks** — ruff, mypy (zero module exemptions), compileall/bash/node syntax, 114 tests + coverage gate 50%, R3 recorded-replay gate (48 runs / 33 candidate pairs), repo integrity, wheel/sdist build + assert static assets/fonts in wheel + installed CLI version; uploads coverage.xml and dist artifacts.
 2. **ui-e2e** — installs Playwright Chromium + Firefox + CJK fonts, runs scripts/ui_e2e.py
-   twice (60 checks each incl. accessibility/contrast, Chinese candidate labels and action-timeline text) against the real committed VM
+   twice (67 checks each incl. all-view accessibility/contrast sweeps, Chinese candidate labels, related incidents and action-timeline text) against the real committed VM
    snapshot fixture (artifacts/upgrade3/reboot_after.sqlite3), uploads screenshots + reports.
 3. **bpf-object-build** — clang compiles bind_trace.bpf.o with libbpf headers
    (compile-only; full libbpf/ringbuf execution is verified on the VM).
@@ -243,6 +245,7 @@ GitHub Actions (P0 roadmap in docs/UPGRADE6.md §5).
 
 ## 7b. 运维、保留策略与 API
 
+- **v1.9 证据可信度 + 测试深度**：[docs/UPGRADE10.md](docs/UPGRADE10.md)；v1.9 真机截图：[docs/images/ui-v1.9/](docs/images/ui-v1.9/)；
 - **v1.8 反过度设计研判 + 新生可用性**：[docs/UPGRADE9.md](docs/UPGRADE9.md)；新截图：[docs/images/ui-v1.8/](docs/images/ui-v1.8/)；
 - v1.7 UI 全面重设计（历史）：[docs/UPGRADE8.md](docs/UPGRADE8.md)；v1.7 截图：[docs/images/ui-v1.7/](docs/images/ui-v1.7/)；
 - v1.6 深度迭代与类型/回放/双浏览器/Release 记录：[docs/UPGRADE7.md](docs/UPGRADE7.md)；工程研判与 v1.5 升级：[docs/UPGRADE6.md](docs/UPGRADE6.md)；测试策略：[docs/TESTING.md](docs/TESTING.md)；类型检查：[docs/TYPECHECK.md](docs/TYPECHECK.md)；UI/UX 重构与设计复盘：[docs/UPGRADE5.md](docs/UPGRADE5.md)；新截图：[docs/images/ui-v1.4/](docs/images/ui-v1.4/)。

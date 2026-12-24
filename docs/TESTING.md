@@ -6,8 +6,8 @@ with what it does and does not prove.
 
 | layer | command / job | count / result | what it proves | what it does NOT prove |
 |---|---|---|---|---|
-| 1. Offline unit + contract tests | make test; CI offline-checks | **91 tests** (WSL 89 pass + 2 root/bpf skip; VM root **91 OK** measured 2026-12-23 22:38 CST) | parsers, rule engine v2, snapshots, guards, storage/prune, API contracts, **replay engine (100%)**, **CLI commands (68%)**, static frontend contract (tests/test_web_ui.py) | live nginx/auditd/eBPF behaviour; JS runtime behaviour |
-| 2. Real-browser E2E (Playwright Chromium + Firefox) | make e2e; CI ui-e2e | **60 checks × 2 browsers, 0 failed**, 0 console/page/API errors | dashboard works in Chromium and Firefox against a real committed VM DB snapshot: five views, full-history search, deep links/back, revisions, downloads, replay 368-event playback, **command palette (Ctrl+K)**, themes, responsive 390px, **DOM accessibility + WCAG AA contrast audit + Inter/JetBrains Mono local fonts** | live services/collector; visual pixel diff; WebKit; full axe audit |
+| 1. Offline unit + contract tests | make test; CI offline-checks | **114 tests** (WSL 112 pass + 2 root/bpf skip; v1.9.0 root VM run recorded in PROGRESS) | parsers, rule engine v2, snapshots, guards, storage/prune, API contracts, **replay engine (100%)**, **CLI (68%)**, **journal tail (100%)**, **timeutil (100%)**, **worker-generation/state (98%)**, static frontend contract (tests/test_web_ui.py) | live nginx/auditd/eBPF behaviour; JS runtime behaviour |
+| 2. Real-browser E2E (Playwright Chromium + Firefox) | make e2e; CI ui-e2e | **67 checks × 2 browsers, 0 failed**, 0 console/page/API errors | dashboard works in Chromium and Firefox against a real committed VM DB snapshot: five views, full-history search, deep links/back, revisions, downloads, replay 368-event playback, themes, responsive 390px, **all-five-view DOM accessibility + WCAG AA contrast sweep**, related-incident cross links, honest zero-candidate UI, **Inter/JetBrains Mono local fonts** | live services/collector; visual pixel diff; WebKit; full axe audit |
 | 3. VM acceptance + recorded replay gate | sudo make acceptance REPEAT=3; make replay-check; CI offline-checks | R3: 48/48 runs, 873/873 assertions, cleanup 48/48; reboot test 1; **replay gate**: 48 R3 runs replay deterministically & reproduce 33/33 recorded candidate/score pairs; smoke 11/11 | live auditd/inotify/nginx/eBPF/service/audit trails and recovery; **recorded conclusions are continuously re-checked in offline CI** | replay does not prove live collection/recovery; full live acceptance still needs a dedicated root VM runner (not in GitHub Actions yet) |
 | 4. Static/quality gates | ruff, mypy, compileall, bash -n, node --check, check_repo.py, package build, Release workflow | ruff clean; **mypy 31 files clean, zero module exemptions**; wheel static assets; release.yml builds+checksums+publishes on tag | lint/type/format/integrity/release packaging/release automation | SAST/DAST/CodeQL, SBOM, PyPI provenance, performance |
 
@@ -15,19 +15,21 @@ with what it does and does not prove.
 
 ~~~bash
 pip install -e ".[dev]"
-make test          # 91 tests; WSL non-root skips 2 root/bpf-dependent tests
+make test          # 114 tests; WSL non-root skips 2 root/bpf-dependent tests
 make lint          # ruff E/F/I baseline
-make typecheck     # mypy (gradual; see TYPECHECK.md)
+make typecheck     # mypy full package, zero module exemptions (see TYPECHECK.md)
 make repo-check    # metadata, JSON, 48 run integrity, links, syntax, credential scan
-make coverage      # coverage.py, fail-under=47; current: 48% overall
+make coverage      # coverage.py, fail-under=50 (CI + Makefile); current: 52% overall
 make replay-check  # replay all 48 R3 run logs through rule engine + compare recorded conclusions
 ~~~
 
-Coverage (2026-12-23 22:40 CST, non-root WSL): **48% overall** — 4,949 statements,
-2,584 missed.  Engine 92%, storage 85%, snapshots 87%, audit parser 85%, logs
-88%, inotify 87%, server 74%, overview 79%, **replay 100%, CLI 68%**; restore 32%
-non-root (root paths are live-tested); lab/scenarios.py and collector/journal
-loops are live-only.  Gate: --fail-under=47.
+Coverage (2026-12-24 08:25 CST, non-root WSL): **52% overall** — 4,949 statements,
+2,399 missed.  Engine 92%, storage 87%, snapshots 87%, audit parser 85%, logs
+88%, inotify 87%, server 74%, overview 81%, **replay 100%, CLI 68%, journal 100%,
+timeutil 100%, state 98%**; restore 32% non-root (root paths live-tested);
+lab/scenarios.py and collector orchestration loops are live-only.
+Gate: --fail-under=50 in CI and Makefile.  See docs/UPGRADE10.md for the v1.9
+journal/timeutil/state test additions.
 coverage.py does not measure JS/CSS; the dashboard is covered by layer 2 instead.
 See docs/COVERAGE.md and artifacts/quality/coverage.txt for the raw table.
 
@@ -56,6 +58,7 @@ PYTHONPATH=src python3 scripts/ui_e2e.py    # or make e2e with a dev venv
 - Added in v1.6: accessibility/contrast audit (single h1, main/nav landmarks, skip link, accessible names for buttons/links, labelled inputs/selects, WCAG AA contrast for 18 key overview text selectors) and Firefox run via LT_E2E_BROWSER=firefox; sr-only h1 added.
 - Added in v1.7: modern UI redesign (Inter + JetBrains Mono self-hosted fonts, new tokens); +4 palette checks -> 61 per browser; sidebar width 240; dark bg rgb(9,11,16); contrast re-tuned. (v1.7 was historical; see next.)
 - Added/removed in v1.8 (anti-overdesign audit, see docs/UPGRADE9.md): **Command Palette removed** (−4 E2E checks) because 5 nav items + shortcuts do not justify it; +3 checks: collector card shows five telemetry sources once (sidebar duplicate removed), no palette/eyebrow ornaments, plain-Chinese candidate label (“后端进程停止”); +1 regression: action timeline must read “恢复配置 …” and contain no [object HTMLElement] (real-VM bug fixed); total 60 per browser.
+- Added in v1.9 (trustworthy-evidence depth, see docs/UPGRADE10.md): +1 same-window related incident shown (temp fixture copy seeds one companion; tracked fixture unchanged), +1 related-incident click/list/hash sync, +5 all-view a11y+contrast sweeps (overview/timeline/snapshots/incidents/replay; every visible text element checked against computed background, plus visible control names and input labels) = 67 per browser. The sweep caught and we fixed 3 real contrast issues (KPI dot as text, state-icon white on bright semantic color, replay-active row faint timestamps on accent-soft).
 - Outputs: artifacts/ui-e2e/e2e-report.txt (Chromium, tracked) and e2e-report-firefox.txt; screenshots prefixed firefox-* for that run, uploaded as the ui-e2e-screenshots GitHub artifact (local WSL screenshots may lack CJK fonts — CI installs fonts-noto-cjk).
 - Limits: fixture is a historical snapshot, so the 60-minute pulse chart has no
   events in-window (harness allows the explicit empty state); E2E does not exercise

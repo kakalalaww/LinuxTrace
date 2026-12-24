@@ -4,6 +4,21 @@ All notable changes to LinuxTrace are documented here.  Versions follow the
 experiment/acceptance record in docs/EXPERIMENTS.md; rule changes bump
 analysis.rule_version independently of the package version.
 
+## [1.9.0] — 2026-12-24 (trustworthy evidence depth: related incidents, honest zero-candidate, all-view a11y, 114 tests / 52% coverage)
+
+### Added
+- **Related incidents**: incident detail now lists other incidents opened within ±15 s ("同时间窗的其他故障（可能同一根因）") with status, Chinese top-candidate and score; clicking opens it and syncs list/hash. On real VM data this immediately explains why one port change produced four incidents (entry + static + post-restore transients).
+- **Honest zero-candidate incidents**: when no candidate reaches the evidence threshold, the UI no longer prints a misleading "首位 无候选 0/100"; it shows "未生成达到门槛的候选", explains two possible reasons (no matching config/service change in window, or startup/recovery transient) and points to read-only replay; “证据不足，不等于系统正常”. Incident list cards and mini lists hide fake 0/100 scores for such rows (show — / 未生成达到门槛的候选).
+- **All-view accessibility/contrast sweep** in E2E: after the overview audit, every view (overview/timeline/snapshots/incidents/replay) is scanned for every visible text element's computed WCAG AA contrast (>=4.5 normal / >=3.0 large), accessible names on buttons/links, and labels on inputs/selects. It found and fixed 3 real contrast issues: KPI status dot rendered as colored "●" text (now a CSS dot, no text); state-banner ✓ icon white on bright semantic green/amber/red (now darker #067647/#b54708/#b42318); replay-active row faint timestamps 4.39:1 on accent-soft (now muted token). Result: 0 violations across all five views.
+- **New offline tests: +23 (91 → 114)**: tests/test_timeutil.py (8: ISO/UTC/local/TZ fallback, stable ids/hashes, JSON helpers, nginx time, /proc stat parsing edges, boot_id fallback); tests/test_journal_tail.py (5: spawn/timeout/nonzero/bad-JSON handling, tail cursor init without replay, unit filtering, binary MESSAGE bytes, bad timestamp/priority, 4000-char cap, cursor persistence/resume, empty polls); tests/test_state_generation.py (10: worker/main generation identity, worker add/remove changed_fields, backend main-start generation, /proc table & child workers, systemctl property parsing/errors, port parse/flatten/no-change, collect_ports fallback). Coverage **48% → 52%** (4,949 statements / 2,399 missed; journal 100%, timeutil 100%, state 98%); gate **47 → 50** now enforced in BOTH CI and Makefile (Makefile previously lacked --fail-under; fixed).
+- Real-VM v1.9 evidence screenshots: artifacts/screenshots/ui-v1.9-incidents-1440.png and ui-v1.9-incident-zero-candidate-1440.png (captured on rebooted VM; data: 4 resolved incidents incl. 2 zero-candidate transients; related links, Chinese labels, restored action timeline verified).
+- docs/UPGRADE10.md (trustworthiness audit + why these were chosen over more visual churn); README/TESTING/COVERAGE/CHANGELOG/TYPECHECK/report updated for v1.9.0.
+
+### Changed
+- E2E 60 → **67 checks × Chromium + Firefox** (+1 related incident shown, +1 related click sync, +5 all-view a11y/contrast sweeps; temp fixture copy seeds one same-window companion incident only for the E2E run — tracked fixture unchanged).
+- CI job/step labels refreshed: 114 tests, coverage gate 50%, mypy full-package zero-exemption label (was stale "gradual gate/core modules exempt"), Chromium 67 checks.
+- Version 1.8.0 → 1.9.0; backend rule semantics/API contracts unchanged; report 30 pages updated with v1.9 compact paragraph.
+
 ## [1.8.0] — 2026-12-23 (anti-overdesign audit: lean task-first console, freshman usability)
 
 ### Removed (over-design / redundancy pruned)
