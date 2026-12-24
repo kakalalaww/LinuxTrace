@@ -27,7 +27,7 @@ from urllib.parse import urlsplit
 
 BUSINESS_TARGETS = {"entry": "entry_unavailable", "static": "static_unavailable"}
 BUSINESS_TARGET_LABEL = {"entry": "固定入口 /health", "static": "静态页 /static/check.txt"}
-RULES_VERSION_FALLBACK = "v2"
+RULES_VERSION_FALLBACK = "v3"
 
 
 # ---------------------------------------------------------------------------
@@ -93,6 +93,11 @@ def _in_incident_window(ev: dict, incident_boot: str, lo: int, hi: int) -> bool:
     return ev["boot_id"] == incident_boot and lo <= int(ev["ts_us"]) <= hi
 
 
+def _in_cause_window(ev: dict, incident_boot: str, lo: int, opened_us: int) -> bool:
+    """Deterministic change/state triggers must not postdate the first failure."""
+    return ev["boot_id"] == incident_boot and lo <= int(ev["ts_us"]) <= opened_us
+
+
 def _bind_failed_logs(events: list[dict], start_us: int, end_us: int) -> list[dict]:
     out = []
     for e in events:
@@ -141,9 +146,10 @@ def _applied_after_reload(evs: list[dict], act: dict, hi: int | None = None,
 def _candidate_listen(evs: list[dict], inc: dict, cfg: dict) -> dict | None:
     lo, hi = inc["_lo"], inc["_hi"]
     boot = inc["_boot"]
+    opened = inc["_opened"]
     expected = _expected_port(cfg)
     changes = _sort([e for e in evs if e.get("kind") == "config.changed" and e.get("service") == inc["service"]
-                     and _in_incident_window(e, boot, lo, hi) and bool((e.get("payload") or {}).get("semantic_diff", {}).get("listen_changed"))])
+                     and _in_cause_window(e, boot, lo, opened) and bool((e.get("payload") or {}).get("semantic_diff", {}).get("listen_changed"))])
     if not changes:
         return None
     change = changes[-1]
@@ -155,9 +161,9 @@ def _candidate_listen(evs: list[dict], inc: dict, cfg: dict) -> dict | None:
     reasons = []
     reasons.append(_reason("service_match", 20, change, "配置变更属于受影响服务 lt-nginx（显式服务匹配）"))
     reasons.append(_reason("field_match", 25, change, f"listen 字段由 {before} 变为 {after}，固定入口端口 {expected} 被移除，与入口连接失败一致"))
-    runtime = True  # field+probe/activation will establish
-    # activation: reload after change + new worker generation before detection
-    for act in _reload_after(evs, int(change["ts_us"]), hi):
+    # activation: the reload itself must predate the first failure; the resulting
+    # generation/port evidence may be observed later in the evidence horizon.
+    for act in _reload_after(evs, int(change["ts_us"]), opened):
         gen = _applied_after_reload(evs, act, hi)
         if gen is not None:
             reasons.append(_reason("activation", 20, gen, f"重载后观察到新 Nginx 工作进程代际（workers_added={len((gen.get('payload') or {}).get('workers_added', []))}）"))
@@ -182,15 +188,17 @@ def _candidate_listen(evs: list[dict], inc: dict, cfg: dict) -> dict | None:
         missing_act = None
     missing = [missing_act] if missing_act else []
     summary = f"listen {before} → {after}；固定入口端口 {expected} 从监听集合移除，与入口不可用一致"
+    runtime = any(r["rule_id"] in ("activation", "independent_evidence") for r in reasons)
     return _build_candidate("listen_port_changed", reasons, runtime, summary, counter, missing)
 
 
 def _candidate_upstream(evs: list[dict], inc: dict, cfg: dict) -> dict | None:
     lo, hi = inc["_lo"], inc["_hi"]
     boot = inc["_boot"]
+    opened = inc["_opened"]
     expected_up = _expected_backend(cfg)
     changes = _sort([e for e in evs if e.get("kind") == "config.changed" and e.get("service") == inc["service"]
-                     and _in_incident_window(e, boot, lo, hi) and bool((e.get("payload") or {}).get("semantic_diff", {}).get("upstream_changed"))])
+                     and _in_cause_window(e, boot, lo, opened) and bool((e.get("payload") or {}).get("semantic_diff", {}).get("upstream_changed"))])
     if not changes:
         return None
     change = changes[-1]
@@ -202,8 +210,7 @@ def _candidate_upstream(evs: list[dict], inc: dict, cfg: dict) -> dict | None:
         _reason("service_match", 20, change, "配置变更属于受影响服务 lt-nginx（显式服务匹配）"),
         _reason("field_match", 25, change, f"proxy_pass 上游由 {before} 变为 {after}，原后端 {expected_up} 被替换，与入口 502 症状一致"),
     ]
-    runtime = True
-    for act in _reload_after(evs, int(change["ts_us"]), hi):
+    for act in _reload_after(evs, int(change["ts_us"]), opened):
         gen = _applied_after_reload(evs, act, hi)
         if gen is not None:
             reasons.append(_reason("activation", 20, gen, "上游配置修改后重载生效，观察到新工作进程代际"))
@@ -228,6 +235,7 @@ def _candidate_upstream(evs: list[dict], inc: dict, cfg: dict) -> dict | None:
     if failed_backend:
         counter.append({"rule_id": "backend_unhealthy", "event_id": failed_backend[-1]["event_id"], "reason": "后端直连探测也失败，应同时考虑后端停止或后端自身故障"})
     missing = [] if any(r["rule_id"] == "activation" for r in reasons) else ["未观察到重载后的新工作进程代际（activation 证据缺失）"]
+    runtime = any(r["rule_id"] in ("activation", "independent_evidence") for r in reasons)
     return _build_candidate("upstream_changed", reasons, runtime,
                             f"上游 {before} → {after}；入口代理失败，而后端原地址可正常直连", counter, missing)
 
@@ -235,9 +243,10 @@ def _candidate_upstream(evs: list[dict], inc: dict, cfg: dict) -> dict | None:
 def _candidate_backend_stopped(evs: list[dict], inc: dict, cfg: dict) -> dict | None:
     lo, hi = inc["_lo"], inc["_hi"]
     boot = inc["_boot"]
+    opened = inc["_opened"]
     dep_id = cfg["service"]["backend_id"]
     states = _sort([e for e in evs if e.get("kind") == "service.state" and e.get("service") == dep_id
-                    and _in_incident_window(e, boot, lo, hi)
+                    and _in_cause_window(e, boot, lo, opened)
                     and (e.get("payload") or {}).get("previous_active_state") in ("active", "reloading", "activating")
                     and (e.get("payload") or {}).get("active_state") in ("inactive", "failed", "deactivating")])
     if not states:
@@ -251,7 +260,7 @@ def _candidate_backend_stopped(evs: list[dict], inc: dict, cfg: dict) -> dict | 
     fail_ev = backend_fails[0]
     reasons = [
         _reason("service_match", 20, stop_ev, f"显式依赖表：lt-nginx 依赖后端 {dep_id}；变化主体是 {dep_id}"),
-        _reason("field_match", 25, fail_ev, f"后端状态 {sp.get('previous_active_state')}→{sp.get('active_state')} 且直连探测 {fail_ev['payload'].get('result')}，与代理入口失败一致"),
+        _reason("field_match", 25, stop_ev, f"后端状态 {sp.get('previous_active_state')}→{sp.get('active_state')} 且直连探测 {fail_ev['payload'].get('result')}，与代理入口失败一致"),
     ]
     runtime = True
     reasons.append(_reason("activation", 20, stop_ev, f"观察到 {dep_id} 服务状态转换（{sp.get('previous_active_state')}→{sp.get('active_state')}）"))
@@ -266,7 +275,7 @@ def _candidate_backend_stopped(evs: list[dict], inc: dict, cfg: dict) -> dict | 
     if 0 <= delta <= recent:
         reasons.append(_reason("time_proximity", 10, stop_ev, f"后端状态变化早于首次失败 {delta / 1_000_000:.2f}s（同启动周期）"))
     counter = []
-    config_changes = [e for e in evs if e.get("kind") == "config.changed" and _in_incident_window(e, boot, lo, hi)
+    config_changes = [e for e in evs if e.get("kind") == "config.changed" and _in_cause_window(e, boot, lo, opened)
                       and bool((e.get("payload") or {}).get("semantic_diff", {}).get("semantic_changed"))]
     if config_changes:
         counter.append({"rule_id": "config_change_present", "event_id": config_changes[-1]["event_id"], "reason": "窗口内还有语义性配置修改，需与配置假设并列比较"})
@@ -278,9 +287,10 @@ def _candidate_backend_stopped(evs: list[dict], inc: dict, cfg: dict) -> dict | 
 def _candidate_static_permission(evs: list[dict], inc: dict, cfg: dict) -> dict | None:
     lo, hi = inc["_lo"], inc["_hi"]
     boot = inc["_boot"]
+    opened = inc["_opened"]
     static_path = cfg["paths"]["static_file"]
     changes = _sort([e for e in evs if e.get("kind") == "static.changed" and e.get("service") == inc["service"]
-                     and _in_incident_window(e, boot, lo, hi)
+                     and _in_cause_window(e, boot, lo, opened)
                      and (e.get("payload") or {}).get("path") == static_path
                      and any(m in ((e.get("payload") or {}).get("metadata_changes") or []) for m in ("mode", "uid", "gid"))])
     if not changes:
@@ -300,16 +310,25 @@ def _candidate_static_permission(evs: list[dict], inc: dict, cfg: dict) -> dict 
     ]
     logs = _sort([e for e in evs if e.get("kind") == "nginx.error" and _in_incident_window(e, boot, int(change["ts_us"]) - 1_000_000, hi)
                   and "permission_denied" in _tags(e)])
+    missing: list[str] = []
+    entry_ok = None
     if logs:
         reasons.append(_reason("independent_evidence", 25, logs[0], "Nginx 错误日志出现 Permission denied，与权限修改一致"))
     else:
-        reasons.append(_reason("independent_evidence", 25, fail_ev, "独立静态页探测失败，而固定入口 /health 仍健康"))
+        entry_ok = _latest([e for e in _sort([e for e in evs if e.get("kind") == "probe.result" and _in_incident_window(e, boot, int(change["ts_us"]), hi)])
+                            if (e.get("payload") or {}).get("target") == "entry" and (e.get("payload") or {}).get("result") == "ok"])
+        if entry_ok is not None:
+            reasons.append(_reason("independent_evidence", 25, entry_ok, "固定入口 /health 仍返回 200 且正文匹配，异常仅在静态资源（独立于 static 失败探针）"))
+        else:
+            missing.append("独立证据缺失：无 permission-denied 日志或健康入口反证")
     recent = int(cfg["analysis"]["recent_seconds"]) * 1_000_000
     delta = inc["opened_us"] - int(change["ts_us"])
     if 0 <= delta <= recent:
         reasons.append(_reason("time_proximity", 10, change, f"权限修改早于首次失败 {delta / 1_000_000:.2f}s（同启动周期）"))
-    return _build_candidate("static_permission_changed", reasons, True,
-                            f"静态文件 mode {oct(prev_mode) if prev_mode is not None else '?'} → {oct(cur_mode) if cur_mode is not None else '?'}；无需重载即导致 403，入口 /health 仍正常")
+    runtime = any(r["rule_id"] in ("activation", "independent_evidence") for r in reasons)
+    return _build_candidate("static_permission_changed", reasons, runtime,
+                            f"静态文件 mode {oct(prev_mode) if prev_mode is not None else '?'} → {oct(cur_mode) if cur_mode is not None else '?'}；无需重载即导致 403" + ("，入口 /health 仍正常" if entry_ok is not None or logs else ""),
+                            missing=missing)
 
 
 def _candidate_nginx_stopped(evs: list[dict], inc: dict, cfg: dict) -> dict | None:
@@ -317,10 +336,11 @@ def _candidate_nginx_stopped(evs: list[dict], inc: dict, cfg: dict) -> dict | No
     business target fails while the backend direct probe remains healthy."""
     lo, hi = inc["_lo"], inc["_hi"]
     boot = inc["_boot"]
+    opened = inc["_opened"]
     svc = cfg["service"]["id"]
     expected = _expected_port(cfg)
     states = _sort([e for e in evs if e.get("kind") == "service.state" and e.get("service") == svc
-                    and _in_incident_window(e, boot, lo, hi)
+                    and _in_cause_window(e, boot, lo, opened)
                     and (e.get("payload") or {}).get("previous_active_state") in ("active", "reloading", "activating")
                     and (e.get("payload") or {}).get("active_state") in ("inactive", "failed", "deactivating")])
     if not states:
@@ -358,7 +378,7 @@ def _candidate_nginx_stopped(evs: list[dict], inc: dict, cfg: dict) -> dict | No
     if 0 <= delta <= recent:
         reasons.append(_reason("time_proximity", 10, stop_ev, f"服务停止早于首次失败 {delta / 1_000_000:.2f}s（同启动周期，阈值 {recent // 1_000_000}s）"))
     counter = []
-    config_changes = [e for e in evs if e.get("kind") == "config.changed" and _in_incident_window(e, boot, lo, hi)
+    config_changes = [e for e in evs if e.get("kind") == "config.changed" and _in_cause_window(e, boot, lo, opened)
                       and bool((e.get("payload") or {}).get("semantic_diff", {}).get("semantic_changed"))]
     if config_changes:
         counter.append({"rule_id": "config_change_present", "event_id": config_changes[-1]["event_id"], "reason": "窗口内还有语义性配置修改，需与配置假设并列比较"})
@@ -377,9 +397,10 @@ def _candidate_static_content(evs: list[dict], inc: dict, cfg: dict) -> dict | N
         return None
     lo, hi = inc["_lo"], inc["_hi"]
     boot = inc["_boot"]
+    opened = inc["_opened"]
     static_path = cfg["paths"]["static_file"]
     changes = _sort([e for e in evs if e.get("kind") == "static.changed" and e.get("service") == inc["service"]
-                     and _in_incident_window(e, boot, lo, hi)
+                     and _in_cause_window(e, boot, lo, opened)
                      and (e.get("payload") or {}).get("path") == static_path
                      and ((e.get("payload") or {}).get("content_changed") is True
                           or (e.get("payload") or {}).get("state") == "deleted")])
@@ -412,8 +433,7 @@ def _candidate_static_content(evs: list[dict], inc: dict, cfg: dict) -> dict | N
     ]
     if entry_ok is not None:
         reasons.append(_reason("independent_evidence", 25, entry_ok, "同一窗口固定入口 /health 仍返回 200 且正文匹配，说明 Nginx 与上游存活，异常只落在静态资源"))
-    else:
-        reasons.append(_reason("independent_evidence", 25, fail_ev, "静态页独立探测失败，且无入口整体故障；与静态内容变更一致"))
+    missing: list[str] = [] if entry_ok is not None else ["独立证据缺失：无健康的固定入口反证"]
     recent = int(cfg["analysis"]["recent_seconds"]) * 1_000_000
     delta = inc["opened_us"] - change_ts
     if 0 <= delta <= recent:
@@ -422,16 +442,18 @@ def _candidate_static_content(evs: list[dict], inc: dict, cfg: dict) -> dict | N
     meta = cp.get("metadata_changes") or []
     if any(m in meta for m in ("mode", "uid", "gid")):
         counter.append({"rule_id": "metadata_change_present", "event_id": change["event_id"], "reason": "同窗口静态文件元数据也发生变化，可能叠加权限因素，需与 static_permission_changed 并列比较"})
-    return _build_candidate("static_content_changed", reasons, True, summary, counter)
+    runtime = any(r["rule_id"] in ("activation", "independent_evidence") for r in reasons)
+    return _build_candidate("static_content_changed", reasons, runtime, summary, counter, missing)
 
 
 def _candidate_unrelated_config(evs: list[dict], inc: dict, cfg: dict, specific_exists: bool) -> dict | None:
     if specific_exists:
         return None
-    lo, hi = inc["_lo"], inc["_hi"]
+    lo = inc["_lo"]
     boot = inc["_boot"]
+    opened = inc["_opened"]
     changes = _sort([e for e in evs if e.get("kind") == "config.changed" and e.get("service") == inc["service"]
-                     and _in_incident_window(e, boot, lo, hi)])
+                     and _in_cause_window(e, boot, lo, opened)])
     if not changes:
         return None
     change = changes[-1]
@@ -500,26 +522,43 @@ def _detect_business_from_probes(evs: list[dict], cfg: dict) -> dict[str, dict]:
     return incidents
 
 
-def _missing_sources_for(evs: list[dict], boot: str, lo: int, hi: int, has_config_evidence: bool) -> list[str]:
+def _missing_sources_for(evs: list[dict], boot: str, lo: int, hi: int, has_change_evidence: bool,
+                         has_config_change: bool) -> list[str]:
     missing: list[str] = []
     win = [e for e in evs if e["boot_id"] == boot and lo <= int(e["ts_us"]) <= hi]
-    kinds = {e.get("kind") for e in win}
     # A static-only change never triggers a bind(), so eBPF is not an expected source for it.
     # Audit identity is still expected for both config and static writes.
-    if has_config_evidence:
+    if has_change_evidence:
         if not [e for e in win if e.get("source") == "audit"]:
             missing.append("audit")
-        if "config.changed" in kinds and not [e for e in win if e.get("source") == "bpf"]:
+        if has_config_change and not [e for e in win if e.get("source") == "bpf"]:
             missing.append("bpf")
     return missing
 
 
+def _business_evidence_horizon(inc: dict, evs: list[dict], boot: str, cfg: dict) -> int:
+    """Latest evidence timestamp allowed for a business incident.
+
+    While an incident is open the horizon advances to the newest event of its boot,
+    so delayed logs / state / probes can revise candidates.  After resolution it
+    is capped at resolved_us + late_event_seconds to absorb late-arriving evidence
+    without consuming unrelated future history."""
+    detected_us = int(inc["detected_us"])
+    latest_us = max((int(e["ts_us"]) for e in evs if e["boot_id"] == boot), default=detected_us)
+    grace = int(cfg["analysis"].get("late_event_seconds", 0)) * 1_000_000
+    resolved_us = inc.get("resolved_us")
+    if inc.get("status") == "resolved" and resolved_us is not None:
+        return max(detected_us, min(latest_us, int(resolved_us) + grace))
+    return max(detected_us, latest_us)
+
+
 def _evaluate_business_incident(inc: dict, evs: list[dict], cfg: dict) -> dict:
     """Populate candidates, evidence, summary for one incident."""
-    lo = int(inc["opened_us"]) - int(cfg["analysis"]["window_seconds"]) * 1_000_000
-    hi = int(inc["detected_us"])
+    opened = int(inc["opened_us"])
+    lo = opened - int(cfg["analysis"]["window_seconds"]) * 1_000_000
     boot = inc["boot"]
-    inc["_lo"], inc["_hi"], inc["_boot"] = lo, hi, boot
+    hi = _business_evidence_horizon(inc, evs, boot, cfg)
+    inc["_lo"], inc["_hi"], inc["_boot"], inc["_opened"] = lo, hi, boot, opened
     cands: list[dict] = []
     c = _candidate_listen(evs, inc, cfg)
     if c: cands.append(c)
@@ -537,9 +576,11 @@ def _evaluate_business_incident(inc: dict, evs: list[dict], cfg: dict) -> dict:
     c = _candidate_unrelated_config(evs, inc, cfg, has_specific_config)
     if c: cands.append(c)
     cands = _classify_rank(cands)
-    has_config_evidence = bool([e for e in evs if e.get("kind") in ("config.changed", "static.changed")
-                                and e["boot_id"] == boot and lo <= int(e["ts_us"]) <= hi])
-    missing_sources = _missing_sources_for(evs, boot, lo, hi, has_config_evidence)
+    causal_changes = [e for e in evs if e.get("kind") in ("config.changed", "static.changed")
+                      and _in_cause_window(e, boot, lo, opened)]
+    has_change_evidence = bool(causal_changes)
+    has_config_change = any(e.get("kind") == "config.changed" for e in causal_changes)
+    missing_sources = _missing_sources_for(evs, boot, lo, hi, has_change_evidence, has_config_change)
     for cand in cands:
         me = list(cand.get("missing_evidence") or [])
         if missing_sources:

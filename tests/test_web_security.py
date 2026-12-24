@@ -32,10 +32,10 @@ class WebSecurityTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.srv.shutdown(); cls.srv.server_close(); cls.th.join(timeout=3); cls.tmp.cleanup()
 
-    def _req(self, method, path):
+    def _req(self, method, path, host=None):
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
         try:
-            c.request(method, path)
+            c.request(method, path, headers={"Host": host} if host is not None else {})
             r = c.getresponse(); body = r.read(); return r.status, dict(r.getheaders()), body
         finally:
             c.close()
@@ -85,6 +85,14 @@ class WebSecurityTests(unittest.TestCase):
         code, hdr, body = self._req("GET", "/api/events?limit=1&x=" + ("a" * 5000))
         self.assertEqual(code, 414)
         self.assertIn(b"uri_too_long", body)
+
+    def test_host_header_allowlist_blocks_dns_rebinding(self):
+        code, hdr, body = self._req("GET", "/api/health", host="attacker.example")
+        self.assertEqual(code, 403)
+        self.assertIn(b"forbidden_host", body)
+        for host in (f"127.0.0.1:{self.port}", f"localhost:{self.port}"):
+            code, hdr, body = self._req("GET", "/api/health", host=host)
+            self.assertEqual(code, 200, host)
 
 
 if __name__ == "__main__":

@@ -27,7 +27,7 @@ class ReplayEngineTests(unittest.TestCase):
         self.assertNotIn("audit", {e["source"] for e in events})
         res = replay_events(events, self.cfg)
         self.assertEqual(res["mode"], "replay")
-        self.assertEqual(res["rule_version"], "v2")
+        self.assertEqual(res["rule_version"], "v3")
         self.assertEqual(res["event_count"], len(events))
         entry = [i for i in res["incidents"] if i["domain"] == "business" and i["target"] == "entry"]
         self.assertEqual(len(entry), 1)

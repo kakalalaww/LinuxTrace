@@ -106,20 +106,20 @@ event_id = sha1(boot_id|source|source_id) 截断的稳定 ID；UNIQUE(boot_id, s
 - 有 open publish 时业务状态仍可正常（旧配置继续）；**旧入口是否健康**由业务探针/incident 独立决定，绝不由 active/config 状态推断。
 - 探针最新结果分 target 展示；collector 心跳/poll 源/gaps/counts 同页展示。
 
-## 7. 可解释关联规则（rule_version=v2；v1→v2 新增 nginx_stopped/static_content_changed 两个候选，权重不变）
+## 7. 可解释关联规则（rule_version=v3；v1→v2 新增两个候选；v3 收紧因果区间、迟到证据窗口与证据独立性）
 
-对每个 business incident，在窗口 [opened_us − window_seconds(120s), detected_us] 内、同 boot_id、同 service 的事件中生成候选。证据分上限 100，**排序权重不是概率**；strong 要求 score≥75 且 runtime_evidence=true；50–74 moderate；<50 或 75+无运行证据? → 无运行证据一律不得 strong（分类为 moderate/insufficient）；并列按 candidate 字母序稳定。每条 reason 绑定真实 event_id；反证/限定存 candidate JSON；缺失来源/缺失证据单列，不当作反证。恢复事件不参与首次排序。重复规则事件只取一次。
+对每个 business incident 使用两层窗口（v3）：**因果窗口**为 [opened_us − window_seconds(120s), opened_us]，因果性配置/静态变更、服务状态触发与触发重载必须不晚于首次失败；**证据观察窗口**为 [opened_us − window_seconds, evidence_hi]，日志、独立探针、新 worker/新端口等印证可更晚。`evidence_hi` 在 incident 未关闭时取同 boot 最新事件时刻；已关闭时取 min(latest, resolved_us + late_event_seconds)，即解决后的迟到证据宽限 10s，之后不再让无关未来事件改写结论。所有事件要求同 boot_id、同 service。证据分上限 100，**排序权重不是概率**；strong 要求 score≥75 且 runtime_evidence=true；50–74 moderate；<50 insufficient。并列按 candidate 字母序稳定。每条 reason 绑定真实 event_id；反证/限定存 candidate JSON；缺失来源/缺失证据单列，不当作反证。恢复/后续修复事件不参与首次排序。重复规则事件只取一次。
 
-通用权重：service_match +20（显式服务/依赖匹配）；field_match +25（配置字段或状态变化能解释症状）；activation +20（观察到对应生效动作：新 worker 代际/端口迁移/状态转换/权限立即生效）；independent_evidence +25（独立探测或错误日志印证）；time_proximity +10（同一 boot 且先于首次失败 ≤30s）。
+通用权重：service_match +20（显式服务/依赖匹配）；field_match +25（配置字段或状态变化能解释症状，事件本身须不晚于首次失败）；activation +20（观察到对应生效动作：新 worker 代际/端口迁移/状态转换/权限立即生效）；independent_evidence +25（**与 field_match 不同的**独立探测或错误日志印证）；time_proximity +10（同一 boot 且先于首次失败 ≤30s）。`runtime_evidence` 只在实际存在 activation 或 independent_evidence 时为真；没有运行证据的候选不会 strong。
 
 | 候选 | 触发（显式） | 证据组合（本题实现） |
 |---|---|---|
 | listen_port_changed | config.changed 的 listen 集合变化且固定入口端口 18080 被移除 | service_match(20) + field_match(25，listen 18080→18081 与入口失败一致) + activation(20，新 worker 代际) + independent_evidence(25，candidate 18081 返回 200 且正文匹配) + time_proximity(10) = **100**（S03） |
 | upstream_changed | config.changed 的 proxy_pass 上游集合变化且原后端 127.0.0.1:19090 被替换 | service_match(20)+field_match(25)+activation(20，重载后新代际)+independent_evidence(25，Nginx upstream connect failed 或后端直连仍正常)+time(10)=**100**（S06） |
-| backend_stopped | 后端 service.state 从 active 等变为 inactive/failed，且直连探针失败 | service_match(20，显式依赖 lt-nginx→lt-backend)+field_match(25，状态变化+直连失败与 502 一致)+activation(20，状态转换事件)+independent_evidence(25，upstream connect failed 日志或后端直连失败)+time(10)=**100**（S07/S09/S14） |
-| static_permission_changed | static.changed 元数据 mode/uid/gid 变化且 static 探针失败 | service_match(20)+field_match(25，权限差异)+activation(20，权限立即生效/static 探针由 ok→403)+independent_evidence(25，error.log Permission denied)+time(10)=**100**（S08） |
+| backend_stopped | 后端 service.state 从 active 等变为 inactive/failed，且直连探针失败 | service_match(20，显式依赖 lt-nginx→lt-backend)+field_match(25，绑定状态转换事件，文字含状态+直连探测)+activation(20，状态转换事件)+independent_evidence(25，upstream connect failed 日志或独立的失败直连探针；不再与 field_match 共用同一 probe)+time(10)=**100**（S07/S09/S14） |
+| static_permission_changed | static.changed 元数据 mode/uid/gid 变化且 static 探针失败 | service_match(20)+field_match(25，权限差异)+activation(20，权限立即生效/static 探针由 ok→403)+independent_evidence(25，error.log Permission denied；无日志时用健康的固定入口探针，两者都无则记缺失且不加分，不再复用 static 失败探针)+time(10)（S08 为 **100**） |
 | nginx_stopped (v2) | lt-nginx service.state active→inactive/failed 且 port.state closed 含 18080、目标探针失败 | service_match(20，受影响服务本身)+field_match(25，状态转换+端口 closed)+activation(20，状态转换/旧 worker 退出)+independent_evidence(25，后端直连仍 200 正文匹配；否则 fallback)+time(10)=**100**（S15，entry 与 static 均首位；后端也失败/有语义配置变更加 counter） |
-| static_content_changed (v2) | static.changed content_changed=true 或 state=deleted 且 static 探针失败（仅 static 目标） | service_match(20)+field_match(25，sha 变化/删除与 body_mismatch/404 一致)+activation(20，静态内容即时生效/无需重载)+independent_evidence(25，entry /health 仍 200 正文匹配)+time(10)=**100**（S16）；同时有元数据变化加 counter metadata_change_present |
+| static_content_changed (v2) | static.changed content_changed=true 或 state=deleted 且 static 探针失败（仅 static 目标） | service_match(20)+field_match(25，sha 变化/删除与 body_mismatch/404 一致)+activation(20，静态内容即时生效/无需重载)+independent_evidence(25，entry /health 仍 200 正文匹配；无健康入口反证则记缺失，不再复用 static 失败探针)+time(10)（S16 为 **100**）；同时有元数据变化加 counter metadata_change_present |
 | config_changed_unrelated | 窗口内 config.changed 存在且**没有**上述语义性候选 | service_match(20)+time_proximity(10)=**30，insufficient，runtime=false**；反证/限定：listen/upstream 未变，仅时间接近，无运行证据（S09 中为 #2，不居首） |
 | invalid_configuration (publish) | action.check 非零 | check_failed(70)+error_excerpt(30)=100，强候选（S04） |
 | bind_conflict (publish) | reload 后 bind_failed 日志 | reload_requested(20)+bind_failed(50)+old_service_alive(30)=100（S05） |
@@ -127,9 +127,9 @@ event_id = sha1(boot_id|source|source_id) 截断的稳定 ID；UNIQUE(boot_id, s
 
 **反证/限定示例：** backend_stopped 若窗口存在语义性配置修改会被加 counter（S09 注释非语义，所以无此 counter）；upstream_changed 若后端直连也失败 → counter backend_unhealthy；listen 候选若存在 bind 失败日志 → counter reload_failed；unrelated config 自带 non_semantic_change counter。候选入例外：软链/越界/权限等恢复拒绝由 restore 自身返回，不参与排序。
 
-**缺失证据（v2 修正）：** business 且窗口存在 config/static 变化时，窗口内无 audit→missing audit；**仅当窗口存在 config.changed 时**无 bpf→missing bpf（static-only 变更不触发 bind，不要求 bpf）。S12 离线回放 config = [audit,bpf]；开启 eBPF 的实跑 S03 = []；S08/S16 static-only 变更 = []。缺证据不会把候选分数加满也不能据此反证；显示为缺失/未知。
+**缺失证据（v3 修正）：** 仅在因果窗口（≤ opened_us）存在 config/static 变化时要求 audit；只有在因果窗口存在 config.changed 时才要求 bpf（static-only 不触发 bind；后续 restore/重启的动作不向旧故障追加来源要求）。missing 检测看整个证据观察窗口，所以迟到证据可清除缺失。S12 离线回放 config = [audit,bpf]；开启 eBPF 的实跑 S03 = []；S08/S16 static-only 变更 = []。缺证据不会把候选分数加满也不能据此反证；显示为缺失/未知。
 
-**修订：** incident 首次入库 revision=1，保留证据快照；每次重新分析后如果状态/候选/证据/缺失来源指纹变化，revision+1 并写入新的 candidates/evidence 行（旧 revision 保留）。S03 开启 eBPF 后实测 revision 2；S05 eBPF 迟到/多条 bind 日志导致 revision 5；这体现了迟到证据修订而非覆盖首次结论。相同输入顺序打乱（按 ts_us,event_id 排序）结果确定一致；replay 使用事件原始 ts_us 与虚拟时间，不用当前时间重新关联。
+**修订（v3）：** incident 首次入库 revision=1，保留证据快照；每次重新分析后如果状态/候选/证据/缺失来源指纹变化，revision+1 并写入新的 candidates/evidence 行（旧 revision 保留）。未关闭 incident 的证据窗口随同 boot 最新事件推进，检测之后才落库的日志/健康反证会真正改变候选并产生新 revision；关闭后的宽限上限为 resolved_us + late_event_seconds（10s）。S03 开启 eBPF 后实测 revision 2；S05 eBPF 迟到/多条 bind 日志导致 revision 5；这体现了迟到证据修订而非覆盖首次结论。相同输入顺序打乱（按 ts_us,event_id 排序）结果确定一致；replay 使用事件原始 ts_us 与虚拟时间，不用当前时间重新关联。
 
 ## 8. 数据表（SQLite，WAL，user_version=1）
 

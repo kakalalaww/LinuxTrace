@@ -158,7 +158,7 @@ def derive_overview(store: Store, cfg: dict, incidents: list[dict] | None = None
     health = _source_health(store, cfg, now)
     return {
         "generated_at_us": now, "generated_at_iso": iso_utc(now),
-        "mode": cfg["mode"], "rule_version": cfg["analysis"].get("rule_version", "v2"),
+        "mode": cfg["mode"], "rule_version": cfg["analysis"].get("rule_version", "v3"),
         "timezone": cfg["display"]["timezone"],
         "service": {"id": cfg["service"]["id"], "unit": cfg["service"]["unit"], "backend_id": cfg["service"]["backend_id"],
                     "backend_unit": cfg["service"]["backend_unit"], "expected_port": cfg["service"]["expected_port"],

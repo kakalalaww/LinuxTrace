@@ -41,6 +41,37 @@ def collect_expected(obj, path: str = "", out: list | None = None) -> list:
     return out
 
 
+def audit_evidence(incidents: list[dict], by_id: dict[str, dict]) -> list[str]:
+    """Audit the evidence contract on the full replay objects (not just top pairs)."""
+    issues: list[str] = []
+    for inc in incidents:
+        opened = int(inc["opened_us"])
+        for cand in inc.get("candidates", []):
+            name = cand.get("candidate")
+            reasons = cand.get("reasons", [])
+            if int(cand.get("score", 0)) != min(100, sum(int(r.get("points", 0)) for r in reasons)):
+                issues.append(f"{inc['incident_id']}/{name}: score != sum(reason points)")
+            score = int(cand.get("score", 0)); runtime = bool(cand.get("runtime_evidence"))
+            expected = "strong" if (score >= 75 and runtime) else ("moderate" if score >= 50 else "insufficient")
+            if cand.get("classification") != expected:
+                issues.append(f"{inc['incident_id']}/{name}: classification {cand.get('classification')} != {expected}")
+            for r in reasons:
+                if r.get("event_id") not in by_id:
+                    issues.append(f"{inc['incident_id']}/{name}: missing reason event {r.get('event_id')}")
+            for c in cand.get("counter_evidence", []):
+                if c.get("event_id") not in by_id:
+                    issues.append(f"{inc['incident_id']}/{name}: missing counter event {c.get('event_id')}")
+            fields = [r for r in reasons if r.get("rule_id") == "field_match"]
+            indep = [r for r in reasons if r.get("rule_id") == "independent_evidence"]
+            if fields and indep and fields[-1].get("event_id") == indep[-1].get("event_id"):
+                issues.append(f"{inc['incident_id']}/{name}: field_match and independent_evidence reuse one event")
+            if inc.get("domain") == "business" and fields:
+                ev = by_id.get(fields[-1].get("event_id"), {})
+                if int(ev.get("ts_us", 0)) > opened:
+                    issues.append(f"{inc['incident_id']}/{name}: field_match event postdates opened_us")
+    return issues
+
+
 def main() -> int:
     cfg = load_config(str(ROOT / "configs" / "config.json"))
     runs_dir = ROOT / "artifacts" / "runs"
@@ -51,6 +82,7 @@ def main() -> int:
     failures: list[str] = []
     total_events = 0
     total_pairs = 0
+    total_audited = 0
     pairs_by_case: dict[str, int] = {}
     fixture_runs = 0
     for r in runs:
@@ -69,6 +101,11 @@ def main() -> int:
             sb = json.dumps(b["incidents"], ensure_ascii=False, sort_keys=True)
             if sa != sb:
                 failures.append(rid + ": non-deterministic replay output")
+            by_id = {e["event_id"]: e for e in events}
+            violations = audit_evidence(a.get("incidents_full", []), by_id)
+            total_audited += sum(len(i.get("candidates", [])) for i in a.get("incidents_full", []))
+            for v in violations:
+                failures.append(rid + ": evidence contract: " + v)
             replay_c = {}
             for inc in a["incidents"]:
                 for c in inc.get("candidates", []):
@@ -93,7 +130,7 @@ def main() -> int:
             failures.append(f"{rid}: {type(exc).__name__}: {exc}")
             print(f"FAIL  {rid}: {type(exc).__name__}: {exc}")
     print()
-    print(f"verify_runs: runs={len(runs)} events_replayed={total_events} recorded_candidate_pairs={total_pairs} cases_with_pairs={dict(sorted(pairs_by_case.items()))} failures={len(failures)}")
+    print(f"verify_runs: runs={len(runs)} events_replayed={total_events} recorded_candidate_pairs={total_pairs} audited_candidates={total_audited} cases_with_pairs={dict(sorted(pairs_by_case.items()))} failures={len(failures)}")
     if failures:
         for f in failures[:20]:
             print("  - " + f)

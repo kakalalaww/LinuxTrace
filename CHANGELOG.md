@@ -2,6 +2,24 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/) 与语义化版本。更早的逐轮开发记录见 [docs/development](docs/development)。
 
+## [1.10.0] - 2026-12-24
+
+### Changed
+- 关联规则升级到 `rule_version v3`，权重/阈值不变：因果触发（配置/静态变更、状态转换及触发重载）必须不晚于首次失败；证据观察窗口在 incident 未关闭时随同 boot 最新事件推进，关闭后保留 `resolved_us + late_event_seconds`（10s）的迟到证据宽限。
+- 缺失来源只依据因果窗口中的变更类型；后续恢复/无关变更不再向旧故障追加 audit/bpf 要求。
+
+### Fixed
+- 迟到日志/探针在检测之后到达可真正修订候选分数与证据（未关闭 incident 的观察窗口）；`late_event_seconds` 首次被使用。
+- `runtime_evidence` 由实际 activation/independent 证据推导，不再在未观察到运行证据时先置真；`independent_evidence` 与 `field_match` 复用同一个失败 probe 的问题已消除（backend_stopped 绑定状态事件；static 无日志时使用健康入口反证，均缺失则记为 missing 不加分）。
+- Web 服务拒绝非本机 Host 头（阻断浏览器 DNS rebinding 读取本机 API），并设置 15s 处理超时避免慢连接长期占线程。
+
+### Added
+- `scripts/verify_runs.py` 增加逐候选的证据契约审计：分值加和、分类/runtime 一致、reason/counter 事件存在、business field_match 不晚于 opened、field_match 与 independent_evidence 不共用事件。
+- 新增 `tests/test_engine_semantics.py`（因果截止、迟到证据修订 revision、非复用证据、runtime 真实性）与 Host 头回归测试。
+
+### Tests
+- 本地离线 118 → 124 tests；coverage 52%（5,002 statements / 2,384 missed）；ruff、mypy 31 files 通过。
+
 ## [1.9.2] - 2026-12-24
 
 ### Fixed

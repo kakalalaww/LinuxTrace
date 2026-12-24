@@ -12,7 +12,7 @@ Configuration in `pyproject.toml`: `python_version = "3.12"`, `ignore_missing_im
 
 ## Current result
 
-`mypy` → `Success: no issues found in 31 source files` (v1.9.2, 118 offline tests passing).
+`mypy` → `Success: no issues found in 31 source files` (v1.10.0, 124 offline tests passing).
 
 ## History
 

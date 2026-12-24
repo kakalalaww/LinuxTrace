@@ -4,10 +4,10 @@
 《Linux 管理与应用》期末大作业
 
 [![CI](https://github.com/kakalalaww/LinuxTrace/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kakalalaww/LinuxTrace/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-1.9.2-informational.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.10.0-informational.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](pyproject.toml)
-[![Tests](https://img.shields.io/badge/tests-118%20offline%20(116%2B2%20root%20skips)-brightgreen.svg)](#quality)
+[![Tests](https://img.shields.io/badge/tests-124%20offline%20(122%2B2%20root%20skips)-brightgreen.svg)](#quality)
 [![Coverage](https://img.shields.io/badge/coverage-52%25%20(threshold%2050%25)-brightgreen.svg)](docs/COVERAGE.md)
 [![E2E](https://img.shields.io/badge/E2E-Chromium%20%2B%20Firefox%20(67%20checks)-blue.svg)](docs/TESTING.md)
 
@@ -84,7 +84,7 @@ cd LinuxTrace
 python3 -m venv .venv
 . .venv/bin/activate
 pip install -e ".[dev]"
-make test          # 118 tests（非 root 环境跳过 2 项 root/bpf 用例）
+make test          # 124 tests（非 root 环境跳过 2 项 root/bpf 用例）
 make lint typecheck syntax
 ~~~
 
@@ -155,8 +155,8 @@ sudo ./.venv/bin/linuxtrace prune --older-than-days 7 --dry-run
 
 | 检查 | 结果 |
 |---|---|
-| 离线测试 | **118**（WSL 116 通过 + 2 项 root/bpf 跳过；VM root 118 通过） |
-| 行覆盖率 | **52%**（4,964 statements / 2,383 missed），阈值 **50%** |
+| 离线测试 | **124**（WSL 122 通过 + 2 项 root/bpf 跳过；VM root 待复核） |
+| 行覆盖率 | **52%**（5,002 statements / 2,384 missed），阈值 **50%** |
 | 类型检查 | mypy 全包 31 个文件通过，零模块豁免 |
 | Lint | ruff 通过 |
 | 浏览器 E2E | Chromium + Firefox 各 **67** 项，覆盖五视图、全库搜索、深链、修订、回放、a11y 与 WCAG 对比度 |
@@ -191,7 +191,7 @@ configs/             配置、Nginx 模板、audit 规则、systemd 单元
 deploy/              安装、卸载、启停脚本
 bpf/                 bind 追踪器（C + libbpf loader）
 scripts/             doctor、smoke、benchmark、report、export、UI E2E、R4 回放校验
-tests/               118 个离线测试与 fixtures
+tests/               124 个离线测试与 fixtures
 artifacts/           验收运行、截图、基准、质量证据、导出包
 docs/                设计、实验、运维、API、测试与开发记录
 ~~~

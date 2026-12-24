@@ -44,7 +44,7 @@ class CliCommandTests(unittest.TestCase):
         rc, out, err = self.run_cli("status", "--json")
         self.assertEqual(rc, 0, err)
         ov = json.loads(out)
-        self.assertEqual(ov["mode"], "test"); self.assertEqual(ov["rule_version"], "v2")
+        self.assertEqual(ov["mode"], "test"); self.assertEqual(ov["rule_version"], "v3")
         self.assertIn("collector", ov); self.assertIn("counts", ov)
         self.assertGreaterEqual(ov["counts"]["events"], 500)
         rc, out, _ = self.run_cli("status")
@@ -88,7 +88,7 @@ class CliCommandTests(unittest.TestCase):
     def test_replay_cli_json_human_and_bad_input(self):
         rc, out, _ = self.run_cli("replay", "--input", str(REPLAY_FIXTURE), "--json")
         self.assertEqual(rc, 0); res = json.loads(out)
-        self.assertEqual(res["rule_version"], "v2"); self.assertGreaterEqual(res["incident_count"], 1)
+        self.assertEqual(res["rule_version"], "v3"); self.assertGreaterEqual(res["incident_count"], 1)
         self.assertNotIn("incidents_full", res)
         rc, out, _ = self.run_cli("replay", "--input", str(REPLAY_FIXTURE))
         self.assertEqual(rc, 0); self.assertIn("listen_port_changed", out); self.assertIn("回放:", out)

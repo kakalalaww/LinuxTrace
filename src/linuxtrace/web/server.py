@@ -166,6 +166,7 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "LinuxTraceWeb/1.0"
     cfg: dict = {}
     static_dir: str = STATIC_DIR
+    timeout = 15.0  # drop idle/slow clients instead of pinning a handler thread forever
 
     def log_message(self, fmt, *args):
         if getattr(self.server, "verbose", False):
@@ -218,6 +219,19 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         try:
+            # Loopback binding alone does not stop browser DNS-rebinding: a page can
+            # resolve its own hostname to 127.0.0.1 and still send that hostname in Host.
+            raw_host = (self.headers.get("Host") or "").strip()
+            try:
+                hostname = urlsplit("//" + raw_host).hostname if raw_host else None
+            except ValueError:
+                hostname = None
+            allowed_hosts = {"127.0.0.1", "localhost", "::1"}
+            cfg_host = str(self.cfg.get("web", {}).get("host", "")).strip().strip("[]").lower()
+            if cfg_host:
+                allowed_hosts.add(cfg_host)
+            if not hostname or hostname.lower() not in allowed_hosts:
+                raise ApiError(403, "forbidden_host", "Host 头不在本机允许列表内（仅 127.0.0.1/localhost/::1）")
             if len(self.path) > 4096:
                 raise ApiError(414, "uri_too_long", "请求路径过长")
             u = urlsplit(self.path)

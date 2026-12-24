@@ -40,7 +40,7 @@ def main() -> int:
         "CODE_OF_CONDUCT.md", ".github/PULL_REQUEST_TEMPLATE.md", ".github/ISSUE_TEMPLATE/bug_report.md",
         ".github/ISSUE_TEMPLATE/feature_request.md", ".github/dependabot.yml", ".github/workflows/release.yml",
         "scripts/ui_e2e.py", "scripts/verify_runs.py", "tests/test_web_ui.py", "tests/test_prune.py",
-        "src/linuxtrace/__init__.py", "src/linuxtrace/correlation/engine.py", "tests/test_engine.py",
+        "src/linuxtrace/__init__.py", "src/linuxtrace/correlation/engine.py", "tests/test_engine.py", "tests/test_engine_semantics.py",
         "configs/config.json", "configs/systemd/lt-nginx.service", "bpf/bind_trace.bpf.c",
         ".github/workflows/ci.yml",
     ]
@@ -73,10 +73,10 @@ def main() -> int:
             try:
                 obj = json.loads(p.read_text(encoding="utf-8"))
                 if rel == "configs/config.json":
-                    if obj.get("analysis", {}).get("rule_version") != "v2":
-                        err("configs/config.json rule_version is not v2")
+                    if obj.get("analysis", {}).get("rule_version") != "v3":
+                        err("configs/config.json rule_version is not v3")
                     else:
-                        ok("configs/config.json valid JSON, rule_version=v2")
+                        ok("configs/config.json valid JSON, rule_version=v3")
             except Exception as exc:  # noqa: BLE001
                 err(f"invalid JSON {rel}: {exc}")
 

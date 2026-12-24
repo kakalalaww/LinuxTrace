@@ -54,7 +54,7 @@ def replay_events(events: list[dict], cfg: dict, boot: str | None = None) -> dic
             "evidence": inc.get("evidence", []),
             "missing_sources": inc.get("missing_sources", []),
         })
-    return {"mode": "replay", "rule_version": cfg["analysis"].get("rule_version", "v2"),
+    return {"mode": "replay", "rule_version": cfg["analysis"].get("rule_version", "v3"),
             "event_count": len(events), "incident_count": len(incidents), "incidents": summary,
             "incidents_full": incidents}
 

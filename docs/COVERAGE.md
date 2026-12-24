@@ -7,13 +7,13 @@ PYTHONPATH=src coverage run --source=linuxtrace -m unittest discover -s tests
 coverage report -m --fail-under=50
 ~~~
 
-Raw table: `artifacts/quality/coverage.txt`. Last run: 2026-12-24, v1.9.2.
+Raw table: `artifacts/quality/coverage.txt`. Last run: 2026-12-24, v1.10.0.
 
-**Result: 118 tests, OK (2 root/bpf tests skipped when non-root). Statement coverage 52% — 4,964 statements, 2,383 missed. Threshold: 50% in CI and Makefile.**
+**Result: 124 tests, OK (2 root/bpf tests skipped when non-root). Statement coverage 52% — 5,002 statements, 2,384 missed. Threshold: 50% in CI and Makefile.**
 
 | Area | Coverage | Notes |
 |---|---:|---|
-| correlation/engine.py | 93% | candidate rules v2, revisions, counter/missing evidence, replay determinism; per-boot (v1.9.2) |
+| correlation/engine.py | 93% | candidate rules v3, causal cutoff, evidence horizon, revisions, counter/missing evidence, replay determinism; per-boot (v1.9.2) |
 | storage / snapshots / parsers | 85–88% | storage 87%, snapshots 87%, audit parser 85%, nginx log parser 88%, inotify 87% |
 | replay.py / cli.py | 100% / 68% | replay tests; CLI commands (status/events/incidents/replay/prune/restore/action) |
 | journal.py / timeutil.py / state.py | 100% / 100% / 98% | journal tail cursor and payload handling; time/ID helpers; worker generation and port state |
