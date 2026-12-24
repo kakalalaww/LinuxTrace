@@ -46,10 +46,16 @@ jobs:
         run: |
           set -euo pipefail
           test "$(id -u)" = "0"
-          rsync -a --delete --exclude '.venv' --exclude 'artifacts/dev-runs' "$GITHUB_WORKSPACE/" /home/lh034/LinuxTrace/
+          rsync -a --delete --exclude '.venv' --exclude 'artifacts/dev-runs' \
+            --exclude 'bpf/lt-bpf-bind' --exclude 'bpf/*.o' --exclude 'bpf/*.skel.h' \
+            "$GITHUB_WORKSPACE/" /home/lh034/LinuxTrace/
           chown -R lh034:lh034 /home/lh034/LinuxTrace
           cp /home/lh034/LinuxTrace/configs/config.json /etc/linuxtrace/config.json
           chmod 644 /etc/linuxtrace/config.json
+          systemctl restart linuxtrace-collector.service linuxtrace-web.service
+          sleep 2
+          test -x /home/lh034/LinuxTrace/bpf/lt-bpf-bind
+          systemctl is-active linuxtrace-bpf.service
           echo "deployed $(git -C /home/lh034/LinuxTrace rev-parse HEAD)"
 
       - name: Unit tests and smoke
@@ -76,16 +82,25 @@ jobs:
             > /tmp/lt-live-acceptance.log 2>&1
           tail -n 50 /tmp/lt-live-acceptance.log
 
+      - name: eBPF evidence check
+        if: inputs.mode == 'smoke+acceptance'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /home/lh034/LinuxTrace
+          env PYTHONPATH=/home/lh034/LinuxTrace/src LINUXTRACE_CONFIG=/etc/linuxtrace/config.json \
+            .venv/bin/python scripts/bpf_test.py 2>&1 | tee /tmp/lt-live-bpf.log
+
       - name: Collect live evidence
         if: always()
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/live-vm-evidence"
-          for f in /tmp/lt-live-acceptance.log /tmp/lt-live-smoke.log; do
+          for f in /tmp/lt-live-acceptance.log /tmp/lt-live-smoke.log /tmp/lt-live-bpf.log; do
             if [ -f "$f" ]; then cp "$f" "$RUNNER_TEMP/live-vm-evidence/"; fi
           done
-          for f in artifacts/runs.csv artifacts/SUMMARY.md; do
+          for f in artifacts/runs.csv artifacts/SUMMARY.md artifacts/bpf/summary.json; do
             if [ -f "/home/lh034/LinuxTrace/$f" ]; then cp "/home/lh034/LinuxTrace/$f" "$RUNNER_TEMP/live-vm-evidence/"; fi
           done
           printf 'sha=%s\nrepeat=%s\nmode=%s\n' "$GITHUB_SHA" "${{ inputs.repeat }}" "${{ inputs.mode }}" > "$RUNNER_TEMP/live-vm-evidence/context.txt"
