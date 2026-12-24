@@ -223,3 +223,9 @@
 - **真 VM**：08:32 CST 同步 v1.9.0、重启 web；root make test **114 OK**、smoke 11/11、六服务 active、version=1.9.0；真机截图 ui-v1.9-incidents-1440.png、ui-v1.9-incident-zero-candidate-1440.png（docs/images/ui-v1.9/ 2 张）。VM 重新开机后重开了 WSL SSH UI 隧道。
 - **文档/报告**：UPGRADE10.md、README（1.9.0 徽章/114 tests/67 E2E/52%/v1.9 bullet/预览换 ui-v1.9 incidents）、CHANGELOG 1.9.0、TESTING、COVERAGE 重写、TYPECHECK、check_repo 增 UPGRADE10；报告加 10.10 + cover/appendix 仍 **30 页**；E2E 报告 version 1.9.0 / 67 checks；quality artifacts 重生成。
 - 待收尾：commit/push → CI → tag v1.9.0 → Release workflow → 最终导出 → 清理 WSL/VM 自动化 key 与 .dev（保留 UI 隧道供用户查看 v1.9.0）。未变：P0 live-VM CI / scenarios 拆分；规则层未合并/未改瞬态开故障语义；无真实新生用户研究/axe 全量/WebKit。
+
+### 2026-12-24 08:33–08:45 CST — v1.9.0 收尾：CI 全绿、自动 Release、最终导包与清理
+- **CI run 51474078122 completed/success**（commit 3c5d44d）：offline-checks（ruff clean、mypy 31 files 零豁免、114 tests、coverage gate 50%（实测 52%）、R3 replay 48/48、repo-check 43 files/65 links、wheel/sdist 含字体）success；ui-e2e（Chromium + Firefox 各 **67/67**，含关联故障与五视图 a11y/对比度）success；bpf-object-build success。
+- **Release run 51474569612 completed/success**（tag v1.9.0 → release.yml）：https://github.com/kakalalaww/LinuxTrace/releases/tag/v1.9.0 7 资产 uploaded：wheel 262,300B、sdist 308,349B、PDF 2,595,195B（30 页）、DOCX 2,470,300B、submission zip 34,254,345B、tar.gz 33,915,641B（20261224-003802）、SHA256SUMS.txt 762B。
+- **真 VM 在线**：v1.9.0；root make test 114 OK、smoke 11/11、六服务 active、/api/overview version=1.9.0；重开 WSL SSH UI 隧道，http://127.0.0.1:18765/ 可访问 v1.9.0；真机数据 4 条 incident 关于联/零候选验证，截图 ui-v1.9-*.png。
+- 最终本地导包 LinuxTrace_submission_20261224-083334（最终 docs commit 后重新导出，时间戳以最新目录为准）；报告 30 页（10.10 v1.9）。收尾：清理 VM authorized_keys 两条自动化公钥（旧+新；用户仍可密码登录）、WSL ~/.lt_vm_pass ~/.ssh/lt_ed25519* ~/lt_vm_exec.py、D:/LinuxFinal/.dev；隧道保持运行。

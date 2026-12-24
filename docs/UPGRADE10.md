@@ -49,7 +49,10 @@
 
 - **真 VM（重新开机后 08:32 CST 同步部署）**：LinuxTrace **1.9.0**；make test（root）**114 OK**；smoke **11/11**；六服务 active；/api/overview version=1.9.0 rule v2；counts/open 以当时为准。真 VM 数据（4 条已恢复 incident：2 条 0 候选、2 条 listen_port_changed 100）验证：关联块正确显示 3 条同窗条目；0 候选显示“未生成达到门槛的候选”不显示 0/100；动作时间线中文标签+真实命令无 [object]；截图 2 张 ui-v1.9-*.png（真实 VM，Windows Playwright）。
 - **离线**：114 tests OK（WSL 112 pass + 2 skip）；coverage **52%（4,949 statements / 2,399 missed）**；ruff clean；mypy 31 files Success；R3 replay 48/48 & 33 pairs；repo-check OK（43 required files, 65 links, 3 YAML）；**Chromium + Firefox E2E 各 67/67**，console/page/API 0，五视图 a11y/对比度 0 违规。
-- **CI / Release v1.9.0 / 最终导包**：待收尾回填（CI run id、Release run id、资产与 export 时间戳）。
+- **CI（commit 3c5d44d）**：run **51474078122 completed/success** — offline-checks（ruff、mypy 零豁免、114 tests、coverage gate 50%、R3 replay、repo-check、wheel/sdist 含字体打包）success；ui-e2e（GitHub Actions 上 Chromium + Firefox 各 **67/67**，含五视图 a11y/对比度与关联故障）success；bpf-object-build success。
+- **Release（tag v1.9.0 → release.yml 自动）**：run **51474569612 completed/success**（约 4.5 分钟，6 大资产后补上 SHA256SUMS 并发布）；https://github.com/kakalalaww/LinuxTrace/releases/tag/v1.9.0 ，7 资产均 uploaded：linuxtrace-1.9.0 wheel 262,300B、sdist 308,349B、report PDF 2,595,195B（30 页）、DOCX 2,470,300B、submission zip 34,254,345B、tar.gz 33,915,641B（CI 时间戳 20261224-003802）、SHA256SUMS.txt 762B。
+- **本地最终导包**：artifacts/exports/LinuxTrace_submission_20261224-083334.zip（v1.9.0 源码/UI/新测试/UPGRADE10/v1.9 截图/30 页报告/质量证据；tar.gz 同目录；docs commit 后最终时间戳以 artifacts/exports 最新为准）。
+- **收尾**：VM 已在线并运行 v1.9.0（114 tests OK、smoke 11/11）；保留重开的 SSH UI 隧道供查看；VM authorized_keys 中两条自动化公钥与本地 ~/.lt_vm_pass、~/.ssh/lt_ed25519*、~/lt_vm_exec.py、.dev 在收尾时清理（隧道已建立的会话继续有效）。
 
 ## 4. 这轮没有做（及原因）
 
