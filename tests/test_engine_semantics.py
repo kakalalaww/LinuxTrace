@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from linuxtrace.correlation.engine import analyze, persist_analysis
+from linuxtrace.replay import replay_events
 from linuxtrace.storage import Store
 from tests.helpers import (
     T0,
@@ -132,6 +133,38 @@ class CausalCutoffTests(unittest.TestCase):
         self.assertEqual(top['score'], 100)
         self.assertEqual(field['event_id'], stop['event_id'])
         self.assertNotEqual(indep['event_id'], field['event_id'])
+
+
+class TieTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.cfg = cfg_for(Path(self.tmp.name))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_two_equally_strong_causes_are_reported_as_tie(self):
+        b = T0
+        evs = [
+            config_changed(b, listen_before=(18080,), listen_after=(18080,),
+                           up_before=('127.0.0.1:19090',), up_after=('127.0.0.1:19091',)),
+            state_backend_stopped(b + 1_000_000), action_reload(b + 1_000_000),
+            state_nginx_reload(b + 1_500_000),
+            log_error(b + 1_600_000, ['upstream_connect_failed'], 'connect() failed', 'error'),
+            probe(b + 1_500_000, 'entry', 'http_error', 502, False, 'http_502'),
+            probe(b + 1_500_000, 'backend', 'conn_refused', error_kind='connection_refused'),
+            probe(b + 2_500_000, 'entry', 'http_error', 502, False, 'http_502'),
+            probe(b + 2_500_000, 'backend', 'conn_refused', error_kind='connection_refused'),
+        ]
+        inc = next(i for i in analyze(evs, self.cfg) if i['domain'] == 'business')
+        ranked = [(c['candidate'], c['score'], c['classification']) for c in inc['candidates']]
+        self.assertEqual(ranked, [('backend_stopped', 100, 'strong'), ('upstream_changed', 100, 'strong')])
+        self.assertTrue(inc['summary']['top_tied'])
+        self.assertEqual(inc['summary']['top_candidates'], ['backend_stopped', 'upstream_changed'])
+        self.assertEqual(inc['summary']['top_candidate'], 'backend_stopped')
+        replay = replay_events(evs, self.cfg)
+        self.assertTrue(replay['incidents'][0]['top_tied'])
+        self.assertEqual(len([c for c in replay['incidents'][0]['candidates'] if c['tied_top']]), 2)
 
 
 if __name__ == "__main__":

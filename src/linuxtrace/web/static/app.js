@@ -22,6 +22,8 @@ const CANDIDATE_ZH = {
   bind_conflict: '新端口被占用，发布失败', reload_command_failed: '重载命令执行失败', config_apply_failed: '重载应用失败'
 };
 function candidateLabel(name) { return CANDIDATE_ZH[name] || name || '无候选'; }
+function summaryTopNames(s) { return (s && s.top_tied && Array.isArray(s.top_candidates) && s.top_candidates.length) ? s.top_candidates : (s && s.top_candidate ? [s.top_candidate] : []); }
+function summaryTopText(s) { return summaryTopNames(s).map(candidateLabel).join(' / '); }
 const ACTION_ZH = { reload: '重载 Nginx', restore: '恢复配置', check: '校验配置' };
 function actionLabel(kind) { return ACTION_ZH[kind] || kind || '动作'; }
 const KIND_OPTIONS = [
@@ -175,7 +177,7 @@ function miniIncident(i) {
     h('div', { class: 'mini-inc-left' },
       h('div', { class: 'mini-inc-line' }, h('span', { class: 'inc-badge ' + domainClass(i.domain) }, domainLabel(i.domain)), h('span', { class: 'inc-badge ' + statusCls }, statusLabel), h('span', { class: 'mini-inc-meta' }, fmtShort(i.opened_us))),
       h('div', { class: 'mini-inc-title' }, i.title || i.kind || i.incident_id),
-      h('div', { class: 'mini-inc-meta' }, (s.top_candidate ? candidateLabel(s.top_candidate) + ' · ' + ({ strong: '强候选', moderate: '待核实', insufficient: '证据不足' }[s.classification] || '—') : '暂无候选 · 证据不足'))
+      h('div', { class: 'mini-inc-meta' }, (s.top_candidate ? (s.top_tied ? '并列候选 ' : '') + summaryTopText(s) + ' · ' + ({ strong: '强候选', moderate: '待核实', insufficient: '证据不足' }[s.classification] || '—') : '暂无候选 · 证据不足'))
     ),
     h('div', { class: 'mini-inc-right' }, h('span', { class: 'mini-inc-score' }, s.top_candidate ? (s.top_score || 0) + '/100' : '—'), h('span', {}, i.status === 'open' ? '查看 →' : '复盘 →'))
   );
@@ -619,10 +621,11 @@ function renderIncidentList() {
     const statusLabel = i.status === 'open' ? '未关闭' : (unconfirmed ? '重启后未确认关闭' : '已恢复');
     const statusCls = i.status === 'open' ? 'open' : (unconfirmed ? 'unconfirmed' : 'resolved');
     const score = Number(s.top_score || 0); const hasTop = !!s.top_candidate;
+    const topNames = summaryTopNames(s);
     root.append(h('button', { class: 'inc-item' + (active ? ' active' : ''), type: 'button', 'aria-pressed': active ? 'true' : 'false', onclick: () => { state.activeInc = i.incident_id; state.activeIncRev = null; state.incDetail = null; renderIncidentList(); loadIncidentDetail(i.incident_id, false); syncHash(true); } },
       h('div', { class: 'inc-top-row' }, h('span', { class: 'inc-badge ' + domainClass(i.domain) }, domainLabel(i.domain)), h('span', { class: 'inc-badge ' + statusCls }, statusLabel), h('span', { class: 'inc-ts' }, i.opened_local || fmtShort(i.opened_us))),
       h('div', { class: 'inc-title' }, i.title || i.kind || i.incident_id),
-      hasTop ? h('div', { class: 'inc-cand-line', title: '规则候选标识：' + s.top_candidate }, h('span', {}, '首要候选 ', h('b', {}, candidateLabel(s.top_candidate))), h('span', {}, '· ' + score + '/100'), h('span', { class: 'inc-score-mini', 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.max(0, Math.min(100, score)) + '%' })), kindChip({ classification: s.classification || 'insufficient' })) : h('div', { class: 'inc-cand-line' }, h('span', {}, '暂无候选 · 证据不足'), kindChip({ classification: s.classification || 'insufficient' })),
+      hasTop ? h('div', { class: 'inc-cand-line', title: '规则候选标识：' + topNames.join(' / ') }, h('span', {}, s.top_tied ? '并列候选 ' : '首要候选 ', h('b', {}, summaryTopText(s))), h('span', {}, '· ' + score + '/100'), h('span', { class: 'inc-score-mini', 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.max(0, Math.min(100, score)) + '%' })), kindChip({ classification: s.classification || 'insufficient' })) : h('div', { class: 'inc-cand-line' }, h('span', {}, '暂无候选 · 证据不足'), kindChip({ classification: s.classification || 'insufficient' })),
       h('div', { class: 'inc-bottom' }, h('span', { class: 'inc-id' }, i.incident_id), h('span', { class: 'inc-ts' }, unconfirmed ? 'resolved_by=boot_changed' : (i.resolved_local ? '恢复 ' + fmtShort(i.resolved_us) : (i.status === 'open' ? '进行中' : ''))))
     ));
   }
@@ -650,12 +653,13 @@ function relatedIncidents(inc) {
   const t0 = Number((inc && inc.opened_us) || 0); if (!t0) return [];
   return (state.incidents || []).filter(o => o.incident_id !== inc.incident_id && Math.abs(Number(o.opened_us || 0) - t0) <= 15_000_000).slice(0, 4);
 }
-function renderCandidate(c) {
-  const card = h('div', { class: 'cand ' + c.classification + (c.rank === 1 ? ' top' : '') });
+function renderCandidate(c, topScore, tiedTop) {
+  const isTop = tiedTop ? Number(c.score || 0) === Number(topScore) : c.rank === 1;
+  const card = h('div', { class: 'cand ' + c.classification + (isTop ? ' top' : '') });
   const ring = h('div', { class: 'score-ring', style: '--score:' + Number(c.score || 0), role: 'img', 'aria-label': '证据得分 ' + c.score + ' / 100' }, h('div', { class: 'score-ring-inner' }, h('b', {}, String(c.score || 0)), h('small', {}, '/100')));
   const head = h('div', { class: 'cand-head' },
     h('div', { class: 'cand-title' },
-      h('div', { class: 'cand-rank-name' }, h('span', { class: 'cand-rank' }, '#' + c.rank), h('span', { class: 'cand-zh' }, candidateLabel(c.candidate)), h('span', { class: 'cand-name', title: '规则候选标识' }, c.candidate), kindChip(c), c.runtime_evidence ? pill('有运行证据', 'pill-blue') : pill('无运行证据', 'pill-grey')),
+      h('div', { class: 'cand-rank-name' }, h('span', { class: 'cand-rank' }, tiedTop && isTop ? '并列' : '#' + c.rank), h('span', { class: 'cand-zh' }, candidateLabel(c.candidate)), h('span', { class: 'cand-name', title: '规则候选标识' }, c.candidate), kindChip(c), c.runtime_evidence ? pill('有运行证据', 'pill-blue') : pill('无运行证据', 'pill-grey')),
       h('div', { class: 'cand-summary' }, c.summary || '')
     ), ring
   );
@@ -711,7 +715,7 @@ function renderIncidentDetail(inc) {
   const tp = (label, val, cls) => h('div', { class: 'timepoint ' + (cls || '') }, h('div', { class: 'tp-label' }, label), h('div', { class: 'tp-value' }, val));
   timebar.append(tp('首次失败 / opened', fmtFull(inc.opened_us)), tp('判定 / detected', fmtFull(inc.detected_us)), tp(inc.status === 'open' ? '恢复 / resolved' : (s.resolved_by === 'boot_changed' ? '关闭 / boot_changed' : '恢复 / resolved'), inc.resolved_us ? fmtFull(inc.resolved_us) : '尚未恢复'));
   const delay = h('div', { class: 'tp-delay' }, h('span', {}, '检测延迟 ', h('b', {}, s.detection_delay_ms !== undefined ? fmtRel(s.detection_delay_ms) : '—')), h('span', {}, '·'), h('span', {}, '候选 ', h('b', {}, s.candidate_count ?? cands.length)), h('span', {}, '·'));
-  if (hasTop) delay.append(h('span', {}, '首位 ', h('b', {}, candidateLabel(s.top_candidate)), ' ' + (s.top_score ?? 0) + '/100'));
+  if (hasTop) delay.append(h('span', {}, s.top_tied ? '并列首位 ' : '首位 ', h('b', {}, summaryTopText(s)), ' ' + (s.top_score ?? 0) + '/100'));
   else delay.append(h('span', {}, '暂无候选'));
   delay.append(h('span', {}, '·'), h('span', {}, '修订 r' + shownRev + (inc.revisions && inc.revisions.length > 1 ? ' / 最新 r' + latestRev : '')));
   timebar.append(delay);
@@ -727,7 +731,7 @@ function renderIncidentDetail(inc) {
       const os = o.summary || {};
       rel.append(h('button', { class: 'related-item', type: 'button', title: '打开 ' + o.incident_id, onclick: () => openIncident(o.incident_id) },
         h('span', { class: 'related-title' }, o.title || o.kind || o.incident_id),
-        h('span', { class: 'related-meta' }, (o.status === 'open' ? '未关闭' : (os.resolved_by === 'boot_changed' ? '重启后未确认关闭' : '已恢复')) + ' · ' + (os.top_candidate ? candidateLabel(os.top_candidate) + ' ' + Number(os.top_score || 0) + '/100' : '暂无候选') + ' →')));
+        h('span', { class: 'related-meta' }, (o.status === 'open' ? '未关闭' : (os.resolved_by === 'boot_changed' ? '重启后未确认关闭' : '已恢复')) + ' · ' + (os.top_candidate ? (os.top_tied ? '并列候选 ' : '') + summaryTopText(os) + ' ' + Number(os.top_score || 0) + '/100' : '暂无候选') + ' →')));
     }
     root.append(rel);
   }
@@ -742,11 +746,13 @@ function renderIncidentDetail(inc) {
   }
   if (cands.length > 1) {
     const compat = h('div', { class: 'inc-compat' }, h('div', { class: 'compat-head' }, '候选对比（按证据分排序）'));
-    for (const c of cands) compat.append(h('span', { class: 'pill ' + (c.classification === 'strong' ? 'pill-green' : c.classification === 'moderate' ? 'pill-amber' : 'pill-grey'), title: '规则候选标识：' + c.candidate }, '#' + c.rank + ' ' + candidateLabel(c.candidate) + ' · ' + c.score + '/100'));
+    const topScore = Math.max(...cands.map(c => Number(c.score || 0)));
+    const topCount = cands.filter(c => Number(c.score || 0) === topScore).length;
+    for (const c of cands) compat.append(h('span', { class: 'pill ' + (c.classification === 'strong' ? 'pill-green' : c.classification === 'moderate' ? 'pill-amber' : 'pill-grey'), title: '规则候选标识：' + c.candidate }, (topCount > 1 && Number(c.score || 0) === topScore ? '并列' : '#' + c.rank) + ' ' + candidateLabel(c.candidate) + ' · ' + c.score + '/100'));
     root.append(compat);
   }
   if (!cands.length) root.append(h('div', { class: 'zero-evidence' }, h('span', { class: 'ze-icon', 'aria-hidden': 'true' }, '–'), h('div', {}, h('b', {}, '暂无候选'), h('p', {}, '当前时间窗内没有匹配的配置变更或服务状态变化。请通过上方“在回放中查看”核对原始事件。'))));
-  else for (const c of cands) root.append(renderCandidate(c));
+  else { const topScore = Math.max(...cands.map(c => Number(c.score || 0))); for (const c of cands) root.append(renderCandidate(c, topScore, !!s.top_tied)); }
   const acts = (inc.recovery_actions || []).filter(a => a.ts_us >= inc.opened_us - 2_000_000 && a.ts_us <= (inc.resolved_us || Date.now() * 1000) + 20_000_000 && ['reload', 'restore', 'check'].includes(a.kind));
   if (acts.length) {
     root.append(h('div', { class: 'section-title' }, '恢复 / 发布动作（按时间）'));
@@ -804,7 +810,7 @@ async function loadReplay() {
     const left = h('div', { class: 'evbox' }, h('h4', {}, '事件链 · 原始时间顺序（' + evs.length + ' 条）'), h('div', { class: 'event-list', id: 'replayEvents' }));
     const right = h('div', { class: 'evbox' }, h('h4', {}, '判定时刻的候选与证据'), h('div', { class: 'inc-meta', style: 'margin-bottom:7px' }, '首次失败 ' + fmtFull(inc.opened_us) + ' → 判定 ' + fmtFull(inc.detected_us) + (inc.resolved_us ? ' → 恢复/关闭 ' + fmtFull(inc.resolved_us) : '') + ' · 修订 r' + inc.revision));
     if (!inc.candidates || !inc.candidates.length) right.append(h('div', { class: 'empty' }, '暂无候选'));
-    for (const c of (inc.candidates || [])) right.append(renderCandidate(c));
+    { const rc = inc.candidates || []; const topScore = rc.length ? Math.max(...rc.map(c => Number(c.score || 0))) : -1; for (const c of rc) right.append(renderCandidate(c, topScore, !!(inc.summary || {}).top_tied)); }
     if (inc.recovery_actions && inc.recovery_actions.length) {
       const acts = inc.recovery_actions.filter(a => ['reload', 'restore', 'check'].includes(a.kind));
       if (acts.length) { right.append(h('div', { class: 'section-title' }, '动作记录')); const tl = h('div', { class: 'action-timeline' }); for (const a of acts) tl.append(h('div', { class: 'action-item', title: '动作标识：' + (a.action_id || '') }, h('span', {}, fmtShort(a.ts_us)), ' · ', h('b', {}, actionLabel(a.kind)), ' · rc=' + a.rc + ' ok=' + Boolean(a.ok) + ' · ' + (a.action_id || ''))); right.append(tl); }

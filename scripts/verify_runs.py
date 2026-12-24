@@ -72,6 +72,17 @@ def audit_evidence(incidents: list[dict], by_id: dict[str, dict]) -> list[str]:
     return issues
 
 
+def _comparable(incidents: list[dict]) -> list:
+    """Rule conclusions that must survive order/time/source ablations (no IDs/evidence)."""
+    return sorted((
+        (i.get("domain"), i.get("target"), i.get("kind"), i.get("status"),
+         i.get("top_candidate"), int(i.get("top_score") or 0), i.get("classification"),
+         tuple(sorted((c.get("candidate"), int(c.get("score") or 0), c.get("classification"),
+                        bool(c.get("runtime_evidence"))) for c in i.get("candidates", []))))
+        for i in incidents
+    ))
+
+
 def main() -> int:
     cfg = load_config(str(ROOT / "configs" / "config.json"))
     runs_dir = ROOT / "artifacts" / "runs"
@@ -83,6 +94,7 @@ def main() -> int:
     total_events = 0
     total_pairs = 0
     total_audited = 0
+    total_metamorphic = 0
     pairs_by_case: dict[str, int] = {}
     fixture_runs = 0
     for r in runs:
@@ -101,6 +113,19 @@ def main() -> int:
             sb = json.dumps(b["incidents"], ensure_ascii=False, sort_keys=True)
             if sa != sb:
                 failures.append(rid + ": non-deterministic replay output")
+            base_sig = _comparable(a["incidents"])
+            variants = {
+                "reversed-input": list(reversed(events)),
+                "time-shifted": [dict(e, ts_us=int(e["ts_us"]) + 86400_000_000, boot_id="meta-" + e["boot_id"]) for e in events],
+                "without-bpf": [e for e in events if e.get("source") != "bpf"],
+                "without-audit": [e for e in events if e.get("source") != "audit"],
+            }
+            for variant_name, variant_events in variants.items():
+                vres = replay_events(variant_events, cfg)
+                if _comparable(vres["incidents"]) != base_sig:
+                    failures.append(rid + f": metamorphic violation ({variant_name})")
+                else:
+                    total_metamorphic += 1
             by_id = {e["event_id"]: e for e in events}
             violations = audit_evidence(a.get("incidents_full", []), by_id)
             total_audited += sum(len(i.get("candidates", [])) for i in a.get("incidents_full", []))
@@ -130,7 +155,7 @@ def main() -> int:
             failures.append(f"{rid}: {type(exc).__name__}: {exc}")
             print(f"FAIL  {rid}: {type(exc).__name__}: {exc}")
     print()
-    print(f"verify_runs: runs={len(runs)} events_replayed={total_events} recorded_candidate_pairs={total_pairs} audited_candidates={total_audited} cases_with_pairs={dict(sorted(pairs_by_case.items()))} failures={len(failures)}")
+    print(f"verify_runs: runs={len(runs)} events_replayed={total_events} recorded_candidate_pairs={total_pairs} audited_candidates={total_audited} metamorphic_checks={total_metamorphic} cases_with_pairs={dict(sorted(pairs_by_case.items()))} failures={len(failures)}")
     if failures:
         for f in failures[:20]:
             print("  - " + f)

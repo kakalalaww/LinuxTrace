@@ -76,6 +76,15 @@ def _classify_rank(candidates: list[dict]) -> list[dict]:
     return ordered
 
 
+def _top_tie_info(candidates: list[dict]) -> tuple[bool, list[str]]:
+    """Return (is_tied, candidate names) for all candidates at the top score."""
+    if not candidates:
+        return False, []
+    top = max(int(c.get("score", 0)) for c in candidates)
+    names = [c["candidate"] for c in candidates if int(c.get("score", 0)) == top]
+    return len(names) > 1, names
+
+
 def _expected_backend(cfg: dict) -> str:
     u = urlsplit(cfg["service"]["backend_probe"]["url"])
     return f"{u.hostname}:{u.port or 80}"
@@ -598,6 +607,8 @@ def _evaluate_business_incident(inc: dict, evs: list[dict], cfg: dict) -> dict:
         "top_score": top["score"] if top else 0,
         "classification": top["classification"] if top else "insufficient",
         "candidate_count": len(cands),
+        "top_tied": _top_tie_info(cands)[0],
+        "top_candidates": _top_tie_info(cands)[1],
         "missing_sources": missing_sources,
         "first_failure_us": inc["opened_us"],
         "detected_us": inc["detected_us"],
@@ -660,6 +671,7 @@ def _evaluate_publish(evs: list[dict], cfg: dict) -> dict[str, dict]:
         inc["evidence"] = [{"candidate": c["candidate"], **r} for c in inc["candidates"] for r in c["reasons"]]
         inc["summary"] = {"top_candidate": inc["candidates"][0]["candidate"], "top_score": inc["candidates"][0]["score"],
                           "classification": inc["candidates"][0]["classification"], "candidate_count": 1,
+                          "top_tied": False, "top_candidates": [inc["candidates"][0]["candidate"]],
                           "missing_sources": [], "first_failure_us": inc["opened_us"], "detected_us": inc["detected_us"],
                           "detection_delay_ms": 0.0, "target_label": "配置发布"}
         return inc
@@ -706,6 +718,7 @@ def _evaluate_publish(evs: list[dict], cfg: dict) -> dict[str, dict]:
         inc["evidence"] = [{"candidate": c["candidate"], **r} for c in inc["candidates"] for r in c["reasons"]]
         inc["summary"] = {"top_candidate": inc["candidates"][0]["candidate"], "top_score": inc["candidates"][0]["score"],
                           "classification": inc["candidates"][0]["classification"], "candidate_count": 1,
+                          "top_tied": False, "top_candidates": [inc["candidates"][0]["candidate"]],
                           "missing_sources": [], "first_failure_us": inc["opened_us"], "detected_us": inc["detected_us"],
                           "detection_delay_ms": round((inc["detected_us"] - inc["opened_us"]) / 1000.0, 3),
                           "target_label": "配置发布"}

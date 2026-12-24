@@ -54,6 +54,13 @@ class WebUiContractTests(unittest.TestCase):
         self.assertIn("document.createTextNode", self.js)
         self.assertIn("JSON.stringify", self.js)
 
+    def test_tied_candidates_are_explicit_in_ui_contract(self):
+        self.assertIn("function summaryTopNames", self.js)
+        self.assertIn("function summaryTopText", self.js)
+        self.assertIn("top_tied", self.js)
+        self.assertIn("并列候选", self.js)
+        self.assertIn("并列首位", self.js)
+
     def test_feature_modules_present(self):
         for fn in ("renderOverview", "buildPulse", "fillEventFilters", "renderEventList", "loadSnapshotDetail",
                    "renderIncidentDetail", "renderCandidate", "loadIncidentDetail", "fetchEventsRange",

@@ -40,14 +40,19 @@ def replay_events(events: list[dict], cfg: dict, boot: str | None = None) -> dic
     summary = []
     for inc in incidents:
         top = inc["candidates"][0] if inc.get("candidates") else None
+        inc_summary = inc.get("summary") or {}
+        top_tied = bool(inc_summary.get("top_tied", False))
+        top_candidates = inc_summary.get("top_candidates") or ([top["candidate"]] if top else [])
         summary.append({
             "incident_id": inc["incident_id"], "domain": inc.get("domain"), "service": inc["service"],
             "target": inc.get("target"), "kind": inc["kind"], "status": inc["status"],
             "opened_us": inc["opened_us"], "detected_us": inc.get("detected_us"), "resolved_us": inc.get("resolved_us"),
             "top_candidate": top["candidate"] if top else None, "top_score": top["score"] if top else 0,
             "classification": top["classification"] if top else "insufficient",
+            "top_tied": top_tied, "top_candidates": top_candidates,
             "candidates": [{"candidate": c["candidate"], "rank": c["rank"], "score": c["score"],
                             "classification": c["classification"], "runtime_evidence": c["runtime_evidence"],
+                            "tied_top": top_tied and c["score"] == (top["score"] if top else -1),
                             "summary": c["summary"], "counter_evidence": c["counter_evidence"],
                             "missing_evidence": c["missing_evidence"],
                             "reasons": [{k: r.get(k) for k in ("rule_id", "points", "event_id", "reason")} for r in c.get("reasons", [])]} for c in inc.get("candidates", [])],

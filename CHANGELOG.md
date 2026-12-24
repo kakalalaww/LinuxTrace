@@ -2,6 +2,19 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/) 与语义化版本。更早的逐轮开发记录见 [docs/development](docs/development)。
 
+## [1.11.0] - 2026-12-24
+
+### Changed
+- 多因并列不再伪装单根因：incident summary 增加 `top_tied` / `top_candidates`；UI 在总览故障卡、故障列表、详情、回放和候选项对比中显示“并列候选 / 并列首位”，并列候选卡均标 top；`top_candidate` 仅保留为确定性兼容字段。
+- 单候选/无并列场景的文案不变；历史 summary 缺新字段时按单候选兼容读取。
+
+### Added
+- `scripts/verify_runs.py` 增加 4 类变质检查：输入倒序、时间整体平移+换 boot、去 bpf、去 audit 后的结论不变性；R5 48 runs × 4 = 192 项，全部通过。
+- 前端合同测试补充 tie 展示契约；`test_engine_semantics.py` 增加双根因 100/100 并列回归测试。
+
+### Tests
+- 本地离线 126 → 128 tests；coverage 53%（5,045 statements / 2,384 missed）；ruff、mypy 31 files 通过。
+
 ## [1.10.0] - 2026-12-24
 
 ### Changed

@@ -131,6 +131,8 @@ event_id = sha1(boot_id|source|source_id) 截断的稳定 ID；UNIQUE(boot_id, s
 
 **修订（v3）：** incident 首次入库 revision=1，保留证据快照；每次重新分析后如果状态/候选/证据/缺失来源指纹变化，revision+1 并写入新的 candidates/evidence 行（旧 revision 保留）。未关闭 incident 的证据窗口随同 boot 最新事件推进，检测之后才落库的日志/健康反证会真正改变候选并产生新 revision；关闭后的宽限上限为 resolved_us + late_event_seconds（10s）。S03 开启 eBPF 后实测 revision 2；S05 eBPF 迟到/多条 bind 日志导致 revision 5；这体现了迟到证据修订而非覆盖首次结论。相同输入顺序打乱（按 ts_us,event_id 排序）结果确定一致；replay 使用事件原始 ts_us 与虚拟时间，不用当前时间重新关联。
 
+**并列与不变性（v1.11.0）：** 候选同分时 `summary.top_tied=true` 且 `top_candidates` 列出全部并列者，UI 显示“并列候选/并列首位”；`top_candidate` 仅作确定性兼容字段，不得把字母序当作更强证据。规则结论须对输入顺序、整体时间平移+boot 重命名、以及去掉仅补证来源（bpf/audit）保持候选集/分数/分类不变（证据缺失字段/事件引用除外）；`scripts/verify_runs.py` 对每个 formal run 自动检查这些变质性质。
+
 ## 8. 数据表（SQLite，WAL，user_version=1）
 
 在计划最小六表上扩展：events、snapshots、probes、incidents、incident_evidence、checkpoints，另加 actions、incident_candidates。完整 DDL 见 src/linuxtrace/storage.py。

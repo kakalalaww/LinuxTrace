@@ -142,6 +142,11 @@ def _incident_detail(store: Store, cfg: dict, incident_id: str, revision: int | 
         by_cand.setdefault(r["candidate"], []).append(r)
     for c in cands:
         c["reasons"] = by_cand.get(c["candidate"], [])
+    if cands:
+        top_score = max(int(c.get("score") or 0) for c in cands)
+        top_count = sum(1 for c in cands if int(c.get("score") or 0) == top_score)
+        for c in cands:
+            c["tied_top"] = top_count > 1 and int(c.get("score") or 0) == top_score
     # related actions after opening (restore/reload/check)
     acts = []
     try:
