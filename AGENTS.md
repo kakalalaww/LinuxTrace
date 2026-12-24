@@ -36,12 +36,12 @@
 ## 验证
 
 ~~~bash
-make check         # ruff + mypy + 语法 + 134 离线测试 + repo-check + R6 回放/证据契约/变质门禁
+make check         # ruff + mypy + 语法 + 134 离线测试 + repo-check + R7 回放/证据契约/变质门禁
 make coverage      # 行覆盖率阈值 50%
 make e2e           # Chromium E2E（67 checks）
 LT_E2E_BROWSER=firefox make e2e
 ~~~
 
-- 真实验收需要 VM：sudo make setup && make doctor && make smoke；sudo make acceptance REPEAT=3 为当前正式验收（R6，48 runs，rule v3）。
+- 真实验收需要 VM：sudo make setup && make doctor && make smoke；sudo make acceptance REPEAT=3 为当前正式验收（R7，48 runs，rule v3）。
 - 浏览器 E2E 使用仓库内的 VM 快照 fixture；日常离线开发不需要 VM 或 root。
 - CI 见 .github/workflows/ci.yml；tag v* 由 .github/workflows/release.yml 构建并发布 Release。

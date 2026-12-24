@@ -1,0 +1,2 @@
+run_id,case_id,repeat,mode,seed,commit,rule_version,expected,observed,top1,alert_ms,recover_ms,result,cleanup,assertions_pass,assertions_fail
+20261224-115208-S02-r1-nm5v,S02,1,lab,822869,e098cd6,v3,存在新磁盘版本，原入口健康，生效未确认,,,,,pass,ok,17,0

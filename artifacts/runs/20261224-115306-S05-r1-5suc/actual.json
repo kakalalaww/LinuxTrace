@@ -1,0 +1,641 @@
+{
+  "captured_at_us": 1798113200320862,
+  "elapsed_s": 12.352,
+  "observations": {
+    "holder": {
+      "pid": 558011,
+      "start_ticks": 5488912,
+      "port": 18081,
+      "started_at": "2026-12-24T11:53:08Z"
+    },
+    "audit_identity": {
+      "auid": 1000,
+      "euid": 0,
+      "exe": "/usr/bin/python3.12",
+      "comm": "python",
+      "pid": 556714,
+      "syscall_name": "chmod",
+      "paths": [
+        {
+          "dev": "fc:00",
+          "inode": 787056,
+          "item": 0,
+          "mode": "0100644",
+          "name": "/etc/linuxtrace-lab/.nginx.conf.S05.m9kqkx.tmp",
+          "nametype": "NORMAL",
+          "ogid": 0,
+          "ouid": 0
+        }
+      ],
+      "audit_serial": 10303
+    },
+    "bind_error": {
+      "ts_us": 1798113189000000,
+      "message": "bind() to 127.0.0.1:18081 failed (98: Address already in use)",
+      "tags": [
+        "address_in_use",
+        "bind_failed"
+      ]
+    },
+    "pub_incident_id": "pub-reload-evt-cec91c2ed438b7269220",
+    "snapshot_new": {
+      "snapshot_id": "config-0002",
+      "previous_id": "config-0001",
+      "state": "present",
+      "sha256": "64c96233c73da57ec3a8d5ee192373492ebb7fc085fe0ddd6d7c74406ecac875",
+      "mode": 420,
+      "uid": 0,
+      "gid": 0
+    },
+    "nginx_retry_window_s": 5.75,
+    "restore_result": {
+      "stage": "applied",
+      "action_id": "restore-20261224-115319-n7eu"
+    }
+  },
+  "incidents": [
+    {
+      "incident_id": "pub-reload-evt-cec91c2ed438b7269220",
+      "domain": "publish",
+      "target": "deploy",
+      "kind": "publish_failed",
+      "title": "重载失败：端口绑定冲突，旧配置仍运行",
+      "status": "resolved",
+      "opened_us": 1798113189422581,
+      "detected_us": 1798113189422581,
+      "resolved_us": 1798113199931646,
+      "revision": 5,
+      "summary": {
+        "candidate_count": 1,
+        "classification": "strong",
+        "detected_us": 1798113189422581,
+        "detection_delay_ms": 0.0,
+        "fingerprint": "02a87792ef2c63a696c7ebc249c2d3f182d70709e2af235cceef70c498bd3d09",
+        "first_failure_us": 1798113189422581,
+        "missing_sources": [],
+        "target_label": "配置发布",
+        "top_candidate": "bind_conflict",
+        "top_candidates": [
+          "bind_conflict"
+        ],
+        "top_score": 100,
+        "top_tied": false
+      },
+      "candidates": [
+        {
+          "rank": 1,
+          "candidate": "bind_conflict",
+          "score": 100,
+          "max_score": 100,
+          "classification": "strong",
+          "runtime_evidence": true,
+          "summary": "端口绑定失败（EADDRINUSE）：新配置未生效，旧配置继续服务，属发布失败",
+          "counter_evidence": [],
+          "missing_evidence": [],
+          "reasons": [
+            {
+              "incident_id": "pub-reload-evt-cec91c2ed438b7269220",
+              "revision": 5,
+              "candidate": "bind_conflict",
+              "event_id": "evt-6d223451eae8fdc004b4",
+              "rule_id": "bind_failed",
+              "weight": 50,
+              "reason": "Nginx 错误日志出现 bind失败/Address already in use（bind() to 127.0.0.1:18081 failed (98: Address already in use)）",
+              "event_ts_us": 1798113189000000,
+              "event_kind": "nginx.error",
+              "event_source": "nginx_error",
+              "event_payload": {
+                "errno": 98,
+                "errno_text": "Address already in use",
+                "level": "emerg",
+                "line_offset": 615365,
+                "log_path": "/var/log/linuxtrace-lab/error.log",
+                "log_ts": "2026/12/24 11:53:09",
+                "message": "bind() to 127.0.0.1:18081 failed (98: Address already in use)",
+                "path": null,
+                "pid": 504578,
+                "raw": "2026/12/24 11:53:09 [emerg] 504578#504578: bind() to 127.0.0.1:18081 failed (98: Address already in use)",
+                "tags": [
+                  "address_in_use",
+                  "bind_failed"
+                ],
+                "ts_us": 1798113189000000,
+                "upstream": null
+              },
+              "points": 50,
+              "ts_us": 1798113189000000
+            },
+            {
+              "incident_id": "pub-reload-evt-cec91c2ed438b7269220",
+              "revision": 5,
+              "candidate": "bind_conflict",
+              "event_id": "evt-7cc986abeafe3a3d0e83",
+              "rule_id": "old_service_alive",
+              "weight": 30,
+              "reason": "重载失败后固定入口仍连续返回预期正文，旧配置/旧工作进程仍在服务",
+              "event_ts_us": 1798113189662358,
+              "event_kind": "probe.result",
+              "event_source": "probe",
+              "event_payload": {
+                "body_length": 14,
+                "body_match": true,
+                "body_preview": "linuxtrace-ok\n",
+                "business": true,
+                "cycle_us": 1798113189662358,
+                "detail": "",
+                "elapsed_ms": 2.848,
+                "error_kind": null,
+                "result": "ok",
+                "status_code": 200,
+                "target": "entry",
+                "url": "http://127.0.0.1:18080/health"
+              },
+              "points": 30,
+              "ts_us": 1798113189662358
+            },
+            {
+              "incident_id": "pub-reload-evt-cec91c2ed438b7269220",
+              "revision": 5,
+              "candidate": "bind_conflict",
+              "event_id": "evt-cec91c2ed438b7269220",
+              "rule_id": "reload_requested",
+              "weight": 20,
+              "reason": "检测到重载请求（systemctl reload / HUP），信号已发送",
+              "event_ts_us": 1798113189422581,
+              "event_kind": "action.reload",
+              "event_source": "action",
+              "event_payload": {
+                "action_id": "act-20261224-115309-xhue",
+                "actor": "scenario:S05",
+                "command": [
+                  "systemctl",
+                  "reload",
+                  "lt-nginx.service"
+                ],
+                "config_is_regular": true,
+                "config_mode": 420,
+                "config_sha256": "64c96233c73da57ec3a8d5ee192373492ebb7fc085fe0ddd6d7c74406ecac875",
+                "config_size": 1157,
+                "duration_ms": 28.254,
+                "end_us": 1798113189422581,
+                "kind": "reload",
+                "ok": true,
+                "rc": 0,
+                "reload_kind": "systemctl-reload-hup",
+                "service": "lt-nginx",
+                "start_us": 1798113189394327,
+                "stderr_tail": "",
+                "stdout_tail": ""
+              },
+              "points": 20,
+              "ts_us": 1798113189422581
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "direct_checks": [
+    {
+      "ts_us": 1798113188969408,
+      "target": "candidate",
+      "url": "http://127.0.0.1:18081/health",
+      "business": false,
+      "status_code": null,
+      "elapsed_ms": 0.45,
+      "result": "conn_reset",
+      "body_match": false,
+      "error_kind": "connection_reset",
+      "detail": "[Errno 104] Connection reset by peer",
+      "body_preview": "",
+      "body_length": 0
+    },
+    {
+      "ts_us": 1798113195068869,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 2.438,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798113195069691,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.795,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798113195071104,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 1.392,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798113195071784,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.601,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798113195072572,
+      "target": "candidate",
+      "url": "http://127.0.0.1:18081/health",
+      "business": false,
+      "status_code": null,
+      "elapsed_ms": 0.75,
+      "result": "conn_reset",
+      "body_match": false,
+      "error_kind": "connection_reset",
+      "detail": "[Errno 104] Connection reset by peer",
+      "body_preview": "",
+      "body_length": 0
+    },
+    {
+      "ts_us": 1798113198966036,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 1.841,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798113199010640,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 1.68,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798113200194133,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 6.025,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798113200202956,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 7.719,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798113200203623,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.64,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798113200207593,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 3.943,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798113200208528,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.904,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798113200260523,
+      "target": "backend",
+      "url": "http://127.0.0.1:19090/health",
+      "business": false,
+      "status_code": 200,
+      "elapsed_ms": 0.938,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798113200305314,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 1.674,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798113200305738,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.399,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798113200316100,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.656,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798113200318120,
+      "target": "entry",
+      "url": "http://127.0.0.1:18080/health",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 1.629,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    },
+    {
+      "ts_us": 1798113200318806,
+      "target": "static",
+      "url": "http://127.0.0.1:18080/static/check.txt",
+      "business": true,
+      "status_code": 200,
+      "elapsed_ms": 0.661,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-static-ok\n",
+      "body_length": 21
+    },
+    {
+      "ts_us": 1798113200319715,
+      "target": "backend",
+      "url": "http://127.0.0.1:19090/health",
+      "business": false,
+      "status_code": 200,
+      "elapsed_ms": 0.887,
+      "result": "ok",
+      "body_match": true,
+      "error_kind": null,
+      "detail": "",
+      "body_preview": "linuxtrace-ok\n",
+      "body_length": 14
+    }
+  ],
+  "config_state": "applied",
+  "config_state_label": "磁盘配置与已生效运行版本一致",
+  "disk": {
+    "snapshot_id": "config-0003",
+    "sha256": "6510872ca9c018bed6888bf2d27fdd9a27b62d7d9983573b505987240abe019b",
+    "short_sha": "6510872ca9c0",
+    "ts_us": 1798113199445145,
+    "ts_local": "2026-12-24 19:53:19",
+    "state": "present",
+    "mode": 420,
+    "uid": 0,
+    "gid": 0,
+    "size_bytes": 1157
+  },
+  "running": {
+    "sha256": "6510872ca9c018bed6888bf2d27fdd9a27b62d7d9983573b505987240abe019b",
+    "short_sha": "6510872ca9c0",
+    "snapshot_id": "config-0003",
+    "source": "applied_reload",
+    "reload": {
+      "action_id": "act-20261224-115319-bww8",
+      "ts_us": 1798113199088971,
+      "ts_local": "2026-12-24 19:53:19"
+    }
+  },
+  "business": {
+    "entry_ok": true,
+    "static_ok": true,
+    "backend_ok": true,
+    "candidate_ok": false
+  },
+  "latest_probes": {
+    "entry": {
+      "ts_us": 1798113199931646,
+      "service": "lt-nginx",
+      "target": "entry",
+      "status_code": 200,
+      "elapsed_ms": 3.126,
+      "result": "ok",
+      "body_match": 1,
+      "error_kind": null,
+      "detail": "",
+      "ts_iso": "2026-12-24T11:53:19.931Z",
+      "ts_local": "2026-12-24 19:53:19"
+    },
+    "static": {
+      "ts_us": 1798113199931646,
+      "service": "lt-nginx",
+      "target": "static",
+      "status_code": 200,
+      "elapsed_ms": 3.116,
+      "result": "ok",
+      "body_match": 1,
+      "error_kind": null,
+      "detail": "",
+      "ts_iso": "2026-12-24T11:53:19.931Z",
+      "ts_local": "2026-12-24 19:53:19"
+    },
+    "candidate": {
+      "ts_us": 1798113199931646,
+      "service": "lt-nginx",
+      "target": "candidate",
+      "status_code": null,
+      "elapsed_ms": 1.117,
+      "result": "conn_refused",
+      "body_match": 0,
+      "error_kind": "connection_refused",
+      "detail": "[Errno 111] Connection refused",
+      "ts_iso": "2026-12-24T11:53:19.931Z",
+      "ts_local": "2026-12-24 19:53:19"
+    },
+    "backend": {
+      "ts_us": 1798113199931646,
+      "service": "lt-backend",
+      "target": "backend",
+      "status_code": 200,
+      "elapsed_ms": 2.064,
+      "result": "ok",
+      "body_match": 1,
+      "error_kind": null,
+      "detail": "",
+      "ts_iso": "2026-12-24T11:53:19.931Z",
+      "ts_local": "2026-12-24 19:53:19"
+    }
+  },
+  "collector": {
+    "heartbeat": {
+      "present": true,
+      "age_ms": 159.0,
+      "stale": false,
+      "stale_after_ms": 3000,
+      "pid": 557979,
+      "cycles": 13,
+      "last_cycle_us": 1798113199931646,
+      "boot_id": "7620e41c-5dfa-47e8-95a3-29e4d2a60d01",
+      "inotify": true,
+      "tails": {
+        "audit": true,
+        "bpf": true,
+        "journal": true,
+        "nginx_error": true
+      }
+    },
+    "sources": {
+      "audit": {
+        "configured": true,
+        "cursor_present": true,
+        "healthy": true,
+        "tail_active": true,
+        "last_poll_us": 1798113200214411,
+        "last_poll_age_ms": 159.0
+      },
+      "nginx_error": {
+        "configured": true,
+        "cursor_present": true,
+        "healthy": true,
+        "tail_active": true,
+        "last_poll_us": 1798113200214411,
+        "last_poll_age_ms": 159.0
+      },
+      "journal": {
+        "configured": true,
+        "cursor_present": true,
+        "healthy": true,
+        "tail_active": true,
+        "last_poll_us": 1798113200214411,
+        "last_poll_age_ms": 159.0
+      },
+      "bpf": {
+        "configured": true,
+        "cursor_present": true,
+        "healthy": true,
+        "tail_active": true,
+        "last_poll_us": 1798113200214411,
+        "last_poll_age_ms": 159.0
+      },
+      "inotify": {
+        "configured": true,
+        "active": true,
+        "healthy": true
+      }
+    },
+    "gaps": {
+      "count": 0,
+      "last_gap_us": null,
+      "last_gap": null
+    }
+  },
+  "cleanup": {
+    "ok": true,
+    "steps": [
+      "killed port holder if owned",
+      "backend healthy",
+      "nginx healthy during cleanup",
+      "bpf service ensured active",
+      "static 0644 healthy",
+      "config already baseline",
+      "healthy + incidents resolved"
+    ],
+    "errors": []
+  }
+}

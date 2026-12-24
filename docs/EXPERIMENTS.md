@@ -202,7 +202,7 @@ R4 是在 v1.9.2 正确性修复（跨 boot 回放隔离、重启后运行版本
 
 ## 13. v1.10.0 R5 正式验收（rule_version v3，commit a7d4e4d，2026-12-24 17:42:48–17:48:59 CST）
 
-R5 是在 rule v3（因果截止、迟到证据 horizon、证据独立性）与 v1.10.0 audit 轮转修复后的完整现场复验（历史基线，当前为第 14 节 R6）。
+R5 是在 rule v3（因果截止、迟到证据 horizon、证据独立性）与 v1.10.0 audit 轮转修复后的完整现场复验（历史基线，当前为第 15 节 R7）。
 
 - 时间与范围：2026-12-24 09:42:48–09:48:59 UTC（17:42:48–17:48:59 CST），约 6 分 11 秒；S01–S16 × 3；**rule_version v3**；eBPF enabled；每 run 独立 reset。
 - 结果：**48/48 run pass，873/873 断言，48/48 cleanup ok**；runs.csv 48 行 commit 均 **a7d4e4d**、rule v3；每场景断言数与 R3/R4 相同。S03 检测/恢复中位 1011.6/4044.3ms，S06 1014.1/4048.8ms，S15 1065.8/4162.6ms（完整见 `artifacts/SUMMARY.md`）。
@@ -213,10 +213,20 @@ R5 是在 rule v3（因果截止、迟到证据 horizon、证据独立性）与 
 
 ## 14. v1.11.0 R6 正式验收（rule_version v3，commit e19a7b4，2026-12-24 18:12:37–18:18:54 CST）
 
-R6 验证并列候选显式化（top_tied/top_candidates + UI 并列显示）、192 项变质检查，以及重载命令窗口修复（state 证据可出现在 action 结束前）。当前 `artifacts/runs.csv` 为 R6。
+R6 验证并列候选显式化（top_tied/top_candidates + UI 并列显示）、192 项变质检查，以及重载命令窗口修复（state 证据可出现在 action 结束前）。R6 为 v1.11.0 历史基线；当前 `artifacts/runs.csv` 为第 15 节 R7。
 
 - 时间与范围：2026-12-24 10:12:37–10:18:54 UTC（18:12:37–18:18:54 CST），约 6 分 17 秒；S01–S16 × 3；rule_version v3；eBPF enabled；每 run 独立 reset。
 - 结果：**48/48 pass，873/873 断言，48/48 cleanup ok**；全部 commit **e19a7b4**、rule v3；S03 1007.6/4104.1ms、S06 1009.5/4027.3ms、S15 1056.3/4118.9ms。回放：48 runs、2,580 events、33/33 候选/分数对、51 候选证据契约审计通过、192 项变质检查通过。
 - eBPF R6：S03 r3 **20261224-101325-S03-r3-zh9k**（2条，bind 18081 ret=0）；S05 r3 **20261224-101416-S05-r3-3end**（5×ret=-98）；missing=[]，bpf_test PASS。
 - 首次 R6 尝试（10:06:52–10:07:58 UTC）在 S04-r3 超时：restore `applied` 后发布故障仍 open；checks 12 runs（11 pass）后 cleanup 失败停止。根因：collector 采样到新 worker 代际（10:08:02.742923）比 action.reload 事件 end 时间（10:08:02.748395）早 5.5ms；旧匹配只接受 state.ts >= action.ts，故判 unknown。修复：`_reload_start_us` 使用 action payload 的 start_us..end_us，用于 `_applied_after_reload`、`_reload_outcome` 与 overview applied 历史；新增回归测试。失败包保留 VM `artifacts/dev-runs/formal-r6-flaky-*`。
 - R5（v1.10.0）原始证据归档本地 `artifacts/dev-runs/formal-r5-20261224-prev`；VM 也保留 formal-r5-prev-*；并非当前 artifacts。真实 VM 129 tests（root）OK、smoke 11/11、六服务 active、API version 1.11.0/rule v3/config_state baseline。
+
+## 15. v1.12.0 R7 正式验收（rule_version v3，commit e098cd6，2026-12-24 19:51:54–19:58:11 CST）
+
+R7 验证回滚强化（内容/元数据/代际校验、失败留痕）与 5 项故障注入测试后的完整现场回归；当前 `artifacts/runs.csv` 为 R7。
+
+- 时间与范围：2026-12-24 11:51:54–11:58:11 UTC（19:51:54–19:58:11 CST），约 6 分 17 秒；S01–S16 × 3；rule_version v3；eBPF enabled；每 run 独立 reset。
+- 结果：**48/48 pass，873/873 断言，48/48 cleanup ok**；全部 commit **e098cd6**、rule v3；S03 与 S16 完整断言通过（S16 static_content_changed+guarded restore）。回放：48 runs、2,577 events、33/33 候选/分数对、51 候选证据契约、192 变质检查全过。
+- eBPF R7：S03 r3 **20261224-115241-S03-r3-f6ck**（2条，bind 18081 ret=0）；S05 r3 **20261224-115333-S05-r3-aesf**（5×ret=-98）；missing=[]，bpf_test PASS。
+- 测试：本地 134 tests（132 pass+2 skip）与真实 VM root 134 tests OK；smoke 11/11；六服务 active；API version 1.12.0/rule v3/config_state baseline。coverage 55%（5,097 statements / 2,273 missed），restore.py 32%→67%。
+- R6（v1.11.0）原始证据归档本地 `artifacts/dev-runs/formal-r6-20261224-prev`；并非当前 artifacts。

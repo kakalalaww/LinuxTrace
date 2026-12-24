@@ -11,6 +11,7 @@
 ### Tests
 - 新增 `tests/test_restore_rollback.py` 5 项故障注入：apply 失败后完整回滚、回滚安装抛错仍留痕、回滚 reload 非零不报成功、回滚内容不匹配不报成功、备份失败阻断。
 - 离线 129 → 134 tests；coverage 53% → 55%（5,097 statements / 2,273 missed），restore.py 32% → 67%。
+- 真 VM：root 134 tests OK、smoke 11/11、六服务 active、API 1.12.0/rule v3；R7（commit e098cd6）48/48 run、873/873 断言、48/48 cleanup；回放 48 runs/2,577 events、33/33 候选/分数对、51 证据契约、192 变质检查全过；eBPF S03/S05 PASS。
 
 ## [1.11.0] - 2026-12-24
 

@@ -1,0 +1,2 @@
+run_id,case_id,repeat,mode,seed,commit,rule_version,expected,observed,top1,alert_ms,recover_ms,result,cleanup,assertions_pass,assertions_fail
+20261224-115558-S11-r2-m88z,S11,2,lab,801226,e098cd6,v3,对账发现差异，标记采集缺口，不编造精确修改时间,,,,,pass,ok,12,0

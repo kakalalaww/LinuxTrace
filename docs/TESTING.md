@@ -6,7 +6,7 @@ LinuxTrace uses four verification layers. Each layer has a defined purpose and a
 |---|---|---|---|---|
 | Offline unit and contract tests | `make test`; CI `offline-checks` | **134 tests** (132 pass + 2 root/bpf skips on WSL; root pass on the VM) | parsers, rule engine v3 (causal cutoff, evidence horizon, independent evidence, tie-aware reporting), cross-boot replay/overview history, audit rotation/partial groups, snapshots, restore guards, storage/prune, API contracts, replay engine, evidence-contract + metamorphic audit, CLI, journal tail, timeutil, worker-generation state, static frontend contract, Host allowlist | live nginx/auditd/eBPF behaviour; JS runtime |
 | Browser E2E | `make e2e`; CI `ui-e2e` | **67 checks × Chromium and Firefox**, 0 failures, 0 console/page/API errors | five views, full-history search, hash routing, revisions, JSON downloads, replay playback, related-incident links, zero-candidate state, responsive 390px, all-view accessibility and WCAG AA contrast, local fonts | live collector/services; WebKit; pixel-diff visual regression; full axe ruleset |
-| VM acceptance and recorded replay gate | `sudo make acceptance REPEAT=3`; `make replay-check`; CI `offline-checks` | R6 (v1.11.0, commit e19a7b4, rule v3): 48/48 runs, 873/873 assertions, cleanup 48/48, reboot test 1 (R3 historical); replay gate: 48 runs, 2,580 events, 33/33 recorded candidate pairs reproduced, 51 candidates pass evidence-contract audit, 192 metamorphic checks pass | real auditd/inotify/nginx/eBPF/service/audit trails and recovery; recorded conclusions re-checked in CI; order/time/source-ablation invariance | replay does not prove live collection or recovery; live acceptance needs the lab VM, not GitHub-hosted runners |
+| VM acceptance and recorded replay gate | `sudo make acceptance REPEAT=3`; `make replay-check`; CI `offline-checks` | R7 (v1.12.0, commit e098cd6, rule v3): 48/48 runs, 873/873 assertions, cleanup 48/48, reboot test 1 (R3 historical); replay gate: 48 runs, 2,577 events, 33/33 recorded candidate pairs reproduced, 51 candidates pass evidence-contract audit, 192 metamorphic checks pass | real auditd/inotify/nginx/eBPF/service/audit trails and recovery; recorded conclusions re-checked in CI; order/time/source-ablation invariance | replay does not prove live collection or recovery; live acceptance needs the lab VM, not GitHub-hosted runners |
 | Static checks and packaging | ruff, mypy, syntax checks, repo-check, build, release workflow | ruff clean; mypy 31 files with zero module exemptions; wheel/sdist include static assets and fonts; Release workflow publishes on tags | lint, types, syntax, repository integrity, packaging, release automation | SAST/DAST, SBOM, provenance, performance regression |
 
 ## Offline tests
@@ -17,9 +17,9 @@ make test          # 134 tests; two root/bpf-dependent tests skip when non-root
 make lint          # ruff (E/F/I baseline)
 make typecheck     # mypy; full package, zero module exemptions
 make syntax        # compileall, bash -n, node --check
-make repo-check    # required files, version, JSON, R6 integrity, links, YAML, credential scan
+make repo-check    # required files, version, JSON, R7 integrity, links, YAML, credential scan
 make coverage      # coverage.py; fail-under=50
-make replay-check  # replay all 48 R6 run logs, compare conclusions, audit evidence contracts + metamorphic checks
+make replay-check  # replay all 48 R7 run logs, compare conclusions, audit evidence contracts + metamorphic checks
 ~~~
 
 Test count by area:
@@ -68,13 +68,13 @@ make replay-check
 
 Each run executes setup → baseline → action → observe → assert → cleanup and stores its evidence under `artifacts/runs/<run_id>/`: `events.jsonl`, `assertions.json`, `expected.json`, `actual.json`, `metrics.csv`, `probes.csv`, commands log, consistent SQLite backup, and restore backups.
 
-R6 is the current recorded acceptance baseline: v1.11.0, commit `e19a7b4`, 48 runs across S01–S16, 873 passed assertions, rule version v3. R5 (v1.10.0) and earlier maintain the historical rule-v3/v2 baselines, early-release notes and failure samples in [EXPERIMENTS.md](EXPERIMENTS.md) and `development/UPGRADE*.md`.
+R7 is the current recorded acceptance baseline: v1.12.0, commit `e098cd6`, 48 runs across S01–S16, 873 passed assertions, rule version v3. R6 (v1.11.0) and earlier maintain the historical rule-v3/v2 baselines, early-release notes and failure samples in [EXPERIMENTS.md](EXPERIMENTS.md) and `development/UPGRADE*.md`.
 
 ## CI and release
 
 `.github/workflows/ci.yml` runs on every push and pull request:
 
-1. `offline-checks` — ruff, mypy, syntax checks, 134 tests with coverage gate 50%, R6 replay/evidence-contract/metamorphic gate, repository integrity, wheel/sdist build and static-asset verification.
+1. `offline-checks` — ruff, mypy, syntax checks, 134 tests with coverage gate 50%, R7 replay/evidence-contract/metamorphic gate, repository integrity, wheel/sdist build and static-asset verification.
 2. `ui-e2e` — Chromium and Firefox E2E against the fixture; uploads screenshots and reports.
 3. `bpf-object-build` — clang compiles the eBPF object (compile check only).
 

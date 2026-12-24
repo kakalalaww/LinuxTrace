@@ -1,0 +1,2 @@
+run_id,case_id,repeat,mode,seed,commit,rule_version,expected,observed,top1,alert_ms,recover_ms,result,cleanup,assertions_pass,assertions_fail
+20261224-115403-S06-r3-9pdt,S06,3,lab,155314,e098cd6,v3,代理失败，后端直连正常，定位上游配置,upstream_changed,1,1013.97,4112.01,pass,ok,24,0

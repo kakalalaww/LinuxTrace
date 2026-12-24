@@ -1,0 +1,236 @@
+{
+  "run_id": "20261224-115754-S16-r1-m3ya",
+  "case": "S16",
+  "result": "pass",
+  "passed": 23,
+  "failed": 0,
+  "cleanup": true,
+  "run_dir": "/home/lh034/LinuxTrace/artifacts/runs/20261224-115754-S16-r1-m3ya",
+  "error": "",
+  "top1": null,
+  "alert_ms": null,
+  "recover_ms": null,
+  "metrics": {
+    "run_id": "20261224-115754-S16-r1-m3ya",
+    "case_id": "S16",
+    "repeat": 1,
+    "mode": "lab",
+    "seed": 752515,
+    "commit": "e098cd6",
+    "rule_version": "v3",
+    "expected": "记录 static.changed 内容变更，static 探测 200 但 body_mismatch，定位 static_content_changed 100；guarded static restore 恢复内容后 resolved",
+    "observed": "",
+    "top1": "",
+    "alert_ms": "",
+    "recover_ms": "",
+    "result": "pass",
+    "cleanup": "ok",
+    "assertions_pass": 23,
+    "assertions_fail": 0
+  },
+  "assertions": [
+    {
+      "name": "baseline_before_action",
+      "ok": true,
+      "expected": true,
+      "actual": true,
+      "detail": ""
+    },
+    {
+      "name": "new_static_snapshot_content_changed",
+      "ok": true,
+      "expected": "new content sha + mode 0644 present",
+      "actual": {
+        "sha": "30afb4090f24",
+        "mode": "0644",
+        "state": "present"
+      },
+      "detail": ""
+    },
+    {
+      "name": "content_changed_flag",
+      "ok": true,
+      "expected": true,
+      "actual": true,
+      "detail": ""
+    },
+    {
+      "name": "metadata_mode_unchanged",
+      "ok": true,
+      "expected": [],
+      "actual": [
+        "content"
+      ],
+      "detail": ""
+    },
+    {
+      "name": "config_snapshot_unchanged",
+      "ok": true,
+      "expected": "config-0001",
+      "actual": "config-0001",
+      "detail": ""
+    },
+    {
+      "name": "audit_identity_auid_known",
+      "ok": true,
+      "expected": "auid non-null",
+      "actual": 1000,
+      "detail": ""
+    },
+    {
+      "name": "audit_identity_euid_root",
+      "ok": true,
+      "expected": 0,
+      "actual": 0,
+      "detail": ""
+    },
+    {
+      "name": "audit_identity_exe_python",
+      "ok": true,
+      "expected": "python*",
+      "actual": "/usr/bin/python3.12",
+      "detail": ""
+    },
+    {
+      "name": "top_candidate_is_static_content_changed",
+      "ok": true,
+      "expected": "static_content_changed",
+      "actual": "static_content_changed",
+      "detail": "score=100"
+    },
+    {
+      "name": "top_score_exact",
+      "ok": true,
+      "expected": 100,
+      "actual": 100,
+      "detail": ""
+    },
+    {
+      "name": "top_is_strong_with_runtime_evidence",
+      "ok": true,
+      "expected": "strong + runtime_evidence",
+      "actual": "strong runtime=True",
+      "detail": ""
+    },
+    {
+      "name": "top_has_no_counter_evidence",
+      "ok": true,
+      "expected": [],
+      "actual": [],
+      "detail": ""
+    },
+    {
+      "name": "static_body_mismatch_probe_observed",
+      "ok": true,
+      "expected": {
+        "result": "body_mismatch",
+        "body_match": false
+      },
+      "actual": {
+        "result": "body_mismatch",
+        "body_match": false,
+        "status": 200
+      },
+      "detail": ""
+    },
+    {
+      "name": "no_other_candidate",
+      "ok": true,
+      "expected": [
+        "static_content_changed"
+      ],
+      "actual": [
+        "static_content_changed"
+      ],
+      "detail": ""
+    },
+    {
+      "name": "static_change_does_not_require_bpf_evidence",
+      "ok": true,
+      "expected": "no bpf missing",
+      "actual": [],
+      "detail": ""
+    },
+    {
+      "name": "entry_still_healthy",
+      "ok": true,
+      "expected": "ok",
+      "actual": "ok",
+      "detail": ""
+    },
+    {
+      "name": "static_http200_but_wrong_body",
+      "ok": true,
+      "expected": {
+        "status": 200,
+        "body_match": false
+      },
+      "actual": {
+        "status": 200,
+        "body_match": false,
+        "result": "body_mismatch"
+      },
+      "detail": ""
+    },
+    {
+      "name": "nginx_worker_unchanged_no_reload_required",
+      "ok": true,
+      "expected": "workers:562092:5517180",
+      "actual": "workers:562092:5517180",
+      "detail": ""
+    },
+    {
+      "name": "no_entry_incident",
+      "ok": true,
+      "expected": [],
+      "actual": [],
+      "detail": ""
+    },
+    {
+      "name": "no_publish_incident",
+      "ok": true,
+      "expected": [],
+      "actual": [],
+      "detail": ""
+    },
+    {
+      "name": "static_content_restore_via_cli_applied",
+      "ok": true,
+      "expected": {
+        "stage": "applied",
+        "role": "static",
+        "verified_sha256": "dd47252c3bacbfc189fbd1f03da33bacb123d6981f52e2b2695d09e4c47913cf"
+      },
+      "actual": {
+        "stage": "applied",
+        "role": "static",
+        "applied_verified": true,
+        "verified_sha256": "dd47252c3bac",
+        "new_mode": "0644"
+      },
+      "detail": ""
+    },
+    {
+      "name": "static_content_restored_resolves_incident",
+      "ok": true,
+      "expected": {
+        "status": "resolved",
+        "static": "ok",
+        "content_baseline": true
+      },
+      "actual": {
+        "status": "resolved",
+        "static": "ok",
+        "content_equals_baseline": true
+      },
+      "detail": ""
+    },
+    {
+      "name": "cleanup_ok",
+      "ok": true,
+      "expected": true,
+      "actual": true,
+      "detail": ""
+    }
+  ]
+}

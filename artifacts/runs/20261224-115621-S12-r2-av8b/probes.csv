@@ -1,0 +1,9 @@
+ts_us,ts_local,target,result,status_code,elapsed_ms,body_match,error_kind,event_id
+1798113382237571,2026-12-24 19:56:22,static,ok,200,4.32,True,,evt-5a19e1d2db02d1cb8892
+1798113382237571,2026-12-24 19:56:22,candidate,conn_refused,,2.902,False,connection_refused,evt-5e66f610c0f112906358
+1798113382237571,2026-12-24 19:56:22,entry,ok,200,5.482,True,,evt-721d2e5474293dea95c1
+1798113382237571,2026-12-24 19:56:22,backend,ok,200,3.869,True,,evt-d6b8c2de7fa7ef770be1
+1798113383313472,2026-12-24 19:56:23,entry,ok,200,4.983,True,,evt-40e87ebc65abaae0ac49
+1798113383313472,2026-12-24 19:56:23,candidate,conn_refused,,1.96,False,connection_refused,evt-7e05dd973309cd7f4679
+1798113383313472,2026-12-24 19:56:23,backend,ok,200,2.657,True,,evt-bc8ea7c0f21fc4b20cf4
+1798113383313472,2026-12-24 19:56:23,static,ok,200,4.826,True,,evt-c5506ac49bb258421008

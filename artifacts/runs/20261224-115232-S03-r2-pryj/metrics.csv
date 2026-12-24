@@ -1,0 +1,2 @@
+run_id,case_id,repeat,mode,seed,commit,rule_version,expected,observed,top1,alert_ms,recover_ms,result,cleanup,assertions_pass,assertions_fail
+20261224-115232-S03-r2-pryj,S03,2,lab,49033,e098cd6,v3,原入口失败，新入口正常，端口迁移排首位,listen_port_changed,1,1008.51,4068.71,pass,ok,26,0

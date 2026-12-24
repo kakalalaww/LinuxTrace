@@ -1,0 +1,9 @@
+{
+  "case": "S08",
+  "repeat": 1,
+  "run_id": "20261224-115436-S08-r1-tbqh",
+  "name": "static_permission_denied",
+  "intent": "移除静态测试页工作用户读权限",
+  "expected": "记录权限差异与拒绝日志，验证独立静态路径",
+  "note": "standard answer — used only by acceptance assertions, never passed to analyzer"
+}

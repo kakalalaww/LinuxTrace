@@ -1,0 +1,6 @@
+[2026-12-24T11:58:04.344Z] === ensure baseline for S16 ===
+[2026-12-24T11:58:04.353Z] CMD ensure backend active rc=0 argv=['systemctl', 'start', 'lt-backend.service']
+[2026-12-24T11:58:05.448Z] baseline ready: snapshot=config-0001 sha=6510872ca9c0 worker_gen=workers:562092:5517180 t_start=1798113485448325
+[2026-12-24T11:58:05.492Z] overwrite static check.txt with wrong body 'linuxtrace-static-BROKEN' keeping mode 0644
+[2026-12-24T11:58:11.544Z] CMD systemctl start linuxtrace-bpf.service rc=0 argv=['systemctl', 'start', 'linuxtrace-bpf.service']
+[2026-12-24T11:58:11.549Z] cleanup result ok=True errors=[]

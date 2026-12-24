@@ -1,2 +1,0 @@
-run_id,case_id,repeat,mode,seed,commit,rule_version,expected,observed,top1,alert_ms,recover_ms,result,cleanup,assertions_pass,assertions_fail
-20261224-101813-S15-r1-ypz6,S15,1,lab,524410,e19a7b4,v3,服务 inactive + 端口关闭 + 入口/静态失败，后端直连健康，定位 nginx_stopped 100；重启后恢复,nginx_stopped,1,1056.32,4118.91,pass,ok,20,0

@@ -1,0 +1,9 @@
+{
+  "case": "S01",
+  "repeat": 3,
+  "run_id": "20261224-115204-S01-r3-qfn2",
+  "name": "same_content_rewrite",
+  "intent": "仅保存相同内容",
+  "expected": "不生成重复内容版本，不报业务故障",
+  "note": "standard answer — used only by acceptance assertions, never passed to analyzer"
+}
